@@ -321,3 +321,11 @@ For the Release + DWARF workflow used to resolve TCG dispatcher/lookup hot paths
 - [[Clocks & Timers|Timing-Clocks-and-Timers]]
 - [[NV2A Graphics Architecture|NV2A-Graphics-Architecture]]
 - [[Performance Methodology|Performance-Methodology]]
+
+<!-- VCPU_SHORTCUT_XLINK_START -->
+## vCPU instruction-expansion research
+
+[[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]] follows the work between a guest instruction and the host instructions that execute it. It documents helper expansion, cached-x87 materialization, host FP-control reloads, SSE helper routes, and repeated string-memory operations.
+
+The required evidence is a Release + matching-DWARF instruction-expansion report weighted by translated-block execution count—not source size alone.
+<!-- VCPU_SHORTCUT_XLINK_END -->

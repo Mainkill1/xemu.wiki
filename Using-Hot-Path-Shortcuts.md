@@ -305,3 +305,10 @@ A resource policy, cache, prepared plan or cleaner algorithm can be an excellent
 A shortcut campaign must declare its acceptance class before measurement. **Equivalent** shortcuts require independently seeded reference/candidate state and no unexplained output, ordering, interrupt, fault or lifetime difference. **Approximate** shortcuts require an explicit error or quality budget, compatibility scope, recovery behavior, and a maintained exact route; output equality is not their claim. See [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]].
 <!-- ASSUMPTION_SHORTCUT_XLINK_END -->
 
+<!-- VCPU_SHORTCUT_XLINK_START -->
+## vCPU shortcut campaigns
+
+For [[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]], record both the selected route and the emitted/executed host work. A same-binary A/B is invalid when the candidate was selected but the relevant guest instruction or helper boundary was never reached.
+
+Approximate routes—especially native reciprocal estimates—must report numerical divergence separately from performance. Exact routes must include a negative control that deliberately violates the admission assumption and proves that the reference/fallback path still protects the guest state.
+<!-- VCPU_SHORTCUT_XLINK_END -->

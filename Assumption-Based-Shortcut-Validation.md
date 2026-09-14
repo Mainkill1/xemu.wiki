@@ -113,3 +113,9 @@ Use independently seeded state for reference and shortcut comparisons. Several c
 - [[Performance Optimization Catalog|Performance-Optimization-Catalog]]
 - [[Debugging Lag & Hot-Path Analysis|Debugging-Lag-and-Hot-Path-Analysis]]
 - [[Pull Request Lessons|Pull-Request-Lessons]]
+
+<!-- VCPU_SHORTCUT_XLINK_START -->
+## vCPU assumption shortcuts
+
+[[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]] adds five source-backed vCPU/JIT bypass experiments. Their assumptions concern host instruction semantics, helper effects, retained FP-control validity, and bounded ordinary-RAM spans. The two adjacent Win64 register/flag-capture ideas are documented separately as nonshortcut backend optimizations.
+<!-- VCPU_SHORTCUT_XLINK_END -->

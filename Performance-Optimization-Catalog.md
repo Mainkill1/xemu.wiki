@@ -175,3 +175,19 @@ Use [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]
 - [[Using Performance Controls|Using-Performance-Controls]]
 - [[Performance Methodology|Performance-Methodology]]
 - [[Pull Request Lessons|Pull-Request-Lessons]]
+
+<!-- VCPU_SHORTCUT_XLINK_START -->
+## vCPU translator and backend candidates
+
+[[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]] validates the current fork at `322986f4c5502b3fa887a9605ac8cd88e9b2c579` and classifies each proposal before recommending testing.
+
+| Mechanism | Classification |
+| --- | --- |
+| [[Native Reciprocal Estimates|Hot-Path-vCPU-Native-Reciprocal-Estimates]] | Approximate host-ISA/helper shortcut |
+| [[Helper-Aware x87 Cache Retention|Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention]] | Exact guarded state-materialization shortcut |
+| [[Native SSE Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]] | Host-ISA/helper shortcut; exactness depends on FP policy |
+| [[FP Control-State Retention|Hot-Path-vCPU-FP-Control-State-Retention]] | Exact guarded control-state shortcut |
+| [[REP MOVS RAM Chunks|Hot-Path-vCPU-REP-MOVS-RAM-Chunks]] | Exact guarded bulk-memory shortcut for admitted spans |
+| [[Windows XMM Register Budget|vCPU-Windows-XMM-Register-Budget]] | Register-allocation/JIT-boundary optimization, not a shortcut |
+| [[x87 Comparison Flag Capture|vCPU-x87-Comparison-Flag-Capture]] | Instruction-selection optimization, not a shortcut |
+<!-- VCPU_SHORTCUT_XLINK_END -->

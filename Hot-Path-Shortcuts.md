@@ -184,3 +184,18 @@ flowchart LR
 New research pages cover shader-selection generation trust, frame-scoped texture trust, linear audio resampling, direct surface sampling, approximate occlusion reports, recognized guest poll-loop waits, and direct-RAM read windows.
 <!-- ASSUMPTION_SHORTCUT_XLINK_END -->
 
+<!-- VCPU_SHORTCUT_XLINK_START -->
+## vCPU and JIT shortcut research
+
+The source-validated [[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]] catalog separates genuine bypasses from ordinary backend improvements.
+
+True shortcut investigations:
+
+- [[Native Reciprocal Estimates|Hot-Path-vCPU-Native-Reciprocal-Estimates]] — bypass lane-wise helper math with host estimate instructions; numerical/fidelity differences are explicit.
+- [[Helper-Aware x87 Cache Retention|Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention]] — bypass canonical x87 flushes for explicitly audited FP-independent helpers.
+- [[Native SSE Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]] — bypass floating-point helpers for a narrowly admitted host-SSE subset.
+- [[FP Control-State Retention|Hot-Path-vCPU-FP-Control-State-Retention]] — bypass redundant control decode and `LDMXCSR` when the active host policy is still valid.
+- [[REP MOVS RAM Chunks|Hot-Path-vCPU-REP-MOVS-RAM-Chunks]] — bypass repeated per-element memory work for a bounded admitted RAM span.
+
+The Windows XMM-register budget and x87 flag-capture work are intentionally kept out of this list because they are backend optimizations, not assumption-based bypasses.
+<!-- VCPU_SHORTCUT_XLINK_END -->

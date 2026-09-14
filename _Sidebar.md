@@ -68,6 +68,19 @@
     - [[Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
     - [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]]
 <!-- PERFORMANCE_MECHANISMS_END -->
+<!-- VCPU_SHORTCUT_CANDIDATES_START -->
+- **vCPU / JIT Research**
+  - [[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]]
+  - **True Shortcuts**
+    - [[Native Reciprocal Estimates|Hot-Path-vCPU-Native-Reciprocal-Estimates]]
+    - [[Helper-Aware x87 Cache Retention|Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention]]
+    - [[Native SSE Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]]
+    - [[FP Control-State Retention|Hot-Path-vCPU-FP-Control-State-Retention]]
+    - [[REP MOVS RAM Chunks|Hot-Path-vCPU-REP-MOVS-RAM-Chunks]]
+  - **Backend Optimizations**
+    - [[Windows XMM Register Budget|vCPU-Windows-XMM-Register-Budget]]
+    - [[x87 Comparison Flag Capture|vCPU-x87-Comparison-Flag-Capture]]
+<!-- VCPU_SHORTCUT_CANDIDATES_END -->
   - [[Vulkan Performance|Vulkan-Performance]]
 
 ## Development

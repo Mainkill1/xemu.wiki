@@ -1015,3 +1015,16 @@ The evidence directory contains source-pinned reports showing exactly how each t
 The profilers and symbol tools on this page measure the workload. [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] explains what each route changes; [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] defines identity, state hygiene, reachability and rejection gates.
 <!-- HOTPATH_REDESIGN_XLINK_END -->
 
+<!-- VCPU_SHORTCUT_XLINK_START -->
+## vCPU generated-code evidence
+
+The [[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]] campaign adds a generated-code layer to normal profiling:
+
+1. resolve the hot translated block with the matching Release/DWARF pair;
+2. disassemble the exact emitted or saved block;
+3. pair guest PC/instructions with helpers, conversions, spills and control loads;
+4. weight emitted operations by block execution count;
+5. confirm the candidate actually removes the intended host work.
+
+Use `objdump`, `addr2line`, ETW/WPA/xperf, bounded counters, and focused instruction oracles together; no one tool establishes both reachability and correctness.
+<!-- VCPU_SHORTCUT_XLINK_END -->

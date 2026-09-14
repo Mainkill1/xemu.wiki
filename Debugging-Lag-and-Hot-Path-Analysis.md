@@ -916,3 +916,9 @@ After finding a hot path, classify the proposed change with [[Performance Optimi
 - [PR #81](https://github.com/Mainkill1/xemu/pull/81) — explicit PTIMER deadline research; fewer host timer operations are not sufficient evidence.
 - [PR #87](https://github.com/Mainkill1/xemu/pull/87) — vertex copy/render-pass investigation; workload-specific hit rate and ordering constraints dominate the decision.
 - [PR #92](https://github.com/Mainkill1/xemu/pull/92) — negative live snapshot renderer-reinit experiment that exposed UI/framebuffer ownership instead of proving a renderer reset fix.
+
+<!-- VCPU_SHORTCUT_XLINK_START -->
+## vCPU expansion follow-through
+
+After a Release trace identifies a vCPU-heavy block, use [[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]] to map guest instructions to helper calls, `st80f`/`ld80f`, `LDMXCSR`, allocator spills, or per-element memory work. A candidate is worth implementing only when the eligible dynamic expansion is visible.
+<!-- VCPU_SHORTCUT_XLINK_END -->
