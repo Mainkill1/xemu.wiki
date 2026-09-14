@@ -376,3 +376,7 @@ For the full measurement rules, see [[Performance Methodology|Performance-Method
 - [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]] — PR #71 fallback/specialization research.
 - [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]] — PR #87 synchronization/lifetime research.
 - [[OpenGL vs Vulkan|Graphics-Backend-Comparison]] — backend comparison and measurement caveats.
+## From GPU/CPU trace to causal hot path
+
+[[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]] contains the detailed Release profiling workflow and worked examples for shader compilation/pipeline misses, render-pass versus ordered-copy attribution, and cold-tail investigation.
+

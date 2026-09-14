@@ -467,6 +467,10 @@ Run broader XISO / retail / lifecycle gates
 
 This keeps evidence causal and prevents several speculative optimizations from being bundled into one patch whose result cannot be explained.
 
+## Detailed lag-debugging workflow
+
+Use [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]] when the problem is still in the attribution stage. It explains why Release + matching DWARF is required for timing/race work, how diagnostic instrumentation is separated from acceptance timing, and how broad traces are reduced to one causal hypothesis.
+
 ## Related pages
 
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]

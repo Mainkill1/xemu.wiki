@@ -305,6 +305,10 @@ PR #55 investigated chaining around the x86 STI interrupt-shadow boundary. It re
 
 For current branch status, see [[Development]].
 
+## Profiling the vCPU without mistaking heat for cause
+
+For the Release + DWARF workflow used to resolve TCG dispatcher/lookup hot paths and then attribute why translation blocks returned, see [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]. PR #54/#55 are covered there as the diagnostic-to-production example.
+
 ## Related pages
 
 - [[System Architecture|System-Architecture]]

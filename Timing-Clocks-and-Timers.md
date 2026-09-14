@@ -295,6 +295,10 @@ A practical timing investigation should answer these questions in order:
 
 See [[Development]] for current status.
 
+## Debugging timer-driven lag
+
+[[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]] describes how timer/main-loop wakeups are correlated with guest progress before changing deadlines or host waiting. Fewer timer calls or more precise host waits are not accepted as a speedup without matched Release evidence.
+
 ## Related pages
 
 - [[System Architecture|System-Architecture]]

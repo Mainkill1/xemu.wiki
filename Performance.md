@@ -87,3 +87,7 @@ The current Vulkan research sequence remains documented in depth:
 3. [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]] — reason about buffer freshness, ordered copies, pass splitting, and synchronization.
 
 These are architecture/performance investigations, not a list of automatically accepted optimizations. Current PR state is summarized under [[Development]].
+## Debugging lag and hot paths
+
+[[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]] documents the practical investigation path used in this fork: optimized Release reproduction, matched DWARF symbolization, broad thread/hot-path attribution, narrow diagnostic instrumentation, and uninstrumented Release A/B acceptance.
+
