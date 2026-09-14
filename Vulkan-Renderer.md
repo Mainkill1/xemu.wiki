@@ -397,6 +397,12 @@ Each page separates source-confirmed repeated work from unmeasured performance p
 The validated research set adds [[Frame-Scoped Texture Trust|Hot-Path-Vulkan-Frame-Scoped-Texture-Trust]], [[Direct Surface Sampling|Hot-Path-Vulkan-Direct-Surface-Sampling]], and [[Approximate Occlusion Reports|Hot-Path-Vulkan-Approximate-Occlusion-Reports]]. Only direct surface sampling targets exact behavior for an admitted subset; the other two intentionally change freshness or report semantics and require explicit compatibility scopes.
 <!-- ASSUMPTION_SHORTCUT_XLINK_END -->
 
+<!-- VULKAN_THROUGHPUT_RENDERER_START -->
+## Unproven throughput candidates
+
+The current renderer contains several source-confirmed synchronization, presentation, descriptor, PVIDEO, coherency, and memory-placement targets. See [[Vulkan Throughput Candidates|Vulkan-Throughput-Candidates]].
+<!-- VULKAN_THROUGHPUT_RENDERER_END -->
+
 ## Related pages
 
 - [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]]

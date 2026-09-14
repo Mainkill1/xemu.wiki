@@ -47,6 +47,23 @@ The idea is source-backed and worth testing, but xemu runtime evidence has not y
 | [[Windows XMM Register Budget|vCPU-Windows-XMM-Register-Budget]] | Backend optimization | Trade JIT boundary saves for a larger Win64 XMM allocator pool and fewer dynamic spills. |
 | [[x87 Comparison Flag Capture|vCPU-x87-Comparison-Flag-Capture]] | Instruction-selection optimization | Test cheaper capture of CF/PF/ZF than the current PUSHF/POP round trip. |
 
+<!-- VULKAN_THROUGHPUT_UNPROVEN_START -->
+## Vulkan throughput and residency
+
+[[Vulkan Throughput Candidates|Vulkan-Throughput-Candidates]] groups six source-confirmed routes whose runtime value is not yet established.
+
+| Candidate | Type | Work that may disappear |
+| --- | --- | --- |
+| [[Submission and Resource Retirement|Vulkan-Submission-and-Resource-Retirement]] | Submission architecture | Fence waits caused only by immediate resource reuse |
+| [[Native Vulkan Presentation|Vulkan-Native-Presentation]] | Presentation architecture | Vulkan-to-OpenGL synchronization and fallback readback/upload |
+| [[Dynamic Uniform Descriptors|Vulkan-Dynamic-Uniform-Descriptors]] | Descriptor architecture | Texture-descriptor rewrites caused only by uniform offsets |
+| [[PVIDEO Resource Lifetime|Vulkan-PVIDEO-Resource-Lifetime]] | Resource reuse / GPU conversion | Per-upload objects, CPU conversion, and a separate upload wait |
+| [[GPU-Resident Surface Consumers|Vulkan-GPU-Resident-Surface-Consumers]] | Representation/coherency architecture | Surface readback followed by GPU re-upload |
+| [[Adaptive Buffer Placement|Vulkan-Adaptive-Buffer-Placement]] | Memory-placement policy | Transfers or fetch placement unsuited to the host memory architecture |
+
+All six remain **Unproven** until release-build route evidence and fixed-work results exist.
+<!-- VULKAN_THROUGHPUT_UNPROVEN_END -->
+
 ## Promotion rule
 
 Move a candidate to **Researched** after it has real xemu runtime/PR evidence. Move it to **Implemented** only after the mechanism lands in `main`.
