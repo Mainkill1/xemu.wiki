@@ -1,6 +1,8 @@
 # PR #71 — optional Vulkan ubershader (current integration record)
 
-[Product PR](https://github.com/Mainkill1/xemu/pull/71) · Candidate head `4f0a8797e6fd831f4c53b6bfe8c68f944236a7fa` · Base `main` at `7a14b022baa1e81e6f2f4dd1ca1fda399a6916aa`.
+[Product PR](https://github.com/Mainkill1/xemu/pull/71) · **Merged into `main`** at `322986f4c5502b3fa887a9605ac8cd88e9b2c579` on 2026-09-14 UTC · Tested candidate head `4f0a8797e6fd831f4c53b6bfe8c68f944236a7fa`. The candidate-to-merge difference is documentation only; runtime source is unchanged.
+
+[Optimized Windows release](https://github.com/Mainkill1/xemu/releases/tag/optimized-upstream-d73326b6-main-322986f4-20260914) contains a stripped executable from the merged `main` commit and separate matching DWARF, symbol map, build identity, and checksums. Its tag names the shared upstream foundation `d73326b6` and fork branch ID `main@322986f4`; newer upstream mirror changes are not implied.
 
 The current route chooses an existing executable only when both its shader binding and exact graphics pipeline are ready. A completely cold draw builds the normal specialized route, then prepares a reusable fallback family for later draws. A compatible ready fallback can issue a draw while a separate compiler lane and bounded pipeline worker prepare the exact specialization; takeover waits for the completed pipeline. The optional **Vulkan ubershader** switch is under Machine → Settings → Advance Performance → Vulkan, defaults Off, and requires a restart. **Skip unchanged shader work** is a separate default-Off live shortcut.
 
