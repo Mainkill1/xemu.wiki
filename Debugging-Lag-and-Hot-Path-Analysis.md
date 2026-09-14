@@ -882,6 +882,10 @@ This keeps profiling causal. It also turns negative experiments into useful futu
 
 ---
 
+## Using a maintained shortcut after attribution
+
+Once profiling has isolated a hot path that already has a maintained Advanced A/B control, use [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]. The shortcut must preserve every correctness guard, prove that optimized and reference routes were reached, and use same-binary evidence before a performance conclusion is accepted.
+
 ## Related pages
 
 - [[Performance]]
