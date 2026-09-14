@@ -54,6 +54,30 @@ The following can all be useful, but answer different questions:
 
 A result must state which one it uses. For example, **NV2A display writes are a guest-progress proxy, not proof of host-presented FPS**.
 
+
+## Fidelity-aware profiling
+
+Before treating a hot or cold subsystem as representative of Xbox hardware cost, classify its emulation boundary.
+
+```mermaid
+flowchart TD
+    A[Measured host cost] --> B{What produced it?}
+    B --> C[Guest architectural work]
+    B --> D[Emulator translation/bookkeeping]
+    B --> E[Host API/driver work]
+    B --> F[Approximation/stub with omitted hardware work]
+    B --> G[Compatibility workaround]
+    C --> H[Potential guest workload bottleneck]
+    D --> I[Potential emulator optimization]
+    E --> J[Host-backend / synchronization investigation]
+    F --> K[Do not infer physical hardware cost]
+    G --> L[Preserve workaround semantics before optimizing]
+```
+
+Examples: synchronous SMBus makes board-management transactions artificially cheap relative to bit-level hardware timing; SDL queue pacing can make APU waits host-dependent; a register-only video encoder omits major physical work; Vulkan pipeline creation can make a guest state transition expensive for reasons that do not exist as a Vulkan concept on NV2A.
+
+See [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]].
+
 ## Research pages
 
 The current Vulkan research sequence remains documented in depth:

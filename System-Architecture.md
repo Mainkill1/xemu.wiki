@@ -142,6 +142,42 @@ Save/restore is a cross-subsystem operation. Guest RAM and device state can be r
 
 Renderer `pre_savevm_*` and `pre_shutdown_*` hooks exist because renderer-owned state participates in those global lifecycle transitions.
 
+
+## Hardware model versus host realization
+
+The machine is best understood as a chain of **observable contracts**, not a schematic simulator.
+
+```mermaid
+flowchart LR
+    A[Guest software] --> B[CPU / PCI / MMIO / I/O contract]
+    B --> C[Emulated device state]
+    C --> D{Implementation boundary}
+    D --> E[Pure device logic]
+    D --> F[Generic QEMU device]
+    D --> G[Host service]
+    D --> H[Compatibility shortcut]
+    E --> I[Guest-visible result]
+    F --> I
+    G --> I
+    H --> I
+```
+
+Important current examples:
+
+| Area | Current implementation boundary | Why it matters |
+| --- | --- | --- |
+| Pentium III CPU | Architectural x86 through TCG, not cycle-accurate P6 pipeline/cache simulation | Host CPU time cannot be converted directly into Xbox CPU cycles |
+| LPC/PCI/SMBus | Logical buses and callbacks, not motherboard wire edges | Port/MMIO timing is emulator timing, not bus propagation time |
+| PIT/RTC/OHCI/IDE | Reused QEMU PC-compatible devices where suitable | Guest semantics are inherited from mature generic device models |
+| PC speaker | QEMU `pcspk` is linked to PIT and realized even though a retail console does not normally expose a populated speaker | Source presence is not proof of a physical user-facing device |
+| SMC | Software-facing register/event model, not PIC firmware execution | Fan/LED/security/timing details can be absent while normal kernel behavior works |
+| Video encoder | Current SMBus models are mainly register arrays | Analog encoder cost/behavior is not represented by those callbacks |
+| APU | Dedicated worker + host SDL queue pacing | Host audio backpressure can appear as emulator timing |
+| NV2A | Register/DMA/PFIFO/PGRAPH semantics translated to GL/Vulkan | Host render passes/pipelines are implementation artifacts, not NV2A objects |
+| Memory controller | Current PCI function is explicitly a `pci-testdev` stub | Undocumented register probing can expose missing hardware |
+
+For motherboard-level examples and source `FIXME` boundaries, see [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]].
+
 ## Performance boundaries
 
 The main performance regions do not all represent the same kind of work:

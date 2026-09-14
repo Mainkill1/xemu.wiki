@@ -131,6 +131,24 @@ renderer/device lifetime
 
 Invalid or incompatible persistent artifacts must fall back to normal compilation.
 
+
+## Hardware fidelity boundary
+
+NV2A does not compile GLSL or create SPIR-V modules. xemu is translating Xbox shader/combiner semantics into an executable representation for a modern host GPU.
+
+```mermaid
+flowchart LR
+    A[NV2A shader / combiner state] --> B[Guest semantic translation]
+    B --> C[Generated GLSL]
+    C --> D[glslang / SPIR-V]
+    D --> E[Vulkan shader module]
+    E --> F[Host GPU program]
+```
+
+Compilation time is therefore **host translation overhead**, not an emulated NV2A execution delay that must be preserved. It is legitimate to cache, precompile or move that work off the draw dependency as long as the resulting program has the same guest-visible behavior and lifetime.
+
+By contrast, deleting a state field from shader identity because it “reduces misses” is only legal if that field cannot alter effective NV2A shader behavior.
+
 ## Performance implications
 
 There are at least four independent optimization questions:

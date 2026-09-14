@@ -231,6 +231,37 @@ flowchart LR
 
 Backend choice does not change what the guest is supposed to observe. It changes how xemu realizes the work on the host.
 
+
+## Fidelity boundary: NV2A is not Vulkan or OpenGL
+
+The original NV2A executes its own fixed-function, combiner, vertex-program, memory and raster pipeline. xemu models the guest-visible NV2A command/state contract and translates it into a modern host graphics API; it does not simulate every NV2A pipeline clock or transistor stage.
+
+```mermaid
+flowchart TD
+    A[Xbox NV2A method/state] --> B[PFIFO/PGRAPH semantic model]
+    B --> C[Shared decoded draw/resource state]
+    C --> D{Host realization}
+    D --> E[OpenGL programs/state]
+    D --> F[Vulkan SPIR-V/pipelines/descriptors]
+    E --> G[Host GPU architecture]
+    F --> G
+```
+
+Host concepts such as `VkRenderPass`, descriptor pools, SPIR-V modules, OpenGL program links and driver pipeline caches are **emulator implementation artifacts**, not hardware blocks inside the Xbox GPU.
+
+### Fast paths are guest-state proofs
+
+Texture reuse, shader/module caches, surface caches, direct vertex writes and command-state reuse are safe only when xemu proves that all guest-visible inputs relevant to that host object are unchanged. A cache-key reduction is therefore a hardware-semantics change unless it proves the removed field cannot affect the NV2A result.
+
+### Known fidelity-sensitive boundaries
+
+- GPU-authored surface data can be newer than guest RAM, so CPU/vertex consumers may require readback.
+- Report/query publication must correspond to the guest-visible completion semantics even though GL/Vulkan completion primitives differ.
+- Renderer reset/save/shutdown must reconcile host-only resources back into guest-observable state.
+- Host GPU scheduling/pipeline compilation can add stalls that have no one-to-one NV2A hardware equivalent.
+
+See [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]].
+
 ## Source map
 
 | Source area | Responsibility |

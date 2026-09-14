@@ -220,6 +220,42 @@ Broad or frequent invalidation can become a performance issue because it increas
 
 The vCPU can cause device work, but that does not mean all device work executes synchronously on the vCPU thread.
 
+
+## What is not cycle-accurate
+
+TCG's goal is architectural x86 correctness, not a clock-by-clock Pentium III microarchitecture simulation. xemu does not normally model the physical P6 front end, reorder buffer, branch predictor, cache-fill latency and bus-cycle timing as a cycle-accurate pipeline.
+
+```mermaid
+flowchart LR
+    A[Guest x86 instructions] --> B[x86 architectural decode/semantics]
+    B --> C[TCG IR]
+    C --> D[Host machine code]
+    D --> E[Host CPU executes TB]
+    E --> F[Architectural guest state]
+```
+
+Consequences:
+
+- A guest loop that costs N cycles on a real Pentium III does not automatically consume an equivalent wall-clock ratio in xemu.
+- Translation-block chaining can skip dispatcher work that has no physical Xbox equivalent; it is an emulator fast path.
+- MMIO/helper exits add emulator overhead that is also not a physical CPU pipeline event.
+- Host cache/TLB behavior affects TCG performance independently of the Xbox cache hierarchy.
+- The early MCPX boot ROM cache quirk is handled through a writable overlay because the exact physical write-back-cache behavior is not modeled. See [[Firmware, Boot & ROM|Firmware-Boot-and-ROM]].
+
+### CPU fast path versus device slow path
+
+```mermaid
+flowchart TD
+    A[Translated guest instruction] --> B{Operation}
+    B -->|register/ALU| C[Stay in generated host code]
+    B -->|ordinary RAM| D[TCG memory fast path / TLB]
+    B -->|MMIO / port I/O| E[Leave cheap memory path]
+    E --> F[QEMU address-space/device callback]
+    F --> G[Possible IRQ / timer / DMA / host-backend effect]
+```
+
+A profile dominated by generated guest code is therefore fundamentally different from one dominated by device helpers. Reducing an MMIO exit by caching a value is safe only if the real guest-visible register semantics permit that reuse.
+
 ## Where CPU performance goes
 
 A vCPU profile generally needs to distinguish at least these categories:

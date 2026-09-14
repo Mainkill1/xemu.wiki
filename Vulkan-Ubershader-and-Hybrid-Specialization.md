@@ -410,6 +410,22 @@ Examples:
 
 No route is allowed to skip a required draw merely because specialization is inconvenient.
 
+
+## Fidelity boundary of the ubershader
+
+The ubershader is not an attempt to reproduce a hidden NV2A “generic shader.” It is an alternate **host implementation** of the same admitted NV2A combiner semantics.
+
+```mermaid
+flowchart TD
+    A[One NV2A combiner state] --> B{Host realization}
+    B --> C[Specialized generated shader]
+    B --> D[Precompiled runtime interpreter + controls]
+    C --> E[Expected fragment result]
+    D --> E
+```
+
+Correctness therefore requires semantic equivalence for every admitted state, not architectural resemblance between the two host paths. Fail-closed admission is the fidelity boundary: when the runtime ABI/interpreter cannot prove coverage, the renderer must return to the established specialized path.
+
 ## Performance interpretation
 
 Avoid treating an ubershader as automatically faster. It moves work between regions:

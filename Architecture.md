@@ -81,6 +81,30 @@ guest-visible completion / IRQ / memory update
 
 A symptom visible in one subsystem can be caused by an earlier ownership transition. For example, stale vertex data may originate in surface-to-guest-memory coherency before Vulkan vertex upload code ever sees the range.
 
+
+## Fidelity is an architectural property
+
+xemu does not use one fidelity strategy for every device. Some paths model architectural state closely, some reproduce only software-visible semantics, some reuse a generic QEMU PC device, and some are explicit compatibility workarounds or stubs.
+
+```mermaid
+flowchart TD
+    A[Guest-visible Xbox behavior] --> B{How is it realized?}
+    B --> C[Architectural emulation]
+    B --> D[Functional / semantic model]
+    B --> E[Host-service substitution]
+    B --> F[Compatibility workaround]
+    B --> G[Partial model / stub]
+    C --> H[Registers / DMA / IRQ / CPU semantics]
+    D --> H
+    E --> H
+    F --> H
+    G --> H
+```
+
+Examples matter because they change how traces should be read: SMBus transactions currently complete as synchronous callbacks rather than timed `SCL/SDA` transfers; the GPIO field pin toggles on reads rather than scan timing; the APU is paced by host audio queue state; the MCPX boot overlay is intentionally writable to reproduce a CPU-cache-dependent boot observation; and the memory-controller PCI function is still a stub.
+
+See [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]] before assuming that host cost corresponds to physical hardware cost.
+
 ## Architecture versus research
 
 Architecture pages describe the implementation that a developer should understand before modifying xemu. Pull requests are referenced where they provide measurements, design history, or an active alternative, but an unmerged PR is not treated as current architecture.

@@ -268,6 +268,31 @@ Removing a guest field from a cache key is valid only if that field cannot chang
 
 A GPU surface used later as CPU-visible data must be synchronized before CPU-side decoding/consumption, not merely before the final draw call.
 
+
+## Host-driver behavior is part of the emulator path
+
+OpenGL hides substantial work inside the host driver. That work can include validation, internal shader specialization, memory migration and synchronization. It is not NV2A hardware behavior even when it is triggered by a real NV2A state transition.
+
+```mermaid
+flowchart LR
+    A[NV2A state change] --> B[xemu GL translation]
+    B --> C[OpenGL API call]
+    C --> D[Host GL driver]
+    D --> E[Host GPU command/resource work]
+    E --> F[Guest-visible surface/report result]
+```
+
+A fast path that suppresses a redundant GL call can be a valid emulator optimization because the original Xbox never had that host-driver call. The proof is that the effective NV2A state and resulting guest output remain unchanged.
+
+Conversely, `glFinish()` is a host-side mechanism used to establish a guest-required completion dependency. Replacing it requires preserving the dependency, not preserving the API call itself.
+
+### Fidelity-sensitive debugging questions
+
+- Is this GL state update required by changed NV2A state or only by xemu's host-state bookkeeping?
+- Is a driver stall caused by an unavoidable guest synchronization point or by overly broad xemu synchronization?
+- Is a surface readback required because guest RAM is stale, or merely because overlap tracking is conservative?
+- Did a cache optimization change guest output or only remove redundant host work?
+
 ## OpenGL as a control backend
 
 Because OpenGL and Vulkan share the guest-facing PGRAPH model, OpenGL is valuable as a regression/control backend during Vulkan changes. It can help answer:

@@ -224,6 +224,32 @@ Potential cost areas include:
 
 The useful metric is therefore not just “number of timers.” Measure list operations, callbacks, IRQ changes, host waits, and resulting guest progress separately.
 
+
+## Timing fidelity differs by device
+
+A QEMU timer is used only where the device model needs a future event. Many register-level models intentionally complete synchronously.
+
+| Device/path | Current timing model | Important implication |
+| --- | --- | --- |
+| NV2A PTIMER | Derived from virtual time + PRAMDAC/PTIMER scaling; alarm scheduled with QEMU timer | Guest-visible clock/deadline relationship is modeled |
+| NVNet PHY autonegotiation | `250 ms` `QEMU_CLOCK_VIRTUAL` deadline | Coarse link negotiation delay is preserved |
+| SMBus transfer | Target callback runs synchronously from START write | Physical SCL/SDA transfer time omitted |
+| ACPI GPIO field pin | Static bit toggles on each guest read | Apparent field frequency depends on polling, not video timing |
+| MCPX APU frame pacing | Dedicated thread + SDL queued bytes + `QEMU_CLOCK_REALTIME` | Host audio backend affects pacing/waits |
+| SMC power request | Register write directly requests reset/shutdown | PIC firmware response delay omitted |
+| Video encoders | Register storage | Encoder scan/analog timing is not implemented there |
+
+```mermaid
+flowchart TD
+    A[Guest observes time-dependent behavior] --> B{Model type}
+    B -->|virtual deadline| C[QEMU virtual clock / timer]
+    B -->|host pacing| D[realtime clock / host backend]
+    B -->|synchronous abstraction| E[immediate callback/result]
+    B -->|polling approximation| F[result changes when read]
+```
+
+This distinction should be recorded in any timing benchmark. A path with no timer callbacks may simply be modeled synchronously; it does not prove the corresponding physical hardware had zero latency.
+
 ## Current PTIMER research boundary
 
 Current `main` uses the existing PTIMER scheduling implementation. PR #81 is an **open draft/HOLD** that experiments with a more explicit deadline state machine.

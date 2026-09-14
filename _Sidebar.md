@@ -6,11 +6,17 @@
 
 - [[Architecture]]
   - [[System Architecture|System-Architecture]]
+  - [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]]
   - **CPU & Execution**
     - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
   - **Memory & Platform**
     - [[Memory & DMA|Memory-and-DMA]]
     - [[Platform & I/O|Platform-and-I-O]]
+      - [[Board Management: SMBus, SMC & GPIO|Board-Management-SMBus-SMC-and-GPIO]]
+      - [[MCPX APU & Audio|MCPX-APU-and-Audio]]
+      - [[NVNet Networking|NVNet-Networking]]
+      - [[USB, OHCI & XID Input|USB-OHCI-and-XID-Input]]
+      - [[Firmware, Boot & ROM|Firmware-Boot-and-ROM]]
   - **Timing**
     - [[Clocks & Timers|Timing-Clocks-and-Timers]]
   - **Graphics / NV2A**

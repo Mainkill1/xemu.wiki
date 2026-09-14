@@ -269,6 +269,24 @@ A Vulkan performance result should record:
 
 Merged PRs #75 and #76 make these identities explicit enough to diagnose mixed-GPU setups.
 
+
+## Host cost versus emulated GPU cost
+
+Vulkan makes host-side implementation costs unusually visible. Pipeline creation, descriptor rotation, render-pass boundaries, command-buffer submission and fence waits are not native NV2A objects.
+
+```mermaid
+flowchart TD
+    A[Guest NV2A work] --> B[Required semantic work]
+    B --> C[Host translation/bookkeeping]
+    C --> D[Vulkan driver/API work]
+    D --> E[Host GPU execution]
+    E --> F[Guest-visible completion]
+```
+
+A valid optimization can remove or reorganize the middle layers even though no corresponding Xbox-hardware operation is removed. The invariant is the same guest-visible state, ordering and result.
+
+This also means GPU timestamp regions are host-GPU regions. They are excellent for finding Vulkan inefficiency but should not be described as literal NV2A pipeline utilization.
+
 ## Current-main performance foundations
 
 | Change | Mainline role |

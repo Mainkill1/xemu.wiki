@@ -387,7 +387,35 @@ For Vulkan especially, record:
 
 A candidate running on another GPU is not an A/B comparison even if the executable and game state match.
 
-## 18. Acceptance table pattern
+
+## 18. Record the emulation fidelity boundary
+
+Performance evidence should identify whether the measured path is architectural emulation, a host-service substitute, a compatibility workaround, a fast path, or an incomplete/stubbed device model.
+
+A useful evidence row is:
+
+| Field | Example |
+| --- | --- |
+| Guest operation | SMBus byte-data read from SMC |
+| Physical behavior | Timed serial bus transaction into PIC device |
+| xemu behavior | Synchronous QEMU SMBus callback |
+| Omitted work | SCL/SDA bit timing and PIC execution latency |
+| Host-added work | Device callback / QEMU object dispatch |
+| Measurement conclusion | Valid for xemu callback cost; not a physical bus-latency estimate |
+
+```mermaid
+flowchart LR
+    A[Physical hardware path] --> B[Guest-observable contract]
+    C[xemu implementation path] --> B
+    C --> D[Host-only costs]
+    A --> E[Physical-only costs omitted by xemu]
+```
+
+This prevents two common mistakes: optimizing away a host-only cost that is actually removable, and “correcting” a cheap approximation by adding arbitrary wall-clock delay that does not model the guest-visible hardware state machine.
+
+Source `FIXME`s, assertions and no-op register paths should be recorded in benchmark notes when the workload exercises them. An incomplete model can make a candidate look fast simply because the missing hardware behavior is not being executed.
+
+## 19. Acceptance table pattern
 
 A compact final table should answer the decision without hiding evidence.
 
@@ -399,7 +427,7 @@ A compact final table should answer the decision without hiding evidence.
 
 The numbers above are an example layout, not current xemu results.
 
-## 19. Decision vocabulary
+## 20. Decision vocabulary
 
 Use explicit states:
 
@@ -413,7 +441,7 @@ Use explicit states:
 
 Avoid wording such as “looks faster” when the qualification state is HOLD.
 
-## 20. Recommended investigation sequence
+## 21. Recommended investigation sequence
 
 ```text
 Reproduce exact problem

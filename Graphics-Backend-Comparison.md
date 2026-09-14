@@ -221,6 +221,25 @@ Useful differential checks include:
 - Same state transitions before renderer dispatch.
 - Backend-specific validation/debug output.
 
+
+## Neither backend is a literal NV2A pipeline
+
+OpenGL and Vulkan are alternative host realizations, not two models of different Xbox GPUs.
+
+```mermaid
+flowchart TD
+    A[Same NV2A guest contract] --> B[OpenGL realization]
+    A --> C[Vulkan realization]
+    B --> D[Implicit driver state / synchronization]
+    C --> E[Explicit xemu state / synchronization]
+    D --> F[Equivalent guest-visible result]
+    E --> F
+```
+
+If one backend performs fewer host operations, that can be entirely legitimate. The comparison target is the guest-visible NV2A result and ordering, not identical host call counts.
+
+Likewise, a backend-specific stall does not prove the original NV2A would stall at the same point. It may be translation overhead, driver compilation, explicit host synchronization, or a conservative coherency rule introduced by the emulator.
+
 ## Performance comparison rules
 
 A fair OpenGL/Vulkan comparison should control:

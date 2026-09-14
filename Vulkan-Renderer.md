@@ -337,6 +337,35 @@ destroy Vulkan objects
 | Fence wait | Which guest-visible dependency requires completion? |
 | Presentation | Shared external memory versus host-copy transport and adapter choice |
 
+
+## Vulkan objects are host implementation state
+
+The Xbox does not contain Vulkan pipelines, descriptor sets, render passes, fences or SPIR-V. These objects are xemu's host-side way of realizing NV2A behavior.
+
+```mermaid
+flowchart LR
+    A[NV2A effective state] --> B[xemu identity/lifetime proof]
+    B --> C[VkShaderModule / descriptors / VkPipeline]
+    C --> D[Command buffer]
+    D --> E[Host GPU]
+    E --> F[Guest-visible draw/report/memory result]
+```
+
+This distinction gives Vulkan optimization work freedom to change host object structure aggressively, but only behind a stable guest contract.
+
+### Important fast-path invariants
+
+| Fast path | Required proof |
+| --- | --- |
+| Persistent SPIR-V hit | Artifact corresponds to exact generated shader/compiler identity and current target requirements |
+| Pipeline cache hit | Complete effective pipeline identity still matches |
+| Warm texture reuse | DMA/source identity, format/state and freshness still match |
+| Direct vertex-mirror write | No earlier recorded draw can observe the overwritten bytes and guest RAM is authoritative |
+| Reuse across pass restart | Required bindings/dynamic state remain valid for the restarted pass |
+| Deferred worker publication | Renderer generation/ticket/lifetime still owns the result |
+
+A Vulkan validation-clean patch can still be an Xbox correctness bug if one of those guest-state proofs is wrong.
+
 ## Current versus experimental architecture
 
 Current main includes:

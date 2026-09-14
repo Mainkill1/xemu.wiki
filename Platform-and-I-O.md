@@ -219,6 +219,51 @@ Xbox-specific ACPI/power-management support is wired through the LPC function. `
 
 Power-management state participates in the same interrupt and migration/lifecycle constraints as other guest devices.
 
+
+## Physical wiring versus logical devices
+
+xemu models the logical result of most motherboard wiring rather than individual electrical nets.
+
+```mermaid
+flowchart LR
+    A[Physical pin / trace / bus] -->|Xbox hardware| B[Chip internal logic]
+    B --> C[register / IRQ / DMA result]
+
+    D[Guest I/O / MMIO] -->|xemu| E[QEMU MemoryRegion/device callback]
+    E --> C
+```
+
+The LPC debug footprint, for example, physically carries `LAD[3:0]`, `LFRAME#`, `LRESET#`, `LCLK` and SMBus `SCL/SDA`. xemu exposes PCI/LPC/SMBus behavior through QEMU bus/device abstractions rather than toggling software objects for every pin edge.
+
+### PC speaker
+
+The real MCPX exposes a PC-speaker signal at pin L21, but the stock motherboard has no speaker connected to it. `xbox_init_common()` nevertheless links QEMU's `pcspk` object to the PIT and realizes it on the ISA bus. xemu therefore models the logical interface and makes it host-observable even though the retail console's signal is normally inaudible without a soldered speaker.
+
+See [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]] for the physical-versus-emulated flow.
+
+### Known platform shortcuts/gaps
+
+| Area | Current boundary |
+| --- | --- |
+| SMBus | Transactions execute synchronously; no bit-level wire timing |
+| SMC | Semantic PIC-facing register/event model; many fan/LED/eject writes remain no-op |
+| GPIO field pin | Toggles on each read instead of following raster/encoder timing |
+| ADM1032 | Implemented temperature reads return fixed `50` |
+| Conexant/Focus/Xcalibur | Primarily 256-byte register façades |
+| Memory controller | Explicit `pci-testdev` stub |
+| APU | Dedicated worker paced partly by host SDL audio queue; includes immediate “magic” notify write |
+| NVNet | Descriptor/DMA NIC with logical PHY; analog Ethernet not modeled |
+| XID | USB protocol is modeled; several unsupported request paths still assert in assertion-enabled builds |
+
+## Detailed platform pages
+
+- [[Board Management: SMBus, SMC & GPIO|Board-Management-SMBus-SMC-and-GPIO]]
+- [[MCPX APU & Audio|MCPX-APU-and-Audio]]
+- [[NVNet Networking|NVNet-Networking]]
+- [[USB, OHCI & XID Input|USB-OHCI-and-XID-Input]]
+- [[Firmware, Boot & ROM|Firmware-Boot-and-ROM]]
+- [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]]
+
 ## Device state and snapshots
 
 Each emulated device can have:

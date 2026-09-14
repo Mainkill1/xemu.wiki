@@ -139,6 +139,25 @@ Closed research still belongs in the Wiki when it established a useful architect
 | [#55 — STI interrupt-shadow chaining](https://github.com/Mainkill1/xemu/pull/55) | Closed, unmerged / HOLD | Tested a CPU-dispatch optimization around x86 STI interrupt-shadow semantics; correctness boundaries prevented treating fewer exits as automatically safe | [[CPU & vCPU Execution|CPU-and-vCPU-Execution]] |
 | [#92 — live renderer reinitialization experiment](https://github.com/Mainkill1/xemu/pull/92) | Closed, unmerged negative experiment | Showed that live renderer reset is coupled to framebuffer/UI ownership and synchronization; destroying/recreating the renderer is not an isolated settings operation | [[NV2A Graphics Architecture|NV2A-Graphics-Architecture]] |
 
+
+## Track implementation limitations like architecture
+
+Source-level shortcuts and incomplete models should not disappear into code comments when they can change compatibility or profiling conclusions.
+
+Promote a limitation into the relevant architecture page when it is one of:
+
+- a guest-visible no-op or fixed-value register;
+- a synchronous shortcut for physically asynchronous hardware;
+- a host-backend coupling that changes pacing or completion;
+- a device/function stub;
+- an assertion that handles guest input more strongly than hardware would;
+- a compatibility workaround that future cleanup could accidentally remove;
+- a fast path whose safety depends on a non-obvious invariant.
+
+The durable documentation should describe the boundary by subsystem. An issue/PR can then reference that documented boundary when attempting to improve it.
+
+See [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]].
+
 ## How development pages should reference PRs
 
 A Wiki page should normally say:

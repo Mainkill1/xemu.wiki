@@ -292,6 +292,36 @@ underlying BIOS mapping becomes visible
 
 This is address-space ownership rather than DMA, but the same lesson applies: the byte returned for a guest physical address depends on the active mapping, not only the numerical address.
 
+
+## Memory-access fidelity and fast paths
+
+Not every device reaches guest memory through the same abstraction.
+
+```mermaid
+flowchart TD
+    A[Guest/device memory request] --> B{Known ordinary RAM?}
+    B -->|CPU translated access| C[TCG TLB / RAM fast path]
+    B -->|PCI DMA identity required| D[pci_dma_read/write]
+    B -->|Device caches stable RAM backing| E[Direct host RAM pointer]
+    B -->|MMIO / alias / ROM| F[MemoryRegion dispatch]
+    C --> G[Guest bytes]
+    D --> G
+    E --> G
+    F --> G
+```
+
+Current examples include NVNet using `pci_dma_read()`/`pci_dma_write()` for descriptor and packet traffic, while MCPX APU initialization also caches `memory_region_get_ram_ptr()` for the Xbox RAM region. The latter is faster but relies on the invariant that the device is operating on the stable RAM backing it was given.
+
+### Direct pointers are an optimization contract
+
+A direct host pointer removes generic mapping work. It must not be generalized to an address that may resolve to MMIO, ROM, an alias with side effects, or another address space. Likewise, bypassing QEMU dirty/access machinery can break snapshot or renderer coherency if that machinery is part of the consumer's correctness contract.
+
+### Memory-controller fidelity
+
+Current machine construction still labels the Xbox memory-controller function with `FIXME: Stub the memory controller` and realizes a `pci-testdev`. The RAM map itself is functional, but this means PCI-visible memory-controller behavior is not a complete model. Software that probes undocumented controller registers can therefore behave differently from hardware even when normal RAM accesses work.
+
+See [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]] and [[MCPX APU & Audio|MCPX-APU-and-Audio]].
+
 ## Snapshot implications
 
 Snapshotting must preserve guest-visible memory and device state while reconstructing derived host resources.

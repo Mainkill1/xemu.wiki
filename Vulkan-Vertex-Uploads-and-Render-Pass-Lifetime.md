@@ -315,6 +315,23 @@ The hardest correctness boundaries are not the common straight-line case. Valida
 
 A page bitmap without these lifetime tests can look correct in ordinary scenes while still allowing a rare ordering violation.
 
+
+## Why this problem exists in the host implementation
+
+NV2A hardware and a Vulkan command buffer do not have identical memory-lifetime machinery. The guest expects draws to consume the correct VRAM bytes in command order; xemu must recreate that ordering using host buffers, recorded commands, barriers and submissions.
+
+```mermaid
+flowchart TD
+    A[Guest writes VRAM] --> B[NV2A ordering contract]
+    B --> C{xemu Vulkan realization}
+    C --> D[Mapped mirror write]
+    C --> E[Ordered staging copy + barriers]
+    D --> F[Recorded host draw reads correct version]
+    E --> F
+```
+
+The render-pass break created by an ordered copy is therefore **host-side translation overhead**, not a guest command saying “end a Vulkan render pass.” Direct-write/versioning research is valid precisely because xemu may change this host mechanism while preserving the same NV2A byte/order contract.
+
 ## Performance model
 
 The optimization exchanges one kind of work for another.
