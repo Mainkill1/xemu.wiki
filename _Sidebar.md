@@ -34,7 +34,29 @@
   - [[Performance Methodology|Performance-Methodology]]
   - [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]
   - [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]
-  - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
+<!-- HOTPATH_SHORTCUTS_START -->
+  - [[Hot-Path Shortcuts|Hot-Path-Shortcuts]]
+    - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
+    - **Command Processing**
+      - [[Bulk Packet Processing|Hot-Path-PGRAPH-Bulk-Packet-Processing]]
+      - [[Fast Fence Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]]
+    - **Vulkan Shaders**
+      - [[Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
+      - [[Skip Unchanged Shader Work|Hot-Path-Vulkan-Unchanged-Shader-Work]]
+      - [[Shader Caching|Hot-Path-Vulkan-Shader-Caching]]
+    - **Vulkan Data Movement**
+      - [[Color-Download Folding|Hot-Path-Vulkan-Color-Download-Folding]]
+      - [[Bounded Vertex Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]]
+      - [[Transient-Buffer Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]]
+    - **Texture & Display Reuse**
+      - [[Clean Texture Stages|Hot-Path-Vulkan-Clean-Texture-Stages]]
+      - [[Unchanged Scanout|Hot-Path-Vulkan-Unchanged-Scanout]]
+    - **Host Timing**
+      - [[Windows Short Waits|Hot-Path-Windows-Short-Waits]]
+      - [[Windows QPC Conversion|Hot-Path-Windows-QPC-Conversion]]
+    - **OpenGL**
+      - [[Native S3TC Upload|Hot-Path-OpenGL-Native-S3TC]]
+<!-- HOTPATH_SHORTCUTS_END -->
   - [[Vulkan Performance|Vulkan-Performance]]
 
 ## Development

@@ -1009,7 +1009,9 @@ The evidence directory contains source-pinned reports showing exactly how each t
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
 - [[Clocks & Timers|Timing-Clocks-and-Timers]]
 - [[Pull Request Lessons|Pull-Request-Lessons]]
+<!-- HOTPATH_REDESIGN_XLINK_START -->
 ## Shortcut evidence campaigns
 
-The commands and profilers on this page provide the measurements; [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] defines how to run a hot-path shortcut campaign, validate requested/effective mode, read route counters, and reject mismatched or unreachable A/B data before calculating performance statistics.
+The profilers and symbol tools on this page measure the workload. [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] explains what each route changes; [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] defines identity, state hygiene, reachability and rejection gates.
+<!-- HOTPATH_REDESIGN_XLINK_END -->
 

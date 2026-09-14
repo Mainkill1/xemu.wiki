@@ -90,4 +90,9 @@ These are architecture/performance investigations, not a list of automatically a
 ## Debugging lag and hot paths
 
 [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]] documents the practical investigation path used in this fork: optimized Release reproduction, matched DWARF symbolization, broad thread/hot-path attribution, narrow diagnostic instrumentation, and uninstrumented Release A/B acceptance.
+<!-- HOTPATH_REDESIGN_XLINK_START -->
+## Hot-path shortcut system
+
+[[Hot-Path Shortcuts|Hot-Path-Shortcuts]] catalogs the implemented, planned and held routes. [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] defines the separate functional, live ABBA/BAAB, persistent-cache, restart-latched and live-invalidation experiment protocols.
+<!-- HOTPATH_REDESIGN_XLINK_END -->
 

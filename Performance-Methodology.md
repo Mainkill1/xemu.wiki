@@ -471,6 +471,12 @@ This keeps evidence causal and prevents several speculative optimizations from b
 
 Use [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]] when the problem is still in the attribution stage. It explains why Release + matching DWARF is required for timing/race work, how diagnostic instrumentation is separated from acceptance timing, and how broad traces are reduced to one causal hypothesis.
 
+<!-- HOTPATH_REDESIGN_XLINK_START -->
+## Shortcut qualification
+
+Use [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] to identify the mechanism and protected invariants, then [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] to select the correct state-hygiene and evidence protocol. A shortcut comparison is invalid when its effective route, reachability, reference path or initial cache/lifetime state is unproven.
+<!-- HOTPATH_REDESIGN_XLINK_END -->
+
 ## Related pages
 
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]

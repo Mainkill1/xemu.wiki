@@ -233,3 +233,9 @@ For open/draft work, **Reviewed head** is the safety boundary. Compare the live 
 Use the fixed scan order on every detail page: **Status → At a glance → Code impact → Flow → What changed → Result → Lesson learned → Avoid repeating → Docs/evidence → Related architecture**.
 
 When an open PR moves, update the reviewed SHA/date and mutable implementation/result sections. Keep the historical lesson unless newer evidence actually overturns it; if it does, state what superseded the old lesson rather than silently erasing it.
+<!-- HOTPATH_REDESIGN_XLINK_START -->
+## Hot-path shortcut catalog
+
+[[Hot-Path Shortcuts|Hot-Path-Shortcuts]] turns accepted and held PR lessons into a searchable mechanism catalog. Each detail page links back to the relevant PR evidence and explicitly separates historical measurements from reviewed-main behavior.
+<!-- HOTPATH_REDESIGN_XLINK_END -->
+

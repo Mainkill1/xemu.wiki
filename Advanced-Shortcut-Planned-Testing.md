@@ -593,7 +593,9 @@ This planned-testing program is complete only when:
 - [ ] This page is updated from **Planned** to **Accepted**, **Developer-only**, **Hold**, or **Removed** for each item.
 
 Do not add one master `Fast mode` switch. Do not expose correctness guards as performance options. Do not promote held experiments merely because this page exists.
-## Using the shortcuts during qualification
+<!-- HOTPATH_REDESIGN_XLINK_START -->
+## Operator and technical documentation
 
-[[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] is the operator/tester companion to this planning page. It explains requested versus effective state, live versus restart-latched controls, non-persistent CLI overrides, route-reachability counters, same-binary ABBA/BAAB campaigns, invalid-comparison rules, and how to interpret local avoided work separately from end-to-end performance.
+This page remains the #93–#100 implementation plan. [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] records current/planned status and links the per-shortcut technical pages; [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] is the operator/tester playbook.
+<!-- HOTPATH_REDESIGN_XLINK_END -->
 
