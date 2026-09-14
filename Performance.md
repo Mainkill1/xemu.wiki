@@ -82,8 +82,9 @@ See [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-B
 
 The current Vulkan research sequence remains documented in depth:
 
-1. [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]] — classify synchronous shader/module/pipeline work.
-2. [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]] — research a fallback path for genuinely unseen specialization.
-3. [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]] — reason about buffer freshness, ordered copies, pass splitting, and synchronization.
+1. [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]] — classify source, module, binding and complete-pipeline work independently.
+2. [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]] — document xemu's current complete-pipeline fallback architecture and limitations.
+3. [[Hybrid Shader Research Guide|Hybrid-Shader-Research-Guide]] — apply the same measurement, ownership and hot-path ordering principles to another emulator or renderer.
+4. [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]] — reason about buffer freshness, ordered copies, pass splitting, and synchronization.
 
 These are architecture/performance investigations, not a list of automatically accepted optimizations. Current PR state is summarized under [[Development]].

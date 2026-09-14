@@ -21,23 +21,36 @@ These changes are part of current `main` and may be referenced as current behavi
 
 ### PR #71 — Ubershader & hybrid specialization
 
-**State:** open draft / HOLD.
+**State:** open draft / HOLD.  
+**Documented head:** `8a280999ed782af6ffe26158aff9718ac3426d94`; product-code change `f3716a5a5cc5da14d12d644582f7755b12f87ef5`.
 
-[PR #71](https://github.com/Mainkill1/xemu/pull/71) researches how to hide genuinely unseen fragment specialization behind an already compiled runtime fallback while a specialized shader is prepared in the background.
+[PR #71](https://github.com/Mainkill1/xemu/pull/71) researches how to execute an admitted fragment-combiner state through an already executable fallback while the exact specialized graphics pipeline is prepared asynchronously.
 
-Key concepts:
+Implemented concepts:
 
-- Fail-closed ubershader admission.
-- Fixed control ABI for runtime combiner state.
-- Background speculative compiler lane.
-- Independent required/blocking compiler lane.
-- Generation/ticket checks before publishing asynchronous results.
-- Fast-path avoidance of redundant route selection.
-- Specialized path remains authoritative when ready.
+- Fail-closed runtime-combiner admission and a fixed 448-byte control ABI.
+- Side-effect-free shader-binding and graphics-pipeline readiness probes.
+- Specialized selection only when the exact binding **and** graphics pipeline are ready.
+- Separate speculative and draw-required GLSL compiler lanes.
+- Bounded graphics-pipeline worker with deeply owned Vulkan recipe inputs.
+- Module completion that does not promote by itself.
+- Generation, ticket and exact-key checks before renderer publication.
+- Opt-in slow-frame attribution for compiler, module, layout, render-pass, pipeline and resource events.
 
-The architecture is implemented on the PR branch, but exact-current-head retail qualification remains incomplete and prior cold-tail regressions remain a HOLD condition. Do not describe the feature as an established performance win.
+Current limitations under investigation:
 
-Read: [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]].
+- fallback resource rollover is still represented too conservatively and can redirect a usable fallback to the synchronous specialized path;
+- stable fallback draws still need a cheaper reuse path and more aggressive specialized-first short circuiting;
+- pipeline-layout creation, render-pass lookup and some module materialization remain on the renderer thread;
+- pipeline jobs do not yet reserve future cache-publication capacity;
+- pipeline failures do not yet have the same retained retry/backoff policy as shader work;
+- exact-head gameplay, full XISO, Vulkan validation and retail performance remain unqualified.
+
+The earlier module-first promotion model is superseded. A specialized module is not an executable draw route; promotion requires the complete exact specialized graphics pipeline.
+
+Do not describe the feature as an established performance win. Earlier tested heads retained adverse cold tails, including isolated >80 ms events whose owner has not been proven on the current code.
+
+Read: [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]] and [[Hybrid Shader Research Guide|Hybrid-Shader-Research-Guide]].
 
 ### PR #83 — Descriptor-capacity interaction
 
