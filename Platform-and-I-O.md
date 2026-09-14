@@ -293,6 +293,12 @@ For timing-specific lifecycle see [[Clocks & Timers|Timing-Clocks-and-Timers]]. 
 | `hw/xbox/mcpx/aci.c` | MCPX ACI PCI function |
 | `hw/xbox/nv2a/*` | NV2A GPU/device implementation |
 
+<!-- PREPARED_PFIFO_LINK_START -->
+## PFIFO MMIO measurement candidate
+
+[[PFIFO Constant Status Read|Hot-Path-PFIFO-Constant-Status-Read]] documents the narrow current-model `NV_PFIFO_RUNOUT_STATUS` lock-bypass hypothesis. It is explicitly not evidence that the physical hardware register is universally constant.
+<!-- PREPARED_PFIFO_LINK_END -->
+
 ## Related pages
 
 - [[System Architecture|System-Architecture]]

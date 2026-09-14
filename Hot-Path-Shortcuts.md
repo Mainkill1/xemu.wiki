@@ -212,3 +212,48 @@ A setting may force the maintained conservative route. It may not force the opti
 - Use [[Debugging Tools & Commands|Debugging-Tools-and-Commands]] for WPR/WPA, `xperf`, DWARF, `addr2line`, and counter analysis.
 - Use [[Pull Request Lessons|Pull-Request-Lessons]] for previous attempts, regressions, and durable constraints.
 - Use [[Advanced Shortcut Planned Testing|Advanced-Shortcut-Planned-Testing]] for the planned #93–#100 implementation program.
+<!-- PREPARED_WORK_CANDIDATES_START -->
+## Additional prepared-work candidates
+
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`  
+> **Evidence status:** Source-backed hypotheses, not measured speedups. These pages document how to prove or reject each idea before a permanent control or product path is accepted.
+
+The previous hierarchy concentrated on implemented shortcuts and their maintained reference routes. The additional audit found eleven different opportunities to prepare information once and reuse it when dependencies remain valid.
+
+| Candidate | Prior Wiki coverage | Technical page | Current status | Primary risk |
+| --- | --- | --- | --- | --- |
+| Texture image/sampler separation | Partial adjacency only: clean-stage reuse does not split cache identity | [[Texture Image & Sampler Separation|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]] | Research candidate | Representation/lifetime key errors |
+| 12-bit attenuation lookup | Not previously documented | [[Audio Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]] | Research candidate | Floating-point equivalence/publication |
+| Prepared voice controls/filter coefficients | Not previously documented | [[Prepared Voice Controls|Hot-Path-Audio-Prepared-Voice-Control]] | Research candidate | Direct guest-memory updates and history |
+| Span-based audio fetch | Not previously documented | [[Span-Based Audio Fetch|Hot-Path-Audio-Span-Based-Fetch]] | Research candidate | Crossing SGE/loop/MMIO boundaries |
+| Prepared vertex layout | Partial adjacency only: bounded uploads optimize bytes, not layout rebuilding | [[Prepared Vertex Layouts|Hot-Path-Vulkan-Prepared-Vertex-Layout]] | Research candidate | Stale structural key or live address |
+| Surface coverage index | Overlap checks were protected invariants, but no index page existed | [[Surface Coverage Index|Hot-Path-Vulkan-Surface-Coverage-Index]] | Research candidate | False-negative overlap proof |
+| ADPCM decoded-block reuse | Not previously documented | [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]] | Research candidate | In-place guest-memory mutation |
+| Mono resampling | Not previously documented | [[Mono Resampling|Hot-Path-Audio-Mono-Resampling]] | Research/HOLD candidate | Persistent phase/history transitions |
+| Uniform dirty summaries/copy plans | Partial adjacency: unchanged-shader shortcut does not optimize partial uniform execution | [[Uniform Update Plans|Hot-Path-Vulkan-Uniform-Update-Plans]] | Research candidate | Missed dirty writer or stale layout |
+| Precompiled fixed internal shaders | Partial adjacency: persistent cache handles learned dynamic source, not build-known GLSL | [[Precompiled Internal Shaders|Hot-Path-Vulkan-Precompiled-Internal-Shaders]] | Research candidate | Target/policy artifact mismatch |
+| PFIFO constant status read | Not covered by changing-register fence fast path | [[PFIFO Constant Status Read|Hot-Path-PFIFO-Constant-Status-Read]] | Low-priority measurement candidate | Treating a model constant as hardware truth |
+
+### Common design rule
+
+```mermaid
+flowchart LR
+    A[Identify complete dependency key] --> B[Prepare result or execution plan]
+    B --> C[Cheap validity check at use]
+    C -->|Valid| D[Reuse prepared work]
+    C -->|Invalid| E[Run maintained reference preparation]
+    E --> F[Publish new prepared state]
+    D --> G[Same guest-visible result]
+    F --> G
+```
+
+These candidates are not automatically user-facing Advanced settings. Exact tables or build-time artifacts may become unconditional after exhaustive proof. Stateful caches, address-span routes and ownership changes should begin behind diagnostic/test controls until correctness and value are established.
+
+### Audit items not promoted to dedicated shortcuts
+
+- **Reordering guest draws or voice mixing:** dependency/order semantics make this a different correctness project, not prepared metadata reuse.
+- **Replacing sinc resampling with linear interpolation:** the source comment is not evidence of numerical or quality equivalence; mono channel specialization is documented separately.
+- **Indexed render-pass lookup:** plausible, but the current key space and lookup count must be measured before replacing a short linear search with larger infrastructure.
+- **Broad constant-MMIO bypass:** rejected. Only the exact current-model `NV_PFIFO_RUNOUT_STATUS` case received a measurement page.
+<!-- PREPARED_WORK_CANDIDATES_END -->
+

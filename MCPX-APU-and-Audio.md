@@ -280,6 +280,20 @@ flowchart TD
 | `hw/xbox/mcpx/apu/apu_regs.h` | Guest-visible register definitions |
 | `hw/xbox/xbox.c` | APU device creation and RAM attachment |
 
+<!-- PREPARED_AUDIO_LINKS_START -->
+## Audio hot-path candidates
+
+The following source-backed candidates separate slowly changing voice configuration from per-sample work:
+
+- [[Audio Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]]
+- [[Prepared Voice Controls|Hot-Path-Audio-Prepared-Voice-Control]]
+- [[Span-Based Audio Fetch|Hot-Path-Audio-Span-Based-Fetch]]
+- [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]]
+- [[Mono Resampling|Hot-Path-Audio-Mono-Resampling]]
+
+They are investigation plans, not claims that the MCPX hardware uses the same internal shortcuts.
+<!-- PREPARED_AUDIO_LINKS_END -->
+
 ## Related pages
 
 - [[Platform & I/O|Platform-and-I-O]]

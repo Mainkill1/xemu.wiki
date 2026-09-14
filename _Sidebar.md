@@ -56,6 +56,22 @@
       - [[Windows QPC Conversion|Hot-Path-Windows-QPC-Conversion]]
     - **OpenGL**
       - [[Native S3TC Upload|Hot-Path-OpenGL-Native-S3TC]]
+<!-- PREPARED_WORK_SIDEBAR_START -->
+  - **Prepared Graphics State**
+    - [[Texture Image & Sampler Separation|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]]
+    - [[Prepared Vertex Layouts|Hot-Path-Vulkan-Prepared-Vertex-Layout]]
+    - [[Surface Coverage Index|Hot-Path-Vulkan-Surface-Coverage-Index]]
+    - [[Uniform Update Plans|Hot-Path-Vulkan-Uniform-Update-Plans]]
+    - [[Precompiled Internal Shaders|Hot-Path-Vulkan-Precompiled-Internal-Shaders]]
+  - **Audio Preparation**
+    - [[Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]]
+    - [[Prepared Voice Controls|Hot-Path-Audio-Prepared-Voice-Control]]
+    - [[Span-Based Fetch|Hot-Path-Audio-Span-Based-Fetch]]
+    - [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]]
+    - [[Mono Resampling|Hot-Path-Audio-Mono-Resampling]]
+  - **MMIO Research**
+    - [[PFIFO Constant Status Read|Hot-Path-PFIFO-Constant-Status-Read]]
+<!-- PREPARED_WORK_SIDEBAR_END -->
 <!-- HOTPATH_SHORTCUTS_END -->
   - [[Vulkan Performance|Vulkan-Performance]]
 

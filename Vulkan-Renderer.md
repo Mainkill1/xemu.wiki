@@ -379,6 +379,18 @@ Current main does **not** include the full PR #71 ubershader/hybrid specializati
 
 Likewise, PRs #85/#87/#89 are active stacked work around surface/vertex freshness and versioning, not current-main architecture.
 
+<!-- PREPARED_VK_LINKS_START -->
+## Additional prepared-work candidates
+
+- [[Texture Image & Sampler Separation|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]]
+- [[Prepared Vertex Layouts|Hot-Path-Vulkan-Prepared-Vertex-Layout]]
+- [[Surface Coverage Index|Hot-Path-Vulkan-Surface-Coverage-Index]]
+- [[Uniform Update Plans|Hot-Path-Vulkan-Uniform-Update-Plans]]
+- [[Precompiled Internal Shaders|Hot-Path-Vulkan-Precompiled-Internal-Shaders]]
+
+Each page separates source-confirmed repeated work from unmeasured performance potential and retains the current coherency/lifetime route as the reference.
+<!-- PREPARED_VK_LINKS_END -->
+
 ## Related pages
 
 - [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]]

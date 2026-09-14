@@ -445,3 +445,17 @@ Use one of these conclusions:
 | **Remove control** | Route no longer useful, reference cannot be maintained, or result is redundant |
 
 The goal is not more switches. The goal is reproducible isolation without accidentally changing the emulator's contract.
+<!-- PREPARED_WORK_USAGE_START -->
+## Research candidates without a product control
+
+The prepared-work candidate pages may describe a source-backed opportunity before any Advanced setting, CLI override or evidence exporter exists. In that state:
+
+1. add the smallest diagnostic/test-only route that isolates the transformation;
+2. preserve the current path as the maintained reference;
+3. prove route reachability with subsystem-owned counters;
+4. use the feature-specific correctness oracle before performance statistics;
+5. remove the switch after qualification when an exhaustive transformation does not represent a meaningful compatibility choice.
+
+Do not report `Auto`, `Disabled`, requested/effective state or command-line syntax for a candidate until those interfaces actually exist in the tested build.
+<!-- PREPARED_WORK_USAGE_END -->
+
