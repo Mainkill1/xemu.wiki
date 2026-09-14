@@ -25,7 +25,6 @@
     - [[Vulkan Renderer|Vulkan-Renderer]]
       - [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]]
       - [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]]
-      - [[Hybrid Shader Research Guide|Hybrid-Shader-Research-Guide]]
       - [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]]
     - [[OpenGL vs Vulkan|Graphics-Backend-Comparison]]
 
@@ -37,6 +36,7 @@
 
 ## Development
 
+- [[Pull Request Lessons|Pull-Request-Lessons]]
 - [[Development]]
 
 ---
