@@ -224,3 +224,161 @@ false_recognition_failures
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
 - [[Debugging Lag & Hot-Path Analysis|Debugging-Lag-and-Hot-Path-Analysis]]
 - [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Recognized Poll-Loop Wait**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Guest-execution bypass with event wake  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Recognize one exact side-effect-free guest polling loop and sleep the vCPU until the producing emulated event, interrupt, timer, invalidation, or deadline requires retrying the original loop.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/*` | guest-polled PGRAPH register and producer event |
+| `target/i386/tcg/translate.c` | loop translation/code identity |
+| `accel/tcg/*` | vCPU wait, interrupt and TB invalidation boundaries |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Guest load MMIO/status"]
+    N1["Compare"]
+    N0 --> N1
+    N2["Conditional branch back"]
+    N1 --> N2
+    N3["Repeat many iterations"]
+    N2 --> N3
+    N4["Eventually observe producer change"]
+    N3 --> N4
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Validate exact loop plan"]
+    N1["Check condition and producer sequence"]
+    N0 --> N1
+    N2["Register wait without lost wake"]
+    N1 --> N2
+    N3["Sleep vCPU"]
+    N2 --> N3
+    N4["Wake on event/interrupt/timer/invalidation"]
+    N3 --> N4
+    N5["Retry original guest loop"]
+    N4 --> N5
+```
+
+### 5. Why it may help
+
+Making each polled read cheaper still leaves the guest executing load/compare/branch. A proven wait loop can remove many iterations, but generic spin-loop recognition is unsafe because loops may contain timeout arithmetic, counters, side-effecting reads, or rely on interrupt timing.
+
+### 6. Work removed
+
+- Repeated guest instructions
+- Repeated MMIO/status reads
+- TB dispatch/chaining for the loop
+- Host CPU busy time while producer is pending
+
+### 7. Work that remains mandatory
+
+- Final original load/compare/exit semantics
+- Interrupt/timer recognition
+- Producer progress
+- Timeout behavior if present
+- Reference execution on any uncertainty
+
+### 8. Implementation sketch
+
+```c
+uint64_t seq = producer_sequence(plan->producer);
+if (!poll_condition_satisfied(plan) &&
+    validate_poll_loop_code(plan) &&
+    register_waiter_if_sequence_unchanged(plan, seq)) {
+    cpu_wait_until_event_or_exit(cpu, plan->deadline);
+    return RETRY_ORIGINAL_GUEST_LOOP;
+}
+return EXECUTE_REFERENCE_LOOP;
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Recognition binds exact guest PC/code bytes, MMIO read width/address, compare and branch, with no side effects.
+- Producer sequence handshake prevents lost wakeups.
+- Interrupts, timers, stop/reset, self-modifying code and remap invalidate/wake.
+- On wake, original code rechecks the condition.
+
+### 10. State, ownership, invalidation, and fallback
+
+The plan is attached to translated-code identity and one producer event. TB invalidation/self-modification removes it. Wait registration is synchronized with the producer sequence. Snapshot/reset cancels waiters and rebuilds state.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Can dramatically reduce vCPU CPU use in hot waits
+- Does not fabricate final guest register/flags
+- Narrow title/runtime loop can be thoroughly tested
+- Useful even if completion latency is unchanged
+
+### 12. Costs and failure modes
+
+- Lost wakeups/deadlocks
+- False recognition changes guest work
+- Timeout/interrupt timing differences
+- Producer may require the waiting vCPU to run
+- Title/code-version specificity
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- recognized_loop_entries
+- iterations_avoided
+- MMIO_reads_avoided
+- wait_duration
+- spurious_wakes
+- reference_fallbacks_by_reason
+- producer_latency
+- vCPU CPU time
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Completion before/during/after registration
+- Spurious wake and never-completing producer
+- Interrupt/timer arrival
+- Loop with counter/side effect/timeout must reject
+- Self-modifying code
+- MMIO remap
+- Snapshot/reset
+- Producer dependency/deadlock analysis
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote only one proven loop at a time with a complete wake/invalidation model, large avoided-iteration evidence, and unchanged guest completion behavior.
+
+### 16. Rejection rule
+
+Reject generic heuristics or any recognized loop whose producer, timeout, or side effects are not fully understood.
+
+### 17. Related architecture and history
+
+[[CPU-and-vCPU-Execution|CPU-and-vCPU-Execution]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-PGRAPH-Fast-Fence-Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]] · [[Timing-Clocks-and-Timers|Timing-Clocks-and-Timers]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

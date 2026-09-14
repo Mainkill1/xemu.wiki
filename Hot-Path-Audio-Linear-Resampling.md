@@ -193,3 +193,154 @@ Use the same executable where possible, but treat converter selection as restart
 - [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]]
 - [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]]
 - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Linear Audio Resampling**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Explicit quality/performance approximation  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Use libsamplerate's linear converter instead of the current sinc converter under a clearly labeled audio-quality policy.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/mcpx/apu/vp/vp.c` | voice_resample(), converter creation, callback and persistent resampler state |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Fetch source frames"]
+    N1["Persistent SRC_SINC_FASTEST converter"]
+    N0 --> N1
+    N2["Band-limited interpolation/history"]
+    N1 --> N2
+    N3["Filter/HRTF/mix"]
+    N2 --> N3
+    N4["Queue host audio"]
+    N3 --> N4
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Fetch source frames"]
+    N1["Persistent SRC_LINEAR converter"]
+    N0 --> N1
+    N2["Cheaper interpolation/history"]
+    N1 --> N2
+    N3["Unchanged filter/HRTF/mix"]
+    N2 --> N3
+    N4["Queue host audio"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The current converter is intentionally higher quality than a simple interpolator. A lower-cost converter may reduce APU worker load or deadline misses in voice-heavy scenes, but it changes samples and potentially buffering/latency. This is not an equivalence optimization and must never be described as one without hardware measurements.
+
+### 6. Work removed
+
+- Sinc kernel evaluation and its larger interpolation history
+- Some converter CPU time and potentially converter latency
+
+### 7. Work that remains mandatory
+
+- Source fetch and decode
+- Pitch/envelope progression
+- Voice completion and looping
+- Filter/HRTF/mixing
+- Converter state management
+
+### 8. Implementation sketch
+
+```c
+int converter_type = fast_audio_policy
+    ? SRC_LINEAR
+    : SRC_SINC_FASTEST;
+
+filter->resampler = src_callback_new(
+    voice_resample_callback,
+    converter_type,
+    2,
+    &error,
+    filter);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- The effective policy must be recorded with evidence; a requested fast mode that failed to create must not masquerade as a comparison.
+- Converter replacement cannot silently discard active phase/history unless the experiment explicitly restarts/recreates the voice.
+- Guest-visible completion, looping, and starvation behavior must remain within the stated compatibility contract.
+
+### 10. State, ownership, invalidation, and fallback
+
+The converter is persistent per voice/filter, so mode selection should be startup- or voice-creation-latched for the initial experiment. Live switching requires a defined state-transfer or restart boundary and should be treated as a separate problem.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Small implementation change
+- Clear maintained reference route
+- May reduce worker CPU and audio underruns
+- Easy to test with signal analysis and listening trials
+
+### 12. Costs and failure modes
+
+- Expected numerical and audible differences
+- Converter latency/input-consumption behavior may differ
+- Could introduce aliasing at high frequencies
+- Cannot be accepted solely from FPS improvement
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- resampler_input_frames
+- resampler_output_frames
+- converter_cpu_us
+- callback_count
+- audio_queue_depth
+- audio_deadline_misses
+- underruns
+- effective_converter_type
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Impulse and silence
+- Low/high-frequency tones
+- Log sweep and noise
+- Speech and music clips
+- Ratios 0.5, 1.0, 2.0 and changing pitch
+- Loop, stop/start, starvation, snapshot restore
+- Level-matched randomized listening comparison
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Accept only as an optional approximation when it delivers repeatable CPU/deadline benefit and measured artifacts remain inside a predefined quality target.
+
+### 16. Rejection rule
+
+Reject as a default or exact optimization if artifacts are audible/unbounded, buffering changes guest behavior, or the APU worker was not actually CPU-bound.
+
+### 17. Related architecture and history
+
+[[MCPX-APU-and-Audio|MCPX-APU-and-Audio]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Audio-Mono-Resampling|Hot-Path-Audio-Mono-Resampling]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

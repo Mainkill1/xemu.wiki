@@ -268,3 +268,158 @@ If helper calls fall but MXCSR setup, spills, or architectural XMM traffic becom
 - [[Helper-Aware x87 Cache Retention|Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention]]
 - [[Floating-Point Control-State Retention|Hot-Path-vCPU-FP-Control-State-Retention]]
 - [[Windows XMM Register Budget|vCPU-Windows-XMM-Register-Budget]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Native SSE Arithmetic**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Host-ISA direct-emission shortcut  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Emit a narrowly admitted subset of guest SSE floating-point arithmetic directly instead of per-lane helper execution, under an explicit host FP-environment contract.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `target/i386/tcg/emit.c.inc` | SSE arithmetic translation/helper selection |
+| `target/i386/ops_sse.h` | per-element floating-point helper semantics |
+| `tcg/i386/tcg-target.c.inc` | host vector register and instruction emission |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Guest packed/scalar add/mul/sub"]
+    N1["Helper call"]
+    N0 --> N1
+    N2["Per-lane softfloat operation/status"]
+    N1 --> N2
+    N3["Return result"]
+    N2 --> N3
+    N4["Materialize guest XMM"]
+    N3 --> N4
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Admit operation/FP policy"]
+    N1["Load guest XMM"]
+    N0 --> N1
+    N2["Emit native addps/mulps/subps or scalar form"]
+    N1 --> N2
+    N3["Merge required status"]
+    N2 --> N3
+    N4["Store guest XMM"]
+    N3 --> N4
+    N5["Fallback otherwise"]
+    N4 --> N5
+```
+
+### 5. Why it may help
+
+Sharing an instruction name does not prove identical behavior. The first experiment should isolate helper elimination for register-register ADD/MUL/SUB with masked exceptions and defined rounding/denormal policy. Retaining XMM values across multiple guest instructions is a later separate optimization.
+
+### 6. Work removed
+
+- Helper ABI transitions
+- Per-lane dispatch
+- Eventually some intermediate guest-register loads/stores
+
+### 7. Work that remains mandatory
+
+- Guest memory/fault handling
+- Unsupported operations
+- Status/exception policy
+- MIN/MAX/conversion quirks
+- Reference helper
+
+### 8. Implementation sketch
+
+```asm
+; Desired first-stage generated shape
+movups xmm0, [guest_xmm0]
+movups xmm1, [guest_xmm1]
+mulps  xmm0, xmm1
+movups [guest_xmm0], xmm0
+
+; A later experiment may keep xmm0 live across several admitted ops.
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Rounding, exception masks/status, DAZ/FTZ, NaN, signed zero and scalar upper-lane behavior follow the declared contract.
+- No FMA contraction is introduced.
+- Unsupported or environment-mismatched cases use helpers.
+- Host environment is restored on exit.
+
+### 10. State, ownership, invalidation, and fallback
+
+Initial codegen loads/stores guest register storage per instruction. A later register-resident region requires TCG allocator integration, call/exit materialization, and backend-specific register availability.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Can turn several helpers into a short native sequence
+- High potential in vector-heavy guest code
+- Instruction-level differential tests are possible
+- Foundation for register-resident SSE regions
+
+### 12. Costs and failure modes
+
+- Numerical/exception mismatches
+- Host environment setup may reduce savings
+- Win64 register pressure
+- Backend portability
+- Broader operation set has many edge semantics
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- supported_SSE_ops_executed
+- helpers_avoided
+- guest_XMM_loads/stores
+- FP_environment_switches
+- host_code_bytes
+- spills/reloads
+- vCPU samples
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Exact bits/status for normal/special values
+- Destination/source aliasing
+- Scalar upper lanes
+- Mixed x87/SSE
+- Rounding and denormal modes
+- Exceptions masked/unmasked
+- Generated-code inspection
+- Short chains and games
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote instruction families incrementally when their contract is proven and weighted execution plus Release measurements justify direct emission.
+
+### 16. Rejection rule
+
+Reject a blanket 'host supports SSE' implementation or any patch that silently changes FP policy, contracts operations, or leaves host state contaminated.
+
+### 17. Related architecture and history
+
+[[CPU-and-vCPU-Execution|CPU-and-vCPU-Execution]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-vCPU-FP-Control-State-Retention|Hot-Path-vCPU-FP-Control-State-Retention]] · [[vCPU-Windows-XMM-Register-Budget|vCPU-Windows-XMM-Register-Budget]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

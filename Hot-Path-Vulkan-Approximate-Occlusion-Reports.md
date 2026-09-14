@@ -209,3 +209,154 @@ visual_oracle_differences
 - [[Vulkan Performance|Vulkan-Performance]]
 - [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]]
 - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Approximate Occlusion Reports**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Title-scoped guest-result approximation  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** approximate or scoped
+
+### 1. Scope
+
+Avoid issuing and retrieving exact host occlusion counts by substituting a documented approximate guest result for workloads that only need a visibility hint.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/reports.c` | query allocation, clear/report ordering, VK_QUERY_RESULT_WAIT_BIT retrieval and DMA report writes |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Guest enables/counts occlusion"]
+    N1["Issue Vulkan query commands"]
+    N0 --> N1
+    N2["Queue report in guest order"]
+    N1 --> N2
+    N3["Possibly finish/drain"]
+    N2 --> N3
+    N4["Wait/read exact host result"]
+    N3 --> N4
+    N5["Scale and write guest report"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Recognize scoped approximate policy"]
+    N1["Preserve guest clear/report order"]
+    N0 --> N1
+    N2["Skip exact host query work"]
+    N1 --> N2
+    N3["Write synthetic/last-known guest result"]
+    N2 --> N3
+    N4["Retain real host fences for resource retirement"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+Exact query retrieval can introduce synchronization and report bookkeeping. Some games may only test count != 0, but others use magnitude. The candidate is therefore an explicit compatibility approximation, not an exact optimization. The draw side must stop issuing the exact queries; changing only the final value leaves much of the cost intact.
+
+### 6. Work removed
+
+- Host occlusion query issue/reset/result retrieval
+- Exact pixel-count accumulation
+- Some finish pressure caused solely by pending reports
+
+### 7. Work that remains mandatory
+
+- Guest report ordering
+- Report address/DMA validation
+- Host completion tracking unrelated to guest query value
+- Fallback for titles needing exact counts
+
+### 8. Implementation sketch
+
+```c
+if (policy == QUERY_ASSUME_VISIBLE && report_is_admitted(report)) {
+    uint32_t value = report.counted_draws_since_clear ? 1u : 0u;
+    enqueue_guest_report_in_order(report, value);
+    stats.approximate_reports++;
+} else {
+    enqueue_exact_occlusion_report(report);
+}
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Synthetic results must remain in guest command order.
+- A nonzero synthetic value must not be scaled down to zero accidentally.
+- Guest-result substitution must never replace Vulkan fences/tickets used for resource lifetime.
+- Policy scope and effective mode must be recorded.
+
+### 10. State, ownership, invalidation, and fallback
+
+Approximate state belongs to the guest report stream, not the host lifetime system. Policy should be title/session scoped initially. Clear/report address reuse and snapshot/reset must reset any last-result state.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Can remove query and wait work entirely
+- Useful diagnostic for query-bound scenes
+- Maintains a complete exact route
+- Can establish whether exact counts matter to a title
+
+### 12. Costs and failure modes
+
+- Can change visibility, draw counts, and game decisions
+- Optimistic results may increase GPU work
+- Magnitude consumers will behave incorrectly
+- Title-scoped maintenance burden
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- guest_query_begins
+- exact_queries_issued
+- approximate_reports
+- query_result_wait_us
+- finish_calls_for_reports
+- additional_draws
+- frame p95/p99
+- visual/report mismatches
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Known zero/partial/full visibility fixtures
+- Boolean consumer vs magnitude consumer
+- Interleaved clear/report and address reuse
+- Scene moving behind occluders
+- Surface-scale factors
+- Snapshot/reset
+- Compare total frame cost, not query wait alone
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Accept only as an optional scoped compatibility/performance mode with measured title benefit and explicitly documented visual/gameplay differences.
+
+### 16. Rejection rule
+
+Reject as a general default, or when extra rendering outweighs saved query work, report ordering breaks, or the title uses exact magnitude.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Vulkan-Submission-and-Resource-Retirement|Vulkan-Submission-and-Resource-Retirement]] · [[Using-Performance-Controls|Using-Performance-Controls]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

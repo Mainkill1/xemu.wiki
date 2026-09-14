@@ -201,3 +201,158 @@ A small sampler-cache experiment should be evaluated separately from the larger 
 - [[Clean Texture Stages|Hot-Path-Vulkan-Clean-Texture-Stages]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
 - [[Memory & DMA|Memory-and-DMA]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Texture Image / Sampler Separation**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Cache and ownership redesign  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Separate texture pixel representation from sampling state so filter/address/border changes do not duplicate image allocations and uploads when the underlying host image can be shared.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/texture.c` | create_texture(), combined cache key, sampler creation and FIXME |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Build combined image+sampler key"]
+    N1["Lookup texture entry"]
+    N0 --> N1
+    N2["Sampler-only difference causes miss"]
+    N1 --> N2
+    N3["Allocate image"]
+    N2 --> N3
+    N4["Upload/convert pixels"]
+    N3 --> N4
+    N5["Create sampler"]
+    N4 --> N5
+    N6["Bind combined entry"]
+    N5 --> N6
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Select effective host image representation"]
+    N1["Lookup/create image by content/representation key"]
+    N0 --> N1
+    N2["Normalize sampler state"]
+    N1 --> N2
+    N3["Lookup/create sampler by sampling key"]
+    N2 --> N3
+    N4["Bind image view + sampler"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+Pixels and sampling instructions change at different rates. The source explicitly notes that sampler and texture should be separated. The complication is that filtering can affect whether a native compressed representation is legal, so representation selection must happen before image identity is declared independent.
+
+### 6. Work removed
+
+- Duplicate image entries caused only by sampling-state changes
+- Duplicate uploads/allocations
+- Duplicate sampler objects after normalization
+
+### 7. Work that remains mandatory
+
+- Content validation
+- Image representation selection
+- Sampler capability/fallback handling
+- Binding update
+- Lifetime tracking for both objects
+
+### 8. Implementation sketch
+
+```c
+ImageKey image_key = select_image_representation(pg, guest_texture);
+ImageResource *image = image_cache_get_or_create(&image_key);
+
+SamplerKey sampler_key = normalize_sampler_state(pg, guest_sampler,
+                                                 &image_key);
+VkSampler sampler = sampler_cache_get_or_create(&sampler_key);
+
+bind_texture_stage(stage, image->view, sampler);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Image identity covers every input that changes uploaded representation: format, dimensions, mip layout, palette/source, scale, compression decision, and content version.
+- Sampler identity uses effective host behavior, including capability fallbacks and extension data values rather than temporary pointer addresses.
+- Image/view/sampler lifetimes must extend through in-flight draws.
+
+### 10. State, ownership, invalidation, and fallback
+
+Start with sampler-object sharing while retaining the existing image cache. The second stage introduces independent image ownership/reference counting. Reset, eviction, renderer recreation, capability changes, and in-flight use govern destruction.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Can eliminate large duplicate image work
+- Normalizes and reuses equivalent samplers
+- Improves cache occupancy
+- Separates lifetimes conceptually
+
+### 12. Costs and failure modes
+
+- Major ownership/refcount change
+- Incomplete image key causes representation mismatch
+- Filtering/compression interaction complicates sharing
+- More cache lookups and objects to manage
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- texture_requests
+- image_cache_hits/misses
+- sampler_cache_hits/misses
+- image_creations
+- sampler_creations
+- uploaded_bytes
+- entries_per_guest_image
+- frame p95/p99
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Hold pixels constant while alternating filter/address/border
+- Native compressed vs decompressed representation
+- Palette and mip changes
+- Capability fallback normalization
+- Eviction with several samplers per image
+- In-flight destruction
+- Reset/snapshot/recreation
+- Compare output and upload counts
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote sampler sharing first when normalized keys are correct and creation falls. Promote image separation only after representation/lifetime tests and meaningful duplicate upload evidence.
+
+### 16. Rejection rule
+
+Reject or stage more narrowly if sampler churn does not create image misses, representation choice cannot be separated safely, or ownership complexity outweighs measured savings.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Clean-Texture-Stages|Hot-Path-Vulkan-Clean-Texture-Stages]] · [[Hot-Path-Vulkan-Direct-Surface-Sampling|Hot-Path-Vulkan-Direct-Surface-Sampling]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

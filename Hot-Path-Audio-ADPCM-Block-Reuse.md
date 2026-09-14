@@ -172,3 +172,167 @@ A near-zero hit ratio would disprove the usefulness of the retained cache for th
 - [[Span-Based Audio Fetch|Hot-Path-Audio-Span-Based-Fetch]]
 - [[Mono Resampling|Hot-Path-Audio-Mono-Resampling]]
 - [[MCPX APU & Audio|MCPX-APU-and-Audio]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **ADPCM Block Reuse**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Content-keyed decoded-block cache  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Retain one or more decoded Xbox ADPCM blocks across sample callbacks when the encoded bytes and decode configuration still match.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/mcpx/apu/vp/vp.c` | voice_get_samples() and the callback-driven sample path |
+| `hw/xbox/mcpx/apu/vp/adpcm.h` | independent block decoder and predictor/index rules |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Resampler requests source frames"]
+    N1["voice_get_samples resolves guest data"]
+    N0 --> N1
+    N2["Read compressed block words"]
+    N1 --> N2
+    N3["Decode block into a callback-local array"]
+    N2 --> N3
+    N4["Consume requested samples"]
+    N3 --> N4
+    N5["Discard decoded array on return"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Resolve current compressed block"]
+    N1["Compare encoded bytes and decode key"]
+    N0 --> N1
+    N2["Cache hit: reuse decoded samples"]
+    N1 --> N2
+    N3["Cache miss: decode and replace cache"]
+    N2 --> N3
+    N4["Consume using current playback position"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The existing function already avoids decoding the same block twice inside one call, but the local cache dies when the callback returns. Callback-sized requests can revisit the same block because resampling, looping, or small output requests do not necessarily consume a whole compressed block. The candidate therefore removes a complete decode, not merely a branch inside the decoder.
+
+### 6. Work removed
+
+- Repeated ADPCM nibble expansion for the same bytes
+- Repeated step-index and predictor evolution for an independently decodable block
+- Repeated temporary block initialization
+
+### 7. Work that remains mandatory
+
+- Guest-memory validation
+- Playback position and loop handling
+- Completion notifications
+- Resampler phase/history
+- Decode work when any encoded byte or format input changed
+
+### 8. Implementation sketch
+
+```c
+typedef struct ADPCMBlockCache {
+    bool valid;
+    hwaddr guest_addr;
+    uint8_t encoded[XBOX_ADPCM_BLOCK_BYTES];
+    int16_t decoded[XBOX_ADPCM_DECODED_SAMPLES];
+    uint32_t format_key;
+} ADPCMBlockCache;
+
+if (cache->valid && cache->format_key == format_key &&
+    memcmp(cache->encoded, encoded, sizeof(cache->encoded)) == 0) {
+    stats.adpcm_block_hits++;
+    samples = cache->decoded;
+} else {
+    xbox_adpcm_decode_block(encoded, cache->decoded);
+    memcpy(cache->encoded, encoded, sizeof(cache->encoded));
+    cache->format_key = format_key;
+    cache->valid = true;
+    stats.adpcm_block_decodes++;
+    samples = cache->decoded;
+}
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- A hit must produce the exact same PCM sample sequence as a fresh decode of the current encoded bytes.
+- A guest address alone is not a content identity; bytes must be compared or covered by an authoritative invalidation generation.
+- Loop and block transitions must continue to use current playback state rather than cached cursor state.
+
+### 10. State, ownership, invalidation, and fallback
+
+The cache belongs to the voice-processing owner. It is invalidated on voice format changes, voice reuse, reset, snapshot restore, and any transition where the decoder key changes. A byte comparison on each candidate hit is intentionally conservative and avoids inventing a new guest-memory write-notification system.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Removes whole-block decode work on repeated callback access
+- Exact output is straightforward to differential-test
+- Small bounded cache per active voice
+- No title-specific policy required if equivalence is proven
+
+### 12. Costs and failure modes
+
+- Byte comparison may cost more than decoding for rarely reused blocks
+- Additional per-voice state and snapshot/reset handling
+- Incorrect cache key can replay stale audio
+- Benefit depends on callback/block reuse frequency
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- adpcm_blocks_requested
+- adpcm_block_decodes
+- adpcm_block_cache_hits
+- encoded_bytes_compared
+- samples_served_from_cache
+- voice_worker_cpu_us
+- audio_deadline_misses
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Decode every legal nibble pattern around predictor saturation boundaries
+- Compare cached and fresh output bit-for-bit
+- Exercise callbacks that split one block across many requests
+- Loop across block boundaries
+- Rewrite bytes at the same guest address
+- Change voice format and channel mode
+- Save and restore snapshots with a partially consumed block
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when route counters show meaningful cross-callback reuse, output remains bit-identical, and Release measurements reduce voice-processing cost or deadline misses without lifecycle regressions.
+
+### 16. Rejection rule
+
+Reject or redesign if hits are rare, byte comparison dominates, stale audio survives a same-address rewrite, or snapshot/voice reuse can observe another voice's decoded block.
+
+### 17. Related architecture and history
+
+[[MCPX-APU-and-Audio|MCPX-APU-and-Audio]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Audio-Span-Based-Fetch|Hot-Path-Audio-Span-Based-Fetch]] · [[Hot-Path-Audio-Mono-Resampling|Hot-Path-Audio-Mono-Resampling]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

@@ -275,3 +275,156 @@ fixed guest output and x87 status remain equal
 - [[Native SSE Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]]
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
 - [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Helper-Aware x87 Cache Retention**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** State-materialization bypass  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Keep cached x87 temporaries live across explicitly audited FP-independent helpers instead of unconditionally converting them to canonical 80-bit guest state before every helper call.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `tcg/tcg.c` | helper-call generation and gen_bb_epilogue() |
+| `target/i386/tcg/translate.c` | gen_flush_fp(), cached x87 temporaries and flcr_set |
+| `target/i386/ops_fpu.h` | helper metadata and FP consumers |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Live cached x87 values"]
+    N1["Every helper call triggers block epilogue"]
+    N0 --> N1
+    N2["st80f materialization"]
+    N1 --> N2
+    N3["Clear cached references/control knowledge"]
+    N2 --> N3
+    N4["Call helper"]
+    N3 --> N4
+    N5["ld80f/control reload later"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Inspect audited helper effect class at translation"]
+    N1["FP-independent helper: emit call without canonical x87 flush"]
+    N0 --> N1
+    N2["TCG spills registers as ABI requires"]
+    N1 --> N2
+    N3["FP-touching/unknown helper: reference flush"]
+    N2 --> N3
+```
+
+### 5. Why it may help
+
+This is not about assuming host registers survive a C call. TCG's allocator/call-clobber handling remains active. The avoided work is conversion to and from canonical guest 80-bit storage plus translator cache invalidation around a helper that cannot observe it.
+
+### 6. Work removed
+
+- Unnecessary st80f/ld80f conversions
+- Unnecessary cache invalidation
+- Some repeated FP-control setup
+
+### 7. Work that remains mandatory
+
+- Normal ABI spills
+- Flush for helpers that inspect/modify FP state or raise guest exceptions
+- Canonical state at real architectural exits
+- Reference route
+
+### 8. Implementation sketch
+
+```c
+static bool helper_preserves_cached_fp(const HelperInfo *info)
+{
+    return info->explicit_fp_effect == HELPER_FP_NONE &&
+           !info->takes_cpu_env &&
+           !info->may_raise_guest_exception;
+}
+
+if (!helper_preserves_cached_fp(info))
+    gen_flush_fp(s);
+emit_helper_call(info, args);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Whitelist begins with by-value helpers proven not to access CPU/FP state.
+- Unknown/pointer-taking helpers flush conservatively.
+- Architectural exceptions/exits see canonical state.
+- Host register clobbers are handled by TCG independently.
+
+### 10. State, ownership, invalidation, and fallback
+
+The translator owns logical cache validity. Helper metadata must represent FP effects explicitly rather than infer from generic purity alone. Any helper behavior change invalidates its audit/whitelist status.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Targets an unconditional fork interaction
+- Exact reference path
+- Potentially removes expensive 80-bit conversions
+- Can be proven in generated code
+
+### 12. Costs and failure modes
+
+- Helper audits can become stale
+- Live x87 values may be uncommon at pure-helper calls
+- Interaction with exceptions/control state
+- Backend-specific spill behavior may limit gain
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- helper_calls_with_live_x87
+- live_values_per_helper
+- helpers_by_identity
+- st80f/ld80f_executed
+- cache_retained_calls
+- fallback_flushes
+- generated_code_bytes
+- vCPU samples
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Translation fixture with live x87 values around audited integer helper
+- Exact x87 values/stack tags
+- Helper that reads FP state must flush
+- Helper that changes control/raises exception
+- Register pressure/spills
+- Long gameplay block counts weighted by execution
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote one helper class at a time when generated conversions disappear, differential state tests pass, and weighted runtime evidence is meaningful.
+
+### 16. Rejection rule
+
+Reject broad metadata inference or global flush removal; keep Unproven if pure helpers rarely occur with live cached values.
+
+### 17. Related architecture and history
+
+[[CPU-and-vCPU-Execution|CPU-and-vCPU-Execution]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-vCPU-FP-Control-State-Retention|Hot-Path-vCPU-FP-Control-State-Retention]] · [[Debugging-Tools-and-Commands|Debugging-Tools-and-Commands]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

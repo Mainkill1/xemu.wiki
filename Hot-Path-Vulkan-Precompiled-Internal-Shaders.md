@@ -167,3 +167,148 @@ normal release startup
 - [[Shader Caching|Hot-Path-Vulkan-Shader-Caching]]
 - [[Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Precompiled Internal Shaders**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Build-time preparation  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Compile fixed xemu-owned GLSL during the build and embed compatible SPIR-V instead of invoking the runtime compiler at renderer initialization.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/draw.c` | fixed clear/display helper shader strings and init_clear_shaders() |
+| `hw/xbox/nv2a/pgraph/vk/glsl.c` | runtime GLSL-to-SPIR-V module creation |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Renderer initialization"]
+    N1["Known internal GLSL string"]
+    N0 --> N1
+    N2["glslang/runtime compilation"]
+    N1 --> N2
+    N3["Create VkShaderModule"]
+    N2 --> N3
+    N4["Use fixed shader"]
+    N3 --> N4
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Build step compiles known GLSL"]
+    N1["Validate/embed target-specific SPIR-V"]
+    N0 --> N1
+    N2["Runtime selects compatible artifact"]
+    N1 --> N2
+    N3["Create VkShaderModule"]
+    N2 --> N3
+    N4["Fallback to source compile when policy differs"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+For shaders whose complete source and policy are owned by xemu, runtime compilation adds startup or renderer-recreation work without learning anything from guest state. This is distinct from persistent caching of dynamically generated shaders.
+
+### 6. Work removed
+
+- Runtime parser/compiler invocation for fixed internal shaders
+- Cold-start compiler initialization for those sources
+
+### 7. Work that remains mandatory
+
+- VkShaderModule creation
+- Runtime compilation fallback
+- Guest-derived shader compilation
+- Pipeline creation
+- Policy/target validation
+
+### 8. Implementation sketch
+
+```meson
+custom_target(
+  'clear-shaders-spv',
+  input: ['clear.vert', 'solid.frag'],
+  output: ['clear_vert_spv.h', 'solid_frag_spv.h'],
+  command: [shader_embed_tool, '@INPUT@', '--target-env', vulkan_target,
+            '--output', '@OUTPUT@'])
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Embedded artifacts must match Vulkan/SPIR-V target, generator ABI, optimization/debug policy, and expected shader interface.
+- Builds must fail on stale generated artifacts.
+- Runtime source compilation remains available for unsupported/debug policies.
+
+### 10. State, ownership, invalidation, and fallback
+
+Artifacts are immutable build outputs. Runtime ownership begins only at VkShaderModule creation. Renderer teardown destroys modules normally; no persistent cache lifetime is involved.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Removes deterministic startup compilation
+- Build-time failures surface shader errors earlier
+- No runtime cache lookup/write needed
+- Small, well-defined source set
+
+### 12. Costs and failure modes
+
+- Build-system/toolchain complexity
+- Artifacts multiply across target/debug policies
+- Likely no sustained gameplay FPS benefit
+- Embedded SPIR-V can become stale if generation checks are weak
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- internal_shader_compile_calls
+- internal_shader_compile_us
+- renderer_init_us
+- renderer_recreate_us
+- embedded_artifact_selected
+- runtime_fallbacks_by_reason
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Build regeneration/stale-output check
+- Validate SPIR-V for every supported target policy
+- Compare runtime and embedded module reflection/interfaces
+- Debug/nonsemantic-info policy
+- Renderer recreation and teardown
+- Cold startup timing on clean process
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when artifact identity is robust, all supported configurations have a safe fallback, and startup/recreation cost is measurably reduced or build-time ownership is otherwise desirable.
+
+### 16. Rejection rule
+
+Reject if policy matrix maintenance outweighs the tiny runtime cost, artifacts frequently go stale, or target-specific behavior cannot be selected safely.
+
+### 17. Related architecture and history
+
+[[Vulkan-Shader-Binding-and-Compilation|Vulkan-Shader-Binding-and-Compilation]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Shader-Caching|Hot-Path-Vulkan-Shader-Caching]] · [[Vulkan-Renderer|Vulkan-Renderer]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

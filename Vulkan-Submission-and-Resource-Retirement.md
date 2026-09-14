@@ -132,3 +132,164 @@ The key comparison is **waits removed because resources were independently owned
 - [[Transient-Buffer Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]]
 - [[Vertex Uploads and Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]]
 - [[Performance Methodology|Performance-Methodology]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Submission and Resource Retirement**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Asynchronous batch ownership architecture  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Decouple queue submission from immediate CPU completion and recycle descriptors, staging ranges, framebuffers, queries, and cache references only after the owning submission completes.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/draw.c` | pgraph_vk_finish() submit/fence/reset path |
+| `hw/xbox/nv2a/pgraph/vk/command.c` | single-time submit followed by vkQueueWaitIdle() |
+| `hw/xbox/nv2a/pgraph/vk/renderer.h` | single active resource arrays and lifetime state |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Record upload/draw work"]
+    N1["Submit"]
+    N0 --> N1
+    N2["Wait for fence or queue idle"]
+    N1 --> N2
+    N3["Reset offsets/set index"]
+    N2 --> N3
+    N4["Destroy/recycle temporary objects"]
+    N3 --> N4
+    N5["Record next batch"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Record batch N with owned resources"]
+    N1["Submit and obtain completion ticket"]
+    N0 --> N1
+    N2["Record batch N+1 using free context"]
+    N1 --> N2
+    N3["Poll/wait only for real dependency"]
+    N2 --> N3
+    N4["Retire N resources on completion"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The current architecture uses completion as a convenient resource-reuse boundary. A faster GPU cannot overlap with CPU preparation when the CPU waits merely to reset the same arrays. The candidate is not 'delete the wait'; it is make reuse asynchronous and retain ownership until safe retirement.
+
+### 6. Work removed
+
+- CPU waits caused only by immediate reuse
+- Queue-wide idle for auxiliary work that can be ordered
+- GPU idle gaps caused by drained producer pipeline
+
+### 7. Work that remains mandatory
+
+- Waits for genuine CPU-visible results
+- Submission ordering
+- Resource immutability
+- Backpressure when all contexts are in flight
+- Teardown and snapshot quiescence
+
+### 8. Implementation sketch
+
+```c
+Batch *batch = acquire_free_batch_context();
+record_current_work(batch);
+batch->ticket = submit_batch(batch);
+enqueue_in_flight(batch);
+
+while ((done = poll_completed_batch()) != NULL) {
+    retire_batch_resources(done);
+    release_batch_context(done);
+}
+
+if (cpu_needs_result(ticket))
+    wait_for_ticket(ticket);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Every resource referenced by a submission remains immutable/alive until completion.
+- CPU-visible reports/readbacks wait for the exact producer.
+- Backpressure is bounded and cannot grow memory without limit.
+- Reset/teardown stops producers and retires or waits in a defined order.
+
+### 10. State, ownership, invalidation, and fallback
+
+Each batch owns command buffers, staging subranges, descriptor sets, query slots, temporary framebuffers/views, and strong references to cached resources. Completion tickets govern reclamation. Global caches need per-entry last-use tickets or retained references.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Potential CPU/GPU overlap
+- Eliminates waits caused only by reuse strategy
+- Creates explicit lifetime model
+- Can absorb several existing finish reasons
+
+### 12. Costs and failure modes
+
+- Large architectural change
+- Lifetime bugs can corrupt GPU work
+- Higher peak memory
+- Driver queue depth/backpressure complexity
+- May move waits rather than remove them
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- finish_calls/wait_us_by_reason
+- aux_queue_idle_us
+- batches_in_flight
+- resource_reuse_waits
+- staging_bytes_in_flight
+- GPU idle intervals
+- CPU preparation overlap
+- frame p95/p99
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Distinct visible data in several in-flight batches
+- Descriptor/staging exhaustion
+- Query/report rollover
+- Cache eviction and framebuffer changes
+- Readback and CPU result waits
+- Reset/snapshot/teardown/device failure
+- Vulkan validation
+- Release fixed-work A/B
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote incrementally when independent resource classes can retire correctly and overlap/wait evidence improves without unbounded memory or lifecycle failures.
+
+### 16. Rejection rule
+
+Reject designs that only rename/move the wait, reuse memory early, require global queue idle for ordinary retirement, or cannot bound in-flight ownership.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Color-Download-Folding|Hot-Path-Vulkan-Color-Download-Folding]] · [[Hot-Path-Vulkan-Transient-Buffer-Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

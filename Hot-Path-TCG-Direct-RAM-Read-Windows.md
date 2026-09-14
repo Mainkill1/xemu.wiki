@@ -164,3 +164,156 @@ value_mismatches
 - [[Debugging Lag & Hot-Path Analysis|Debugging-Lag-and-Hot-Path-Analysis]]
 - [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]
 - [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Direct-RAM Read Windows**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Speculative multi-access SoftMMU shortcut  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Validate one stable RAM window for a recognized translated region and use direct host loads for several reads instead of repeating software-TLB preparation for each access.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `tcg/i386/tcg-target.c.inc` | prepare_host_addr() and generated qemu_ld memory paths |
+| `target/i386/tcg/translate.c` | translated-region structure and exit boundaries |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Each guest read"]
+    N1["Software TLB lookup/tag check"]
+    N0 --> N1
+    N2["Compute host address or helper slow path"]
+    N1 --> N2
+    N3["Load value"]
+    N2 --> N3
+    N4["Repeat for nearby reads"]
+    N3 --> N4
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Recognized region entry validates mapping epoch/window"]
+    N1["Derive host base once"]
+    N0 --> N1
+    N2["Several bounded direct reads"]
+    N1 --> N2
+    N3["Exit on boundary/invalidation"]
+    N2 --> N3
+    N4["Reference path on mismatch"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+Current TCG already has a direct path after each TLB hit, so the candidate must prove repeated lookup sequences are a measurable cost in a specific hot block. It is not justified by source appearance alone. The first prototype should be read-only and tied to one generated region.
+
+### 6. Work removed
+
+- Repeated software-TLB tag/address preparation within an admitted region
+- Some repeated branch/helper setup
+
+### 7. Work that remains mandatory
+
+- Current memory values
+- Fault/permission behavior
+- Watchpoints
+- MMIO exclusion
+- Mapping invalidation
+- Reference fallback
+
+### 8. Implementation sketch
+
+```c
+if (plan.mapping_epoch != cpu->mapping_epoch ||
+    !plan.covers(guest_base, access_span)) {
+    goto generic_region;
+}
+host_base = plan.host_base + (guest_base - plan.guest_base);
+value0 = load_le32(host_base + off0);
+value1 = load_le32(host_base + off1);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- All accesses stay in the admitted RAM mapping with required permissions/alignment.
+- Mapping/protection/watchpoint/debug changes invalidate the plan.
+- Fault ordering and partial execution match the reference scope.
+- MMIO/ROM/device aliases are rejected.
+
+### 10. State, ownership, invalidation, and fallback
+
+A plan belongs to a translated block/region and is keyed by mapping epoch plus guest range. Code invalidation, TLB flush/remap, snapshot restore, watchpoint changes, and page protection invalidate or force generic execution.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Can remove repeated generated checks in memory-heavy loops
+- Leaves values live/current rather than caching contents
+- Narrow read-only prototype possible
+- Generated-code inspection gives a clear oracle
+
+### 12. Costs and failure modes
+
+- Large TCG/SoftMMU engineering commitment
+- Existing TLB hit path may already be cheap
+- Fault/watchpoint semantics are difficult
+- Entry validation may erase savings
+- Architecture/backend portability
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- hot_block_execution_count
+- guest_reads_in_candidate_regions
+- TLB_fast_checks_avoided
+- slow_path_entries
+- entry_validation_failures
+- generated_host_instructions
+- host samples per block
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Map/remap same virtual address
+- Cross page boundary
+- Revoke permission
+- Watchpoint
+- MMIO substitution
+- Snapshot restore
+- Read-only hot loop
+- Generated-code diff
+- Fault/exception progress
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Move from Unproven only after a concrete hot guest PC/block shows significant repeated lookup cost and a narrow prototype preserves memory semantics.
+
+### 16. Rejection rule
+
+Reject if profiling cannot identify such a block, entry checks dominate, or correctness requires recreating the general SoftMMU path.
+
+### 17. Related architecture and history
+
+[[CPU-and-vCPU-Execution|CPU-and-vCPU-Execution]] · [[Performance-Unproven|Performance-Unproven]] · [[Debugging-Lag-and-Hot-Path-Analysis|Debugging-Lag-and-Hot-Path-Analysis]] · [[Memory-and-DMA|Memory-and-DMA]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

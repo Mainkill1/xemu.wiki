@@ -198,3 +198,159 @@ renderer_cpu_ns
 - [[Vulkan Texture Image and Sampler Separation|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]]
 - [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]]
 - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Frame-Scoped Texture Trust**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Explicit stale-within-frame approximation  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Validate an admitted RAM-backed texture on first use in a guest frame, then bypass further dirty-page, overlap, and content checks until the defined next validation boundary.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/texture.c` | check_texture_possibly_dirty() and binding validation |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Texture use"]
+    N1["Dirty-page test-and-clear"]
+    N0 --> N1
+    N2["Propagate possibly-dirty state"]
+    N1 --> N2
+    N3["Surface-overlap/content checks"]
+    N2 --> N3
+    N4["Hash/upload/rebind if needed"]
+    N3 --> N4
+    N5["Repeat on later use"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["First admitted use in frame: full reference validation"]
+    N1["Record frame serial and binding version"]
+    N0 --> N1
+    N2["Later same-frame use: trust retained binding"]
+    N1 --> N2
+    N3["Revalidate at next frame or invalidation"]
+    N2 --> N3
+```
+
+### 5. Why it may help
+
+Many textures are unchanged between uses, but current validation protects same-frame guest writes and aliasing. The proposed route intentionally permits a bounded stale interval and is therefore an approximation. It is useful as a cost-removal experiment and perhaps a compatibility mode, not as an exact optimization unless stronger write tracking is added.
+
+### 6. Work removed
+
+- Repeated dirty-page checks
+- Repeated surface-overlap searches
+- Repeated content validation/hashing on trusted later uses
+
+### 7. Work that remains mandatory
+
+- First-use validation
+- Texture binding and sampling
+- Next-boundary refresh
+- Immediate invalidation for tracked destructive events
+- Reference route for palette/surface/DMA complexity
+
+### 8. Implementation sketch
+
+```c
+if (policy == TEXTURE_TRUST_FRAME && binding->admitted &&
+    binding->validation_frame == pg->guest_frame_serial &&
+    binding->state_version == current_state_version) {
+    stats.frame_trust_hits++;
+    return retain_existing_binding(binding);
+}
+
+bool ok = validate_and_bind_reference(pg, stage);
+if (ok && binding_is_admitted(binding)) {
+    binding->validation_frame = pg->guest_frame_serial;
+    binding->state_version = current_state_version;
+}
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- The allowed stale interval must be explicit and measurable.
+- Skipped validation must not clear dirty evidence.
+- Snapshot/reset/recreation and frame-serial wrap must invalidate stamps.
+- Palette, surface-backed, remapped DMA, and shared-memory cases need separate admission or fallback.
+
+### 10. State, ownership, invalidation, and fallback
+
+Trust stamps belong to the renderer binding. They are invalidated on frame advance, binding/state version change, restore/reset, resource recreation, and any tracked write/alias event chosen by the policy.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Can remove substantial repeated coherency work
+- Very clear same-binary reference route
+- Useful for quantifying validation cost
+- Bounded approximation is easier to characterize than indefinite staleness
+
+### 12. Costs and failure modes
+
+- Same-frame writes can produce stale pixels
+- Dirty test-and-clear ordering can be corrupted
+- Multiple bindings sharing memory complicate recovery
+- May hide real invalidation bugs
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- texture_validation_requests
+- first_frame_validations
+- frame_trust_hits
+- dirty_pages_tested
+- surface_overlap_queries
+- hash_bytes
+- uploads
+- stale_frames_detected
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Red draw, overwrite same bytes blue, draw again same frame, advance frame, draw
+- Palette-only changes
+- Shared-memory bindings
+- DMA remap
+- GPU-written content
+- Same-address resource reuse
+- Snapshot restore without frame advance
+- Long frame and serial wrap tests
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Accept only as an explicitly approximate mode when cost reduction is material and stale duration/recovery match a documented contract.
+
+### 16. Rejection rule
+
+Reject as exact/default when same-frame changes are common, refresh can be missed, dirty evidence is lost, or the path produces persistent corruption.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Clean-Texture-Stages|Hot-Path-Vulkan-Clean-Texture-Stages]] · [[Using-Hot-Path-Shortcuts|Using-Hot-Path-Shortcuts]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

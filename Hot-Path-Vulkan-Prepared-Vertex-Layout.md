@@ -205,3 +205,160 @@ stable-layout draw sequence
 - [[Surface Coverage Index|Hot-Path-Vulkan-Surface-Coverage-Index]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
 - [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Prepared Vertex Layout**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Prepared structural draw state  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Cache the attribute-format/layout plan across draws while still resolving current addresses, ranges, freshness, and provoking values per draw.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/vertex.c` | pgraph_vk_bind_vertex_attributes() and format/description construction |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Each bind resets masks/counts"]
+    N1["Iterate all attribute slots"]
+    N0 --> N1
+    N2["Classify format/conversion/swizzle"]
+    N1 --> N2
+    N3["Build Vulkan binding/attribute descriptions"]
+    N2 --> N3
+    N4["Resolve current DMA addresses/ranges"]
+    N3 --> N4
+    N5["Update provoking/uniform values"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Layout-state change builds PreparedVertexLayout"]
+    N1["Draw reuses active attributes/descriptions/masks"]
+    N0 --> N1
+    N2["Resolve current DMA addresses/ranges"]
+    N1 --> N2
+    N3["Perform coherency/uploads"]
+    N2 --> N3
+    N4["Update provoking/uniform values"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+Format classification and descriptor construction change with layout state, while addresses and memory contents can change per draw. Separating those lifetimes can remove repeated structural work without caching live vertex data.
+
+### 6. Work removed
+
+- Repeated full attribute-slot classification
+- Repeated VkVertexInput* description construction
+- Repeated conversion/swizzle-mask derivation
+
+### 7. Work that remains mandatory
+
+- Current DMA mapping
+- Vertex range/freshness
+- Uploads/conversion
+- Provoking vertex values
+- Inline data and stride-zero semantics
+
+### 8. Implementation sketch
+
+```c
+VertexLayoutKey key = build_vertex_layout_key(pg, inline_data,
+                                              inline_stride);
+PreparedVertexLayout *plan = vertex_layout_cache_lookup(&key);
+if (!plan) {
+    plan = build_vertex_layout_plan(&key);
+    vertex_layout_cache_insert(plan);
+    stats.layout_rebuilds++;
+} else {
+    stats.layout_hits++;
+}
+bind_live_vertex_sources(d, plan, min_element, max_element,
+                         provoking_element);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- The key must cover count, format, stride structure, inline/uniform classification, conversion/swizzle decisions, and any pipeline-visible layout input.
+- Addresses, contents, ranges, and freshness must not be frozen in the plan.
+- Unsupported/invalid formats retain current assertions/fallback behavior.
+
+### 10. State, ownership, invalidation, and fallback
+
+Plans are renderer-owned and invalidated by layout-generation changes, renderer reset, and snapshot restoration. A small bounded cache or one current plan may be enough; measure layout diversity before selecting a structure.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Removes repeated structural work
+- Clear separation between layout and data
+- Can reduce pipeline-key/preparation churn
+- Easy hit/rebuild counters
+
+### 12. Costs and failure modes
+
+- Large or incomplete key
+- Plan lookup can cost more than rebuilding for high layout churn
+- Inline and stride-zero cases complicate admission
+- Stale masks/descriptions can misinterpret memory
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- vertex_bind_calls
+- layout_plan_hits
+- layout_plan_rebuilds
+- distinct_layout_keys
+- attributes_classified
+- DMA_maps
+- vertex_prepare_cpu_us
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Mutate every layout field one at a time
+- Stable layout with changing addresses/ranges
+- Inline and array draws
+- Stride zero/uniform attributes
+- Compressed/swizzled formats
+- DMA descriptor remap
+- Provoking element changes
+- Reset/snapshot
+- Pipeline compatibility
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when stable-layout workloads show a high hit rate, output matches reference, and Release profiling shows lower vertex/draw preparation cost.
+
+### 16. Rejection rule
+
+Reject or use only a current-plan cache if layout churn, key construction, or lookup cost erases the benefit.
+
+### 17. Related architecture and history
+
+[[Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Bounded-Vertex-Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]] · [[Vulkan-Adaptive-Buffer-Placement|Vulkan-Adaptive-Buffer-Placement]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

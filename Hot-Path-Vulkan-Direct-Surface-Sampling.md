@@ -235,3 +235,159 @@ gpu_copy_time
 - [[Vulkan Color-Download Folding|Hot-Path-Vulkan-Color-Download-Folding]]
 - [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]]
 - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Direct Surface Sampling**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Guarded image-copy bypass  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Sample a compatible rendered surface image directly instead of copying it into a separate texture image.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/texture.c` | copy_surface_to_texture() and surface-backed texture binding |
+| `hw/xbox/nv2a/pgraph/vk/surface.c` | surface lifetime, layout and draw-time tracking |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Render into surface image"]
+    N1["Transition surface to transfer source"]
+    N0 --> N1
+    N2["Transition texture image to transfer destination"]
+    N1 --> N2
+    N3["vkCmdCopyImage"]
+    N2 --> N3
+    N4["Restore/transition layouts"]
+    N3 --> N4
+    N5["Bind copied texture"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Render into surface image"]
+    N1["Prove representation/version compatibility"]
+    N0 --> N1
+    N2["Create/reuse compatible view"]
+    N1 --> N2
+    N3["Add render-to-sample dependency"]
+    N2 --> N3
+    N4["Bind original surface image"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The source explicitly notes that the copy may be avoidable. A direct route can remove image transfer, duplicate allocation, and some layout work, but it changes aliasing and version semantics: a copy preserves an earlier version even if the original surface is later overwritten.
+
+### 6. Work removed
+
+- Intermediate image copy
+- Duplicate texture-image storage for admitted cases
+- Transfer-specific transitions around the copy
+
+### 7. Work that remains mandatory
+
+- Producer/consumer ordering
+- Required layout transition or barrier
+- Texture/sampler binding
+- Copy route for incompatible format/scale/swizzle/feedback cases
+
+### 8. Implementation sketch
+
+```c
+if (view_plan.valid &&
+    view_plan.surface_lifetime == surface->lifetime_id &&
+    view_plan.surface_draw_time == surface->draw_time &&
+    !surface_is_current_output_attachment(surface)) {
+    prepare_surface_for_sampling(cmd, surface);
+    bind_surface_view(binding, view_plan.view);
+    stats.surface_copies_bypassed++;
+} else {
+    copy_surface_to_texture(pg, surface, texture);
+}
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- The sampled representation must match format, component mapping, dimensions, scale, mip level, and guest interpretation.
+- Earlier consumers must keep the version they were ordered to see.
+- Feedback loops/current attachments must use a supported explicit route or fall back.
+- Surface lifetime identity must defeat same-address reuse.
+
+### 10. State, ownership, invalidation, and fallback
+
+The view may be cached by surface lifetime plus representation key. It is invalidated on recreation, format/scale change, eviction, reset, and snapshot restore. In-flight command buffers retain references until completion.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Eliminates whole image copies
+- Reduces duplicate memory
+- Can lower transfer bandwidth and command count
+- Narrow admitted subset can retain exact fallback
+
+### 12. Costs and failure modes
+
+- Version/aliasing bugs are subtle
+- May require extra barriers or render-pass breaks
+- Not all formats/views are compatible
+- Feedback and later surface writes can corrupt earlier expectations
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- surface_to_texture_requests
+- direct_surface_eligible
+- direct_surface_binds
+- copy_fallbacks_by_reason
+- bytes_copied
+- extra_barriers
+- GPU/frame time
+- validation errors
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Red surface sampled into B, overwrite surface blue, sample into C
+- Several submissions in flight
+- Same guest address with new lifetime
+- Compatible and incompatible format views
+- Scaling/swizzle/depth rejection
+- Feedback/current-attachment cases
+- Eviction/reset/snapshot
+- Vulkan synchronization validation
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote for the exact admitted subset when version-order tests and validation pass and copied bytes/GPU cost fall meaningfully.
+
+### 16. Rejection rule
+
+Reject or narrow if it requires broader synchronization than the copy, cannot preserve version identity, or only shifts cost to barriers/pass breaks.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Vulkan-GPU-Resident-Surface-Consumers|Vulkan-GPU-Resident-Surface-Consumers]] · [[Hot-Path-Vulkan-Texture-Image-Sampler-Separation|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

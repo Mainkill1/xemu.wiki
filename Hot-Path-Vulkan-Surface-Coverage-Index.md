@@ -181,3 +181,151 @@ index update cost per surface lifetime event
 - [[Bounded Vertex Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]]
 - [[Memory & DMA|Memory-and-DMA]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Surface Coverage Index**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Conservative spatial metadata/index  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Answer common no-overlap range queries without walking every surface, while retaining exact checks for positive or ambiguous cases.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/surface.c` | pgraph_vk_surface_overlaps_range() and download_surfaces_in_range_if_dirty() |
+| `hw/xbox/nv2a/pgraph/vk/texture.c` | surface-overlap coherency checks |
+| `hw/xbox/nv2a/pgraph/vk/vertex.c` | vertex-range dirty-surface checks |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Range query"]
+    N1["Walk surface list"]
+    N0 --> N1
+    N2["Check each (start,end) interval"]
+    N1 --> N2
+    N3["Return overlap or none"]
+    N2 --> N3
+    N4["Possibly repeat for texture/vertex preparation"]
+    N3 --> N4
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Surface insert/remove/resize updates page coverage"]
+    N1["Range query checks covered pages"]
+    N0 --> N1
+    N2["No covered pages: return no overlap"]
+    N1 --> N2
+    N3["Covered/ambiguous: run exact existing scan"]
+    N2 --> N3
+```
+
+### 5. Why it may help
+
+Texture and vertex memory often has no surface overlap. A conservative page summary can turn repeated negative scans into a few metadata checks. It must allow false positives but never false negatives.
+
+### 6. Work removed
+
+- Full surface-list scans for definitely empty ranges
+- Repeated negative overlap work across nearby queries
+
+### 7. Work that remains mandatory
+
+- Exact scan for positive/ambiguous pages
+- Dirty-content checks and downloads
+- Surface lifetime/content state
+- Range overflow validation
+
+### 8. Implementation sketch
+
+```c
+if (!coverage_any(pg->surface_coverage, start, size)) {
+    stats.surface_overlap_fast_negative++;
+    return false;
+}
+stats.surface_overlap_exact_scans++;
+return pgraph_vk_surface_overlaps_range_reference(pg, start, size);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Coverage metadata may over-report but must never under-report.
+- Counts/ownership are required when overlapping surfaces share pages; a boolean cannot be cleared when only one surface disappears.
+- Address overflow and zero-length semantics must match the reference.
+- Content cleanliness is separate from footprint coverage.
+
+### 10. State, ownership, invalidation, and fallback
+
+Coverage is updated with surface footprint/lifetime changes, not every draw. A generation can key a recent negative cache. Reset, restore, scale/shape changes, insertion, removal, and resize update or rebuild metadata.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Cheap common negative result
+- Preserves exact positive logic
+- Useful counters show whether an interval tree is warranted later
+- Benefits texture and vertex coherency paths
+
+### 12. Costs and failure modes
+
+- Metadata maintenance overhead
+- False negatives would be severe correctness bugs
+- Large page granularity may produce many false positives
+- Complex exact indexes can exceed short-list scan cost
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- range_queries
+- fast_negative_queries
+- covered_page_queries
+- exact_surface_scans
+- surfaces_examined
+- coverage_updates
+- false_positive_rate
+- query_cpu_us
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Randomized differential ranges against reference scan
+- Overlapping surfaces and shared pages
+- Insert/remove one of several overlaps
+- Large enclosing intervals
+- Boundary/overflow cases
+- Resize/scale/reset/snapshot
+- Texture and vertex callers
+- Stress many surface records
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote the conservative summary when differential tests prove no false negatives and negative-query frequency/cost is material.
+
+### 16. Rejection rule
+
+Reject or stop before an exact tree if surface counts are small, positives dominate, or metadata maintenance exceeds saved scans.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Direct-Surface-Sampling|Hot-Path-Vulkan-Direct-Surface-Sampling]] · [[Vulkan-GPU-Resident-Surface-Consumers|Vulkan-GPU-Resident-Surface-Consumers]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

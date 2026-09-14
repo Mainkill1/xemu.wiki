@@ -189,3 +189,159 @@ A diagnostic correctness build should occasionally run an independently seeded r
 - [[Vulkan Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
 - [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]]
 - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Shader Selection Epoch Trust**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Generation-based shader-selection shortcut  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Replace repeated multi-category shader dependency inspection with one complete generation comparison, while leaving current uniforms and resources live.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/glsl/shaders.c` | pgraph_glsl_check_shader_state_dirty() and pgraph_glsl_get_shader_state() |
+| `hw/xbox/nv2a/pgraph/vk/shaders.c` | current binding/pipeline and hybrid publication interactions |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Shader preparation requested"]
+    N1["Inspect dirty register lists"]
+    N0 --> N1
+    N2["Inspect combiner/non-register/texture state"]
+    N1 --> N2
+    N3["Possibly rebuild ShaderState key"]
+    N2 --> N3
+    N4["Select modules/pipeline"]
+    N3 --> N4
+    N5["Update dynamic draw resources"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Shader-affecting writers increment generation"]
+    N1["Preparation compares current generation"]
+    N0 --> N1
+    N2["Equal: retain complete selection"]
+    N1 --> N2
+    N3["Different: run reference selection and publish new generation"]
+    N2 --> N3
+    N4["Update dynamic resources normally"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The fork already has an unchanged-shader fast path, but it still validates several dependency categories. A single complete epoch can be cheaper only if every relevant writer and lifecycle event updates it. This moves work from frequent reads to less frequent state-change points.
+
+### 6. Work removed
+
+- Repeated dirty-list and non-register inspection
+- Repeated ShaderState reconstruction on ordinary unchanged requests
+
+### 7. Work that remains mandatory
+
+- Uniform updates
+- Texture/resource binding
+- Pipeline validity
+- Reference selection on generation mismatch
+- Hybrid ready-result adoption
+
+### 8. Implementation sketch
+
+```c
+if (selected.valid && selected.epoch == pg->shader_selection_epoch &&
+    selected.pipeline_complete) {
+    stats.selection_epoch_hits++;
+    retain_current_shader_and_pipeline(pg);
+} else {
+    run_reference_shader_selection(pg);
+    selected.epoch = pg->shader_selection_epoch;
+    selected.valid = true;
+    stats.selection_rebuilds++;
+}
+update_current_uniforms_and_draw_resources(pg);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Every input that can change executable selection must touch the epoch.
+- Resource replacement/eviction and hybrid pipeline publication must invalidate or advance selection state.
+- Uniform-only and draw-resource changes must not unnecessarily advance the selection epoch.
+- Generation wrap must remain safe.
+
+### 10. State, ownership, invalidation, and fallback
+
+The epoch is owned by the renderer/state-write domain and published coherently with selected pipeline state. Reset, snapshot restore, renderer recreation, cache eviction, and asynchronous ready-result adoption invalidate selection.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Very cheap common-path comparison
+- Centralizes dependency ownership
+- Can remove repeated key reconstruction
+- Negative controls can prove test coverage
+
+### 12. Costs and failure modes
+
+- One missed writer causes stale shaders
+- Writer-side bookkeeping may spread widely
+- Epoch churn can eliminate hits
+- Asynchronous publication and cache replacement are easy to miss
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- selection_requests
+- selection_epoch_hits
+- selection_rebuilds
+- epoch_increments_by_source
+- reference_mismatches
+- shader_prepare_cpu_us
+- draw/frame p95/p99
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Change each shader dependency independently
+- Alternate/direct register writes
+- Texture format/matrix changes
+- Primitive/attribute classification
+- Cache eviction/resource replacement
+- Hybrid specialization publication
+- Reset/snapshot/recreation
+- Deliberately omit one increment and prove the oracle catches it
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when writer coverage is demonstrably complete, hit rate is high, reference comparison finds no mismatches, and total preparation cost falls.
+
+### 16. Rejection rule
+
+Reject or keep diagnostic-only if a complete writer inventory cannot be maintained, asynchronous events race publication, or bookkeeping cost merely moves the bottleneck.
+
+### 17. Related architecture and history
+
+[[Vulkan-Shader-Binding-and-Compilation|Vulkan-Shader-Binding-and-Compilation]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Unchanged-Shader-Work|Hot-Path-Vulkan-Unchanged-Shader-Work]] · [[Hot-Path-Vulkan-Hybrid-Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

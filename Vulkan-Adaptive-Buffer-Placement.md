@@ -116,3 +116,155 @@ fixed-work frame p95/p99 per adapter
 - [[Bounded Vertex Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]]
 - [[Submission and Resource Retirement|Vulkan-Submission-and-Resource-Retirement]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Adaptive Buffer Placement**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Device-aware memory-placement policy  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Choose mapped-direct versus staged device-local storage from actual Vulkan memory properties and measured access patterns instead of one fixed policy for unlike hosts.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/buffer.c` | VMA allocation preferences, persistent maps and staging/device buffer pairs |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Assign broad host/device preference by buffer role"]
+    N1["VMA selects memory type"]
+    N0 --> N1
+    N2["Use same strategy on discrete and unified memory"]
+    N1 --> N2
+    N3["Copy or fetch according to fixed design"]
+    N2 --> N3
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Inventory actual memory type/heap/flags"]
+    N1["Classify host architecture/capability"]
+    N0 --> N1
+    N2["Select direct-mapped or staged device-local strategy"]
+    N1 --> N2
+    N3["Measure transfer and fetch cost"]
+    N2 --> N3
+    N4["Fallback to reference"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+Discrete GPUs may benefit from device-local fetch buffers with changed-range uploads; unified-memory systems may waste work maintaining staging/device pairs. VMA preferences do not prove the selected physical placement, so instrumentation must precede conclusions.
+
+### 6. Work removed
+
+- Redundant staging copies on suitable unified memory
+- Poor repeated GPU fetch placement on some discrete devices
+- One-size-fits-all assumptions
+
+### 7. Work that remains mandatory
+
+- Correct flush/invalidate behavior
+- Buffer lifetime and alignment
+- Capacity/growth policy
+- Fallback for unavailable memory types
+- Submission retirement
+
+### 8. Implementation sketch
+
+```c
+BufferStrategy choose_strategy(const DeviceMemoryProfile *p,
+                               BufferRole role)
+{
+    if (p->host_visible_device_local && role_is_streamed(role))
+        return DIRECT_MAPPED;
+    if (p->discrete && role_is_gpu_fetch_hot(role))
+        return DEVICE_LOCAL_WITH_STAGING;
+    return REFERENCE_POLICY;
+}
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Record actual selected memory type and flags, not only requested VMA usage.
+- Non-coherent mappings are flushed/invalidated correctly.
+- Mapped/staged bytes remain valid until submitted consumers complete.
+- Policy is capability/device scoped and has a reference fallback.
+
+### 10. State, ownership, invalidation, and fallback
+
+Strategy is selected at device/buffer creation and may differ by buffer role. Resizing/growth preserves strategy. In-flight replacement relies on submission retirement or explicit wait. Device change/recreation reevaluates the policy.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Adapts to discrete and unified architectures
+- Can remove redundant transfers
+- Can improve GPU fetch locality
+- Produces useful memory inventory
+
+### 12. Costs and failure modes
+
+- Adapter-specific results
+- Direct mapping may hurt GPU reads
+- Staging may cost more for frequently changing data
+- More policy branches and test matrix
+- Memory-budget interactions
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- selected_memory_type/flags/heap
+- CPU_write_bytes/us
+- staging_copy_bytes
+- flush/invalidate_calls
+- GPU draw/fetch time
+- memory_budget
+- resource_reuse_waits
+- frame p95/p99 per adapter
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- At least one discrete and one unified-memory system
+- Dynamic-update vs long-lived geometry
+- Reference vs direct-mapped vs staged device-local
+- Non-coherent memory
+- Buffer growth/replacement
+- Memory pressure
+- Snapshot/teardown
+- Fixed-work Release A/B
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote only per capability/device class when actual memory placement is recorded and total fixed-work results consistently improve.
+
+### 16. Rejection rule
+
+Reject universal defaults inferred from one adapter, or policies that optimize bytes/allocations without improving total CPU/GPU/frame behavior.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Transient-Buffer-Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]] · [[Hot-Path-Vulkan-Bounded-Vertex-Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

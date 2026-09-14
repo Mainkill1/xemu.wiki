@@ -259,3 +259,156 @@ vCPU time per fixed guest work improves or remains neutral
 - [[Native SSE Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]]
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
 - [[Debugging Lag & Hot-Path Analysis|Debugging-Lag-and-Hot-Path-Analysis]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **FP Control-State Retention**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Guarded host floating-point environment shortcut  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Keep known-valid host FP control state across audited boundaries instead of broadly clearing the translator's knowledge and re-emitting MXCSR setup.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `target/i386/tcg/translate.c` | gen_flcr(), gen_flush_fp() and flcr_set tracking |
+| `tcg/i386/tcg-target.c.inc` | LDMXCSR emission and host backend state |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["FP operation needs control"]
+    N1["If flcr_set false, load guest control word"]
+    N0 --> N1
+    N2["Construct MXCSR"]
+    N1 --> N2
+    N3["Store scratch"]
+    N2 --> N3
+    N4["LDMXCSR"]
+    N3 --> N4
+    N5["Broad helper/flush clears flcr_set"]
+    N4 --> N5
+    N6["Repeat later"]
+    N5 --> N6
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Classify boundary FP-control effects"]
+    N1["Retain control generation across audited preserving boundary"]
+    N0 --> N1
+    N2["Reload only on guest control change or clobbering boundary"]
+    N1 --> N2
+    N3["Restore host C environment on exit"]
+    N2 --> N3
+```
+
+### 5. Why it may help
+
+The code itself labels control setup as oversynchronized. Materializing cached x87 values and invalidating host control knowledge are separate concerns. This candidate targets repeated setup, but only after identifying helpers/boundaries that cannot alter the environment.
+
+### 6. Work removed
+
+- Redundant guest-control extraction
+- Scratch store and LDMXCSR
+- Repeated setup after unrelated integer helpers
+
+### 7. Work that remains mandatory
+
+- Reload after guest control change
+- Reload after unknown/clobbering helper
+- Guest exception/status behavior
+- Host environment restoration
+- Reference mode
+
+### 8. Implementation sketch
+
+```c
+if (boundary_preserves_host_fp_control(info)) {
+    /* retain flcr_generation */
+} else {
+    s->flcr_valid = false;
+}
+
+if (!s->flcr_valid || s->flcr_generation != env->fpuc_generation)
+    gen_flcr(s);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Audited preserving boundaries cannot change MXCSR/x87 control.
+- Guest control-word changes invalidate immediately.
+- Surrounding C code observes the expected host environment after JIT exit.
+- Exception and rounding semantics match the stated exact/approximate policy.
+
+### 10. State, ownership, invalidation, and fallback
+
+Translator tracks a control generation/valid bit separately from cached values. JIT entry/exit owns saving/restoring the host environment. Unknown helpers, signals/exceptions, mode changes, and unsupported operations invalidate conservatively.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Removes expensive control-register loads
+- Independent from value-cache retention
+- Clear generated-code counters
+- Can benefit mixed integer/FP blocks
+
+### 12. Costs and failure modes
+
+- Host FP environment is process/thread-sensitive
+- One misclassified helper can corrupt numerical behavior
+- Savings may overlap with other patches
+- Platform/backend-specific implementation
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- executed_LDMXCSR
+- gen_flcr_emissions_weighted
+- preserving_boundaries
+- invalidations_by_reason
+- FP_blocks_executed
+- host_env_restore_checks
+- vCPU samples
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- All guest rounding modes
+- x87/SSE transitions
+- Preserving and clobbering helpers
+- Exceptions/signals
+- JIT exit/reentry
+- Host sentinel MXCSR around execution
+- Independent A/B with value-cache retention disabled
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when boundary classification is proven, host/guest FP state remains correct, and executed control-load counts plus Release performance improve.
+
+### 16. Rejection rule
+
+Reject if host-environment restoration is unreliable, helper effects cannot be audited, or savings disappear when measured independently.
+
+### 17. Related architecture and history
+
+[[CPU-and-vCPU-Execution|CPU-and-vCPU-Execution]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention|Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention]] · [[Hot-Path-vCPU-Native-SSE-Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

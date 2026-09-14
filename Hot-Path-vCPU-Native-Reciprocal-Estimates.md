@@ -207,3 +207,155 @@ Clang's `_mm_rcp_ps` and `_mm_rsqrt_ps` intrinsics map to native reciprocal and 
 - [[Native SSE Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]]
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
 - [[Debugging Lag & Hot-Path Analysis|Debugging-Lag-and-Hot-Path-Analysis]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Native Reciprocal Estimates**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Approximate ISA-native shortcut  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** approximate or scoped
+
+### 1. Scope
+
+Emit host RCPPS/RCPSS/RSQRTPS/RSQRTSS estimates for the guest estimate instructions instead of lane-wise mathematical reciprocal and square-root/division helper work.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `target/i386/ops_sse.h` | reciprocal/rsqrt helper implementations |
+| `target/i386/tcg/emit.c.inc` | guest opcode translation to helpers |
+| `tcg/i386/tcg-target.c.inc` | host SSE emission capability |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Guest RSQRTPS"]
+    N1["Helper transition"]
+    N0 --> N1
+    N2["For each lane: sqrt"]
+    N1 --> N2
+    N3["For each lane: divide 1/x"]
+    N2 --> N3
+    N4["Write exact-ish mathematical result"]
+    N3 --> N4
+    N5["Preserve/restore status policy"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Guest RSQRTPS"]
+    N1["Admit x86 host/native estimate policy"]
+    N0 --> N1
+    N2["Emit one rsqrtps"]
+    N1 --> N2
+    N3["Write hardware estimate result"]
+    N2 --> N3
+    N4["Reference helper on unsupported host/policy"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The guest instruction requests an estimate, while current code expresses a more expensive mathematical path. Native host estimates are compact but produce different bits and are not automatically identical to the original Pentium III estimate. Performance, compatibility, and hardware-fidelity questions must be tested separately.
+
+### 6. Work removed
+
+- Lane-wise sqrt/divide arithmetic
+- Out-of-line helper transition
+- Some helper state preparation
+
+### 7. Work that remains mandatory
+
+- Guest operand/destination semantics
+- Scalar upper-lane preservation
+- Defined status/exception policy
+- Reference helper
+- Non-x86 backend implementation
+
+### 8. Implementation sketch
+
+```asm
+; Candidate x86-64 generated shape for packed reciprocal sqrt
+movups  xmm0, [guest_src]
+rsqrtps xmm0, xmm0
+movups  [guest_dst], xmm0
+
+; Reference semantic shape is effectively four lanes of:
+; dst[i] = 1.0f / sqrtf(src[i])
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Approximate numerical differences are expected and must be declared.
+- Signed zero, subnormals, infinities, negatives and NaNs follow the accepted guest-hardware/compatibility policy.
+- Scalar forms preserve untouched lanes.
+- Unsupported hosts use the maintained helper.
+
+### 10. State, ownership, invalidation, and fallback
+
+The route is selected by host ISA and explicit policy at translation/codegen time. No mutable cache is needed. Translation invalidation occurs normally when policy/build changes.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Very small host instruction sequence
+- May be closer to guest estimate intent
+- Clear dynamic instruction counts
+- Excellent isolated microbenchmark
+
+### 12. Costs and failure modes
+
+- Bit results differ from current xemu and may differ from Xbox CPU
+- Games may refine or depend on estimate characteristics
+- Rare instruction frequency means no game benefit
+- Needs AArch64/other backend strategy
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- RCPPS/RCPSS/RSQRTPS/RSQRTSS dynamic counts
+- helper calls avoided
+- host instructions/bytes
+- numerical error distribution
+- compatibility mismatches
+- vCPU/frame time
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- All special FP classes
+- Scalar upper lanes
+- Random positive normals
+- Known original-hardware results if obtainable
+- Programs with Newton refinement
+- Instruction microbench
+- Representative gameplay with dynamic counts
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote only after instruction frequency and gameplay value are demonstrated and the selected numerical policy is explicitly accepted or hardware-validated.
+
+### 16. Rejection rule
+
+Reject as a default if compatibility changes are unexplained, instructions are rare, or native host estimates do not match the desired guest contract.
+
+### 17. Related architecture and history
+
+[[CPU-and-vCPU-Execution|CPU-and-vCPU-Execution]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-vCPU-Native-SSE-Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]] · [[vCPU-Windows-XMM-Register-Budget|vCPU-Windows-XMM-Register-Budget]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

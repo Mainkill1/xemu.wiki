@@ -1,85 +1,71 @@
 # Performance - Unproven
 
-Source-backed ideas whose useful or acceptable xemu runtime behavior has not yet been established.
+These source-backed candidates do not yet have accepted xemu runtime proof.
 
-> **Detailed-page rule:** every item below has its own technical write-up. Select the item name or **Open detailed write-up**. These subject pages are intentionally reached through this directory rather than being added individually to the sidebar.
+**Every row below opens a standalone technical reference page.** The subject page—not a PR—is the primary reference for the mechanism. Each page contains source seams, current and proposed flows, implementation or assembly sketches, invariants, pros/cons, evidence counters, and a qualification plan.
 
-[Audio (6)](#audio) · [PFIFO / MMIO (1)](#pfifo--mmio) · [Vulkan: state and prepared work (9)](#vulkan--state-and-prepared-work) · [Vulkan: throughput and residency (6)](#vulkan--throughput-and-residency) · [vCPU / TCG (9)](#vcpu--tcg)
+## Jump to a subsystem
 
-Each detailed page records the source seam, current and proposed flow, required guards, risks, evidence, and qualification work. An item must not remain in this directory without a dedicated page.
+[Audio](#audio) · [PFIFO / MMIO](#pfifo-mmio) · [Vulkan: state and prepared work](#vulkan-state-and-prepared-work) · [Vulkan: throughput and residency](#vulkan-throughput-and-residency) · [vCPU / TCG](#vcpu-tcg)
 
 ## Audio
 
-| Item | Type | What it tests | Detailed write-up |
+| Item | Type | What it tests | Full technical reference |
 | --- | --- | --- | --- |
-| [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]] | Content-keyed reuse | Reuse decoded blocks when compressed bytes and decode state still match. | **[[Open detailed write-up →|Hot-Path-Audio-ADPCM-Block-Reuse]]** |
-| [[Audio Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]] | Finite-domain precomputation | Replace repeated attenuation `powf()` work with a verified 4,096-entry table. | **[[Open detailed write-up →|Hot-Path-Audio-Attenuation-Lookup]]** |
-| [[Linear Audio Resampling|Hot-Path-Audio-Linear-Resampling]] | Approximate shortcut | Trade sinc quality for cheaper linear interpolation under an explicit audio policy. | **[[Open detailed write-up →|Hot-Path-Audio-Linear-Resampling]]** |
-| [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]] | Specialized execution | Resample one mono stream and duplicate it only at the required stereo boundary. | **[[Open detailed write-up →|Hot-Path-Audio-Mono-Resampling]]** |
-| [[Prepared Voice Controls|Hot-Path-Audio-Prepared-Voice-Control]] | Prepared-state optimization | Reuse decoded routing and coefficient inputs while preserving guest-memory authority. | **[[Open detailed write-up →|Hot-Path-Audio-Prepared-Voice-Control]]** |
-| [[Span-Based Audio Fetch|Hot-Path-Audio-Span-Based-Fetch]] | Memory-loop restructuring | Resolve a bounded audio span once instead of translating each sample or ADPCM word. | **[[Open detailed write-up →|Hot-Path-Audio-Span-Based-Fetch]]** |
+| [ADPCM Block Reuse](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-ADPCM-Block-Reuse) | Content-keyed decoded-block cache | Retain one or more decoded Xbox ADPCM blocks across sample callbacks when the encoded bytes and decode configuration still match. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-ADPCM-Block-Reuse) |
+| [Audio Attenuation Lookup](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Attenuation-Lookup) | Finite-domain exact precomputation | Replace repeated 12-bit attenuation powf calculations with an exhaustively verified 4,096-entry lookup table. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Attenuation-Lookup) |
+| [Linear Audio Resampling](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Linear-Resampling) | Explicit quality/performance approximation | Use libsamplerate's linear converter instead of the current sinc converter under a clearly labeled audio-quality policy. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Linear-Resampling) |
+| [Mono Voice Resampling](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Mono-Resampling) | Channel-specialized exact-path candidate | Resample a mono source as one channel and duplicate only after interpolation, instead of feeding two identical channels through a two-channel converter. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Mono-Resampling) |
+| [Prepared Voice Controls](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Prepared-Voice-Control) | Prepared-state optimization | Decode voice routing, attenuation, format, and static filter inputs once per validated control-word version instead of repeatedly reading and transforming the same guest data. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Prepared-Voice-Control) |
+| [Span-Based Audio Fetch](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Span-Based-Fetch) | Memory-loop restructuring | Resolve one bounded contiguous guest-memory span and one conversion kernel, then process many samples/ADPCM words instead of translating and dispatching each element. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Span-Based-Fetch) |
 
 ## PFIFO / MMIO
 
-| Item | Type | What it tests | Detailed write-up |
+| Item | Type | What it tests | Full technical reference |
 | --- | --- | --- | --- |
-| [[PFIFO Constant Status Read|Hot-Path-PFIFO-Constant-Status-Read]] | Assumption lock bypass | Return one value already modeled as constant without the general PFIFO mutex route. | **[[Open detailed write-up →|Hot-Path-PFIFO-Constant-Status-Read]]** |
+| [PFIFO Constant Status Read](https://github.com/Mainkill1/xemu/wiki/Hot-Path-PFIFO-Constant-Status-Read) | Current-model constant-response lock bypass | Return the value already modeled as constant for NV_PFIFO_RUNOUT_STATUS without taking the general PFIFO mutex, if access semantics and instrumentation remain intact. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-PFIFO-Constant-Status-Read) |
 
-## Vulkan — state and prepared work
+## Vulkan: state and prepared work
 
-| Item | Type | What it tests | Detailed write-up |
+| Item | Type | What it tests | Full technical reference |
 | --- | --- | --- | --- |
-| [[Approximate Occlusion Reports|Hot-Path-Vulkan-Approximate-Occlusion-Reports]] | Approximate shortcut | Substitute a scoped guest visibility result instead of exact host query work. | **[[Open detailed write-up →|Hot-Path-Vulkan-Approximate-Occlusion-Reports]]** |
-| [[Direct Surface Sampling|Hot-Path-Vulkan-Direct-Surface-Sampling]] | Copy-bypass shortcut | Sample a compatible rendered surface directly instead of copying it to another image. | **[[Open detailed write-up →|Hot-Path-Vulkan-Direct-Surface-Sampling]]** |
-| [[Frame-Scoped Texture Trust|Hot-Path-Vulkan-Frame-Scoped-Texture-Trust]] | Approximate shortcut | Skip repeated same-frame texture validation for narrowly admitted bindings. | **[[Open detailed write-up →|Hot-Path-Vulkan-Frame-Scoped-Texture-Trust]]** |
-| [[Precompiled Internal Shaders|Hot-Path-Vulkan-Precompiled-Internal-Shaders]] | Build-time preparation | Embed compatible SPIR-V for fixed xemu-owned shaders instead of compiling at runtime. | **[[Open detailed write-up →|Hot-Path-Vulkan-Precompiled-Internal-Shaders]]** |
-| [[Prepared Vertex Layout|Hot-Path-Vulkan-Prepared-Vertex-Layout]] | Prepared-state optimization | Reuse structural vertex-layout work while keeping addresses and freshness live per draw. | **[[Open detailed write-up →|Hot-Path-Vulkan-Prepared-Vertex-Layout]]** |
-| [[Shader Selection Epoch Trust|Hot-Path-Vulkan-Shader-Selection-Epoch-Trust]] | Assumption shortcut | Trust one complete selection generation instead of rechecking every dependency. | **[[Open detailed write-up →|Hot-Path-Vulkan-Shader-Selection-Epoch-Trust]]** |
-| [[Surface Coverage Index|Hot-Path-Vulkan-Surface-Coverage-Index]] | Prepared index | Make definite no-overlap queries cheap without weakening exact positive checks. | **[[Open detailed write-up →|Hot-Path-Vulkan-Surface-Coverage-Index]]** |
-| [[Texture Image / Sampler Separation|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]] | Cache/ownership redesign | Separate pixel identity from sampler state so sampler-only changes do not duplicate images. | **[[Open detailed write-up →|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]]** |
-| [[Uniform Update Plans|Hot-Path-Vulkan-Uniform-Update-Plans]] | Prepared-state optimization | Use dirty summaries and prepared copy plans instead of scanning clean metadata. | **[[Open detailed write-up →|Hot-Path-Vulkan-Uniform-Update-Plans]]** |
+| [Approximate Occlusion Reports](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Approximate-Occlusion-Reports) | Title-scoped guest-result approximation | Avoid issuing and retrieving exact host occlusion counts by substituting a documented approximate guest result for workloads that only need a visibility hint. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Approximate-Occlusion-Reports) |
+| [Direct Surface Sampling](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Direct-Surface-Sampling) | Guarded image-copy bypass | Sample a compatible rendered surface image directly instead of copying it into a separate texture image. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Direct-Surface-Sampling) |
+| [Frame-Scoped Texture Trust](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Frame-Scoped-Texture-Trust) | Explicit stale-within-frame approximation | Validate an admitted RAM-backed texture on first use in a guest frame, then bypass further dirty-page, overlap, and content checks until the defined next validation boundary. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Frame-Scoped-Texture-Trust) |
+| [Precompiled Internal Shaders](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Precompiled-Internal-Shaders) | Build-time preparation | Compile fixed xemu-owned GLSL during the build and embed compatible SPIR-V instead of invoking the runtime compiler at renderer initialization. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Precompiled-Internal-Shaders) |
+| [Prepared Vertex Layout](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Prepared-Vertex-Layout) | Prepared structural draw state | Cache the attribute-format/layout plan across draws while still resolving current addresses, ranges, freshness, and provoking values per draw. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Prepared-Vertex-Layout) |
+| [Shader Selection Epoch Trust](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Shader-Selection-Epoch-Trust) | Generation-based shader-selection shortcut | Replace repeated multi-category shader dependency inspection with one complete generation comparison, while leaving current uniforms and resources live. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Shader-Selection-Epoch-Trust) |
+| [Surface Coverage Index](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Surface-Coverage-Index) | Conservative spatial metadata/index | Answer common no-overlap range queries without walking every surface, while retaining exact checks for positive or ambiguous cases. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Surface-Coverage-Index) |
+| [Texture Image / Sampler Separation](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Texture-Image-Sampler-Separation) | Cache and ownership redesign | Separate texture pixel representation from sampling state so filter/address/border changes do not duplicate image allocations and uploads when the underlying host image can be shared. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Texture-Image-Sampler-Separation) |
+| [Uniform Update Plans](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Uniform-Update-Plans) | Dirty-summary and prepared-copy optimization | Maintain compact dirty summaries and a shader-layout-specific copy plan so clean arrays are not rescanned and inactive uniform metadata is not reinterpreted on every update. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Vulkan-Uniform-Update-Plans) |
 
-## Vulkan — throughput and residency
+## Vulkan: throughput and residency
 
-| Item | Type | What it tests | Detailed write-up |
+| Item | Type | What it tests | Full technical reference |
 | --- | --- | --- | --- |
-| [[Submission and Resource Retirement|Vulkan-Submission-and-Resource-Retirement]] | Submission architecture | Retire batch-owned resources after completion instead of waiting only to recycle them. | **[[Open detailed write-up →|Vulkan-Submission-and-Resource-Retirement]]** |
-| [[Native Vulkan Presentation|Vulkan-Native-Presentation]] | Presentation architecture | Remove Vulkan-to-OpenGL synchronization and fallback readback/upload from presentation. | **[[Open detailed write-up →|Vulkan-Native-Presentation]]** |
-| [[Dynamic Uniform Descriptors|Vulkan-Dynamic-Uniform-Descriptors]] | Descriptor architecture | Stop rewriting texture descriptors solely because ordinary uniform offsets changed. | **[[Open detailed write-up →|Vulkan-Dynamic-Uniform-Descriptors]]** |
-| [[PVIDEO Resource Lifetime|Vulkan-PVIDEO-Resource-Lifetime]] | Resource reuse / GPU conversion | Avoid per-upload objects, CPU YUY2 conversion, and a separate synchronous upload. | **[[Open detailed write-up →|Vulkan-PVIDEO-Resource-Lifetime]]** |
-| [[GPU-Resident Surface Consumers|Vulkan-GPU-Resident-Surface-Consumers]] | Coherency architecture | Avoid surface readback followed immediately by another GPU upload. | **[[Open detailed write-up →|Vulkan-GPU-Resident-Surface-Consumers]]** |
-| [[Adaptive Buffer Placement|Vulkan-Adaptive-Buffer-Placement]] | Memory-placement policy | Select streaming and placement from the actual host memory architecture. | **[[Open detailed write-up →|Vulkan-Adaptive-Buffer-Placement]]** |
+| [Adaptive Buffer Placement](https://github.com/Mainkill1/xemu/wiki/Vulkan-Adaptive-Buffer-Placement) | Device-aware memory-placement policy | Choose mapped-direct versus staged device-local storage from actual Vulkan memory properties and measured access patterns instead of one fixed policy for unlike hosts. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Vulkan-Adaptive-Buffer-Placement) |
+| [Dynamic Uniform Descriptors](https://github.com/Mainkill1/xemu/wiki/Vulkan-Dynamic-Uniform-Descriptors) | Descriptor architecture | Use dynamic offsets for ordinary VSH/PSH uniform buffers so changing constant offsets does not require rewriting unchanged texture descriptors or consuming another set. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Vulkan-Dynamic-Uniform-Descriptors) |
+| [GPU-Resident Surface Consumers](https://github.com/Mainkill1/xemu/wiki/Vulkan-GPU-Resident-Surface-Consumers) | Representation/coherency architecture | Keep GPU-produced data on the GPU when the next consumer is also GPU-side, materializing guest RAM only at real CPU/device observation boundaries. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Vulkan-GPU-Resident-Surface-Consumers) |
+| [Native Vulkan Presentation](https://github.com/Mainkill1/xemu/wiki/Vulkan-Native-Presentation) | Frontend/presentation architecture | Present the Vulkan-composed image through a Vulkan swapchain and Vulkan UI path, removing the requirement to synchronously expose each new output as an OpenGL texture. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Vulkan-Native-Presentation) |
+| [PVIDEO Resource Lifetime](https://github.com/Mainkill1/xemu/wiki/Vulkan-PVIDEO-Resource-Lifetime) | Resource reuse plus GPU conversion | Stop recreating PVIDEO image/view/sampler objects on every upload, then test packed upload and GPU-side YUV conversion in the display batch. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Vulkan-PVIDEO-Resource-Lifetime) |
+| [Submission and Resource Retirement](https://github.com/Mainkill1/xemu/wiki/Vulkan-Submission-and-Resource-Retirement) | Asynchronous batch ownership architecture | Decouple queue submission from immediate CPU completion and recycle descriptors, staging ranges, framebuffers, queries, and cache references only after the owning submission completes. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Vulkan-Submission-and-Resource-Retirement) |
 
 ## vCPU / TCG
 
-| Item | Type | What it tests | Detailed write-up |
+| Item | Type | What it tests | Full technical reference |
 | --- | --- | --- | --- |
-| [[Direct-RAM Read Windows|Hot-Path-TCG-Direct-RAM-Read-Windows]] | Speculative memory shortcut | Validate a stable RAM window once and bypass repeated software-TLB work. | **[[Open detailed write-up →|Hot-Path-TCG-Direct-RAM-Read-Windows]]** |
-| [[FP Control-State Retention|Hot-Path-vCPU-FP-Control-State-Retention]] | State-setup shortcut | Keep proven-valid host FP control state instead of reloading MXCSR after unrelated boundaries. | **[[Open detailed write-up →|Hot-Path-vCPU-FP-Control-State-Retention]]** |
-| [[Helper-Aware x87 Cache Retention|Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention]] | State-materialization shortcut | Keep cached x87 values across audited FP-independent helpers. | **[[Open detailed write-up →|Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention]]** |
-| [[Native Reciprocal Estimates|Hot-Path-vCPU-Native-Reciprocal-Estimates]] | Approximate ISA shortcut | Use host RCP/RSQRT estimate instructions instead of lane-wise mathematical helpers. | **[[Open detailed write-up →|Hot-Path-vCPU-Native-Reciprocal-Estimates]]** |
-| [[Native SSE Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]] | Host-ISA shortcut | Emit selected guest SSE arithmetic directly under an explicit FP policy. | **[[Open detailed write-up →|Hot-Path-vCPU-Native-SSE-Arithmetic]]** |
-| [[Recognized Poll-Loop Wait|Hot-Path-vCPU-Recognized-Poll-Loop-Wait]] | Guest-execution shortcut | Sleep on a proven side-effect-free wait loop instead of executing every iteration. | **[[Open detailed write-up →|Hot-Path-vCPU-Recognized-Poll-Loop-Wait]]** |
-| [[REP MOVS RAM Chunks|Hot-Path-vCPU-REP-MOVS-RAM-Chunks]] | Memory shortcut | Execute bounded admitted RAM chunks instead of generic memory work per element. | **[[Open detailed write-up →|Hot-Path-vCPU-REP-MOVS-RAM-Chunks]]** |
-| [[Windows XMM Register Budget|vCPU-Windows-XMM-Register-Budget]] | Backend optimization | Trade JIT entry/exit saves for a larger Win64 XMM allocator pool. | **[[Open detailed write-up →|vCPU-Windows-XMM-Register-Budget]]** |
-| [[x87 Comparison Flag Capture|vCPU-x87-Comparison-Flag-Capture]] | Instruction-selection optimization | Test cheaper CF/PF/ZF capture than the current `PUSHF`/`POP` round trip. | **[[Open detailed write-up →|vCPU-x87-Comparison-Flag-Capture]]** |
+| [Direct-RAM Read Windows](https://github.com/Mainkill1/xemu/wiki/Hot-Path-TCG-Direct-RAM-Read-Windows) | Speculative multi-access SoftMMU shortcut | Validate one stable RAM window for a recognized translated region and use direct host loads for several reads instead of repeating software-TLB preparation for each access. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-TCG-Direct-RAM-Read-Windows) |
+| [FP Control-State Retention](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-FP-Control-State-Retention) | Guarded host floating-point environment shortcut | Keep known-valid host FP control state across audited boundaries instead of broadly clearing the translator's knowledge and re-emitting MXCSR setup. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-FP-Control-State-Retention) |
+| [Helper-Aware x87 Cache Retention](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention) | State-materialization bypass | Keep cached x87 temporaries live across explicitly audited FP-independent helpers instead of unconditionally converting them to canonical 80-bit guest state before every helper call. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention) |
+| [Native Reciprocal Estimates](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-Native-Reciprocal-Estimates) | Approximate ISA-native shortcut | Emit host RCPPS/RCPSS/RSQRTPS/RSQRTSS estimates for the guest estimate instructions instead of lane-wise mathematical reciprocal and square-root/division helper work. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-Native-Reciprocal-Estimates) |
+| [Native SSE Arithmetic](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-Native-SSE-Arithmetic) | Host-ISA direct-emission shortcut | Emit a narrowly admitted subset of guest SSE floating-point arithmetic directly instead of per-lane helper execution, under an explicit host FP-environment contract. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-Native-SSE-Arithmetic) |
+| [Recognized Poll-Loop Wait](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-Recognized-Poll-Loop-Wait) | Guest-execution bypass with event wake | Recognize one exact side-effect-free guest polling loop and sleep the vCPU until the producing emulated event, interrupt, timer, invalidation, or deadline requires retrying the original loop. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-Recognized-Poll-Loop-Wait) |
+| [REP MOVS RAM Chunks](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-REP-MOVS-RAM-Chunks) | Bounded guest-memory loop shortcut | For a narrow admitted forward non-overlapping RAM case, copy a bounded chunk natively instead of executing generic guest address/load/store/bookkeeping for every element. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-vCPU-REP-MOVS-RAM-Chunks) |
+| [Windows XMM Register Budget](https://github.com/Mainkill1/xemu/wiki/vCPU-Windows-XMM-Register-Budget) | Win64 JIT register-allocation optimization | Save selected nonvolatile XMM registers at the C-to-JIT boundary so TCG can allocate more than XMM0-XMM4 during translated execution and potentially reduce spills. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/vCPU-Windows-XMM-Register-Budget) |
+| [x87 Comparison Flag Capture](https://github.com/Mainkill1/xemu/wiki/vCPU-x87-Comparison-Flag-Capture) | Host instruction-selection experiment | Replace the current COMISD/COMISS plus PUSHF/POP full-flag capture with a smaller sequence that extracts only CF, PF and ZF if it is measurably better on the target host. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/vCPU-x87-Comparison-Flag-Capture) |
 
-## Lifecycle rule
+## Promotion rule
 
-```mermaid
-flowchart LR
-    A[Source-backed idea] --> B[Unproven]
-    B -->|Real xemu runtime or PR evidence| C[Researched]
-    C -->|Lands in current main| D[Implemented]
-    C -->|Negative or HOLD result| C
-```
+Move an item to **Researched** only after real xemu runtime, profiling, or PR evidence exists. Move it to **Implemented** only after the mechanism lands in current `main`.
 
-A failed experiment stays **Researched** when it produced evidence. A source-only idea stays **Unproven** even when the code path looks expensive.
-
-## Related
-
-- [[Performance - Implemented|Performance-Implemented]]
-- [[Performance - Researched|Performance-Researched]]
-- [[Performance Methodology|Performance-Methodology]]
-- [[Debugging Lag & Hot-Path Analysis|Debugging-Lag-and-Hot-Path-Analysis]]
-- [[Using Performance Controls|Using-Performance-Controls]]
+A negative or failed experiment moves to **Researched**, because the result prevents repeated work.

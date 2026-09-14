@@ -282,3 +282,165 @@ A synthetic memory test alone is insufficient. Identify titles or boot/runtime o
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
 - [[Memory & DMA|Memory-and-DMA]]
 - [[Debugging Lag & Hot-Path Analysis|Debugging-Lag-and-Hot-Path-Analysis]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **REP MOVS RAM Chunks**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Bounded guest-memory loop shortcut  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+For a narrow admitted forward non-overlapping RAM case, copy a bounded chunk natively instead of executing generic guest address/load/store/bookkeeping for every element.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `target/i386/tcg/translate.c` | REP MOVS translation and in-TB loop |
+| `tcg/*` | guest memory access, dirty tracking and code invalidation |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Per element: compute source/destination"]
+    N1["Guest load"]
+    N0 --> N1
+    N2["Guest store"]
+    N1 --> N2
+    N3["Advance ESI/EDI"]
+    N2 --> N3
+    N4["Decrement ECX"]
+    N3 --> N4
+    N5["Check loop/exit"]
+    N4 --> N5
+    N6["Repeat"]
+    N5 --> N6
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Admit bounded ordinary-RAM spans"]
+    N1["Select safe chunk"]
+    N0 --> N1
+    N2["Native copy/rep movsb"]
+    N1 --> N2
+    N3["Publish dirty/code invalidation"]
+    N2 --> N3
+    N4["Commit exact guest progress"]
+    N3 --> N4
+    N5["Check interrupt/remaining count"]
+    N4 --> N5
+    N6["Fallback otherwise"]
+    N5 --> N6
+```
+
+### 5. Why it may help
+
+Current implementation already loops inside translated code, so the opportunity is not 'avoid dispatcher per byte.' It is remove repeated generic memory preparation and register bookkeeping for a common safe span. Fault and partial-progress semantics make an unrestricted memcpy replacement invalid.
+
+### 6. Work removed
+
+- Repeated software memory-access setup per element
+- Repeated index/count bookkeeping
+- Some loop branches
+
+### 7. Work that remains mandatory
+
+- Dirty tracking and translated-code invalidation
+- Interruptibility
+- Fault/partial progress
+- Overlap/direction semantics
+- MMIO/watchpoint fallback
+
+### 8. Implementation sketch
+
+```asm
+; After narrow admission has produced host pointers and a safe count
+mov     rsi, host_src
+mov     rdi, host_dst
+mov     rcx, admitted_count
+rep movsb
+; Then commit guest ESI/EDI/ECX for exactly rcx completed bytes.
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Initial route is REP MOVSB, forward, non-overlapping, ordinary RAM.
+- Chunk stays inside validated mappings and a bounded interrupt interval.
+- Guest registers reflect exact completed progress on exit/fault.
+- Destination dirty/code invalidation is correct before later execution.
+
+### 10. State, ownership, invalidation, and fallback
+
+Admission is per chunk; host pointers do not survive remap/TLB changes. Chunk size bounds interrupt latency. Writes to code pages trigger required invalidation. Any overlap, backward direction, watchpoint, MMIO, permission/fault ambiguity uses reference iteration.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Can remove large amounts of generated memory-loop overhead
+- Native string engines are highly optimized
+- Clear size/eligibility counters
+- Narrow exact subset possible
+
+### 12. Costs and failure modes
+
+- Fault/partial progress complexity
+- Overlap semantics
+- Dirty/code invalidation
+- Interrupt latency
+- Small copies may lose to setup
+- Backend/host variation
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- REP_MOVS_invocations
+- requested_bytes
+- admitted_bytes
+- chunk_size_distribution
+- reference_rejections_by_reason
+- memory_checks_avoided
+- faults/interrupts
+- CPU time per fixed copy
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Zero/tiny/large counts
+- Page boundary and unmapped second page
+- Forward/backward
+- Overlap patterns
+- Code-page destination
+- MMIO/watchpoint rejection
+- Interrupt during long copy
+- Partial progress/fault
+- Random differential memory/register state
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote only a narrow subset after exact progress/fault/invalidation tests and representative workloads show common large admitted chunks.
+
+### 16. Rejection rule
+
+Reject broad memcpy/memmove substitution, unbounded chunks, or any path that cannot reproduce guest progress and memory side effects.
+
+### 17. Related architecture and history
+
+[[CPU-and-vCPU-Execution|CPU-and-vCPU-Execution]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-TCG-Direct-RAM-Read-Windows|Hot-Path-TCG-Direct-RAM-Read-Windows]] · [[Memory-and-DMA|Memory-and-DMA]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

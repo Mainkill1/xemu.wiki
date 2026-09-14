@@ -109,3 +109,159 @@ The decisive signal is that texture-descriptor writes stop following uniform-onl
 - [[Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
 - [[Submission and Resource Retirement|Vulkan-Submission-and-Resource-Retirement]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Dynamic Uniform Descriptors**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Descriptor architecture  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Use dynamic offsets for ordinary VSH/PSH uniform buffers so changing constant offsets does not require rewriting unchanged texture descriptors or consuming another set.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/shaders.c` | descriptor layout, pgraph_vk_update_descriptor_sets(), set index and UBO staging |
+| `hw/xbox/nv2a/pgraph/vk/renderer.h` | descriptor arrays and uniform offsets |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Uniform changes"]
+    N1["Append UBO bytes"]
+    N0 --> N1
+    N2["Create next descriptor-set contents"]
+    N1 --> N2
+    N3["Rewrite two UBO descriptors"]
+    N2 --> N3
+    N4["Rewrite four texture/sampler descriptors"]
+    N3 --> N4
+    N5["Advance set index"]
+    N4 --> N5
+    N6["Finish on exhaustion"]
+    N5 --> N6
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Uniform changes"]
+    N1["Append UBO bytes"]
+    N0 --> N1
+    N2["Keep stable descriptor set"]
+    N1 --> N2
+    N3["Bind VSH/PSH dynamic offsets"]
+    N2 --> N3
+    N4["Rewrite texture descriptors only on texture change"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The ubershader control binding already demonstrates a dynamic UBO path. Ordinary constants are coupled to texture descriptors because descriptor identity includes new buffer offsets. The candidate targets descriptor reconstruction and capacity pressure, not uniform value preparation itself.
+
+### 6. Work removed
+
+- Texture descriptor rewrites caused only by uniform offsets
+- Descriptor-set consumption for uniform-only changes
+- Some finishes caused by descriptor exhaustion
+
+### 7. Work that remains mandatory
+
+- Uniform uploads
+- Dynamic offset binding
+- Texture descriptor updates when textures actually change
+- Buffer lifetime/alignment
+- Fallback for unsupported layout
+
+### 8. Implementation sketch
+
+```c
+uint32_t offsets[] = {
+    (uint32_t)r->uniform_buffer_offsets[VSH_STAGE],
+    (uint32_t)r->uniform_buffer_offsets[PSH_STAGE],
+};
+vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                        pipeline_layout, 0, 1, &stable_set,
+                        ARRAY_SIZE(offsets), offsets);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Offsets satisfy minUniformBufferOffsetAlignment and fit uint32_t.
+- Descriptor range plus dynamic offset remains inside the backing buffer.
+- Uploaded bytes and buffer remain alive until draw completion.
+- Texture object lifetime is independent and correctly invalidates stable sets.
+
+### 10. State, ownership, invalidation, and fallback
+
+Stable sets may be cached by texture/sampler binding plus layout generation. Uniform offsets are draw/batch state. Ring wrap and buffer replacement require new storage or retirement before overwrite.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Fewer vkUpdateDescriptorSets calls
+- Decouples constants from textures
+- Reduces descriptor pressure/finish triggers
+- Uses an established Vulkan mechanism
+
+### 12. Costs and failure modes
+
+- Pipeline layout migration
+- Stable set still needs texture lifetime tracking
+- Dynamic bind overhead
+- Uniform ring wrap can become the new stall
+- Validation traps around range/offset
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- uniform_updates
+- descriptor_sets_consumed
+- descriptor_writes_total
+- texture_descriptor_writes_due_to_uniforms
+- dynamic_offset_binds
+- descriptor_pressure_finishes
+- draw_prepare_cpu_us
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Thousands of draws with stable textures/changing constants
+- Texture-only changes
+- Shader/layout changes
+- Different UBO sizes
+- Ring wrap with in-flight draws
+- Buffer replacement
+- Ubershader/specialized routes
+- Vulkan validation
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when texture writes and descriptor-pressure finishes fall materially, validation passes, and Release draw-preparation/frame tails improve.
+
+### 16. Rejection rule
+
+Reject if dynamic binds/ring management erase gains, stable texture-set invalidation is unreliable, or the bottleneck lies elsewhere.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Vulkan-Uniform-Update-Plans|Hot-Path-Vulkan-Uniform-Update-Plans]] · [[Vulkan-Submission-and-Resource-Retirement|Vulkan-Submission-and-Resource-Retirement]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

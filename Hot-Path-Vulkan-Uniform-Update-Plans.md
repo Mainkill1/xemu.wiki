@@ -188,3 +188,161 @@ stable shader/layout workload
 - [[Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
 - [[Shader Caching|Hot-Path-Vulkan-Shader-Caching]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Uniform Update Plans**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Dirty-summary and prepared-copy optimization  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Maintain compact dirty summaries and a shader-layout-specific copy plan so clean arrays are not rescanned and inactive uniform metadata is not reinterpreted on every update.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/shaders.c` | get_uniform_stage_update_needs(), update_uniform_rows(), apply_uniform_updates() |
+| `hw/xbox/nv2a/pgraph/vk/glsl.h` | uniform layout metadata |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Check several dirty bool arrays"]
+    N1["Decide stage update"]
+    N0 --> N1
+    N2["Scan rows again"]
+    N1 --> N2
+    N3["Walk generic uniform metadata"]
+    N2 --> N3
+    N4["Compare/copy active values"]
+    N3 --> N4
+    N5["Clear dirty state"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Writers maintain dirty bitmap and nonzero summary"]
+    N1["No dirty words: skip row scan"]
+    N0 --> N1
+    N2["Visit only set bits"]
+    N1 --> N2
+    N3["Execute prepared active-copy plan"]
+    N2 --> N3
+    N4["Clear bits and summary exactly"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+Current main already has stage epochs and partial dirty tracking; the remaining target is narrower. The candidate should not claim that all uniforms are rebuilt every draw. It removes repeated scans and layout interpretation when a known layout receives sparse updates.
+
+### 6. Work removed
+
+- Scanning clean dirty arrays
+- Scanning clean rows during partial update
+- Repeated traversal of inactive uniform entries
+- Repeated offset/stride interpretation
+
+### 7. Work that remains mandatory
+
+- Authoritative dirty marking
+- Value comparisons/copies
+- Full-update route
+- Texture/polygon/inline inputs
+- Descriptor/upload work after data preparation
+
+### 8. Implementation sketch
+
+```c
+if (dirty_summary == 0 && !layout_changed && !source_changed) {
+    stats.uniform_stage_skips++;
+    return;
+}
+
+for_each_set_bit(word, dirty_bitmap) {
+    copy_uniform_row(plan->row[word]);
+    clear_bit(word, dirty_bitmap);
+}
+dirty_summary = recompute_or_clear_summary(dirty_bitmap);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Every writer and full-clear/full-update path maintains the bitmap/summary consistently.
+- The prepared plan is keyed by the exact active shader uniform layout.
+- Padding/strided arrays use correct copy operations; contiguous memcpy is only admitted where layout proves it.
+- Absent locations and reset/restore state are handled.
+
+### 10. State, ownership, invalidation, and fallback
+
+Dirty metadata is renderer/state-owned. Copy plans belong to shader module/layout lifetime and are invalidated with module/layout replacement. Snapshot/reset can rebuild summaries from canonical dirty arrays or force a full update.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Reduces common clean/sparse-update CPU work
+- Builds on existing layout objects
+- Does not change shader semantics
+- Counters can attribute scans and copies
+
+### 12. Costs and failure modes
+
+- Missed dirty writer creates stale uniforms
+- Bitmap maintenance can add writer cost
+- Copy-plan complexity for padding/strides
+- Benefit may be small if full updates dominate
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- stage_update_checks
+- dirty_array_elements_scanned
+- dirty_words_nonzero
+- rows_copied
+- full_updates
+- plan_entries_executed
+- uniform_prepare_cpu_us
+- descriptor updates
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Mutate every uniform source independently
+- Sparse and dense dirty patterns
+- Full update and absent locations
+- Layout/module switch
+- Padded/strided arrays
+- Reset/snapshot
+- Compare allocation bytes and output
+- Release A/B on constant-heavy scenes
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when mutation coverage proves summary correctness and sparse/clean workloads show meaningful preparation savings.
+
+### 16. Rejection rule
+
+Reject or simplify if writers are too numerous to maintain safely, full updates dominate, or plan execution does not beat current scans.
+
+### 17. Related architecture and history
+
+[[Vulkan-Shader-Binding-and-Compilation|Vulkan-Shader-Binding-and-Compilation]] · [[Performance-Unproven|Performance-Unproven]] · [[Vulkan-Dynamic-Uniform-Descriptors|Vulkan-Dynamic-Uniform-Descriptors]] · [[Hot-Path-Vulkan-Unchanged-Shader-Work|Hot-Path-Vulkan-Unchanged-Shader-Work]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

@@ -192,3 +192,162 @@ fallback percentage
 - [[Mono Resampling|Hot-Path-Audio-Mono-Resampling]]
 - [[Memory & DMA|Memory-and-DMA]]
 - [[MCPX APU & Audio|MCPX-APU-and-Audio]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Span-Based Audio Fetch**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Memory-loop restructuring  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Resolve one bounded contiguous guest-memory span and one conversion kernel, then process many samples/ADPCM words instead of translating and dispatching each element.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/mcpx/apu/vp/vp.c` | get_data_ptr(), voice_get_samples() and PCM/ADPCM fetch loops |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["For each sample or compressed word"]
+    N1["Read scatter/gather entry"]
+    N0 --> N1
+    N2["Resolve physical address"]
+    N1 --> N2
+    N3["Select format conversion"]
+    N2 --> N3
+    N4["Load and convert"]
+    N3 --> N4
+    N5["Repeat"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Resolve current address to bounded span"]
+    N1["Clamp to page/SGE/segment/loop/end boundary"]
+    N0 --> N1
+    N2["Select format kernel once"]
+    N1 --> N2
+    N3["Process all elements in span"]
+    N2 --> N3
+    N4["Resolve next span"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The current general address resolver is used at very fine granularity, including inside compressed-block word loops. Batching is useful because mappings and format do not normally change every sample. The first goal is scalar span processing; SIMD is a later independent experiment after address and format dispatch leave the inner loop.
+
+### 6. Work removed
+
+- Repeated scatter/gather entry reads
+- Repeated address arithmetic
+- Repeated physical-memory access setup
+- Repeated sample-format switch dispatch
+
+### 7. Work that remains mandatory
+
+- Boundary checks
+- Current guest bytes
+- Loop/end/completion behavior
+- Format-accurate conversion
+- Fallback for MMIO/non-RAM or fragmented spans
+
+### 8. Implementation sketch
+
+```c
+while (frames_remaining) {
+    AudioSpan span;
+    if (!resolve_audio_span(voice, guest_addr, frames_remaining,
+                            &span)) {
+        return fetch_reference_elementwise(voice, out,
+                                           frames_remaining);
+    }
+    convert_kernel(span.host_ptr, out, span.frames, span.stride);
+    guest_addr += span.guest_bytes;
+    out += span.output_values;
+    frames_remaining -= span.frames;
+}
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- A span must stop before any mapping, SGE, page, segment, loop, buffer-end, requested-output, stride, or channel-footprint boundary.
+- The host pointer is valid only for the admitted mapping lifetime.
+- MMIO and dynamically rerouted regions must retain the general path.
+
+### 10. State, ownership, invalidation, and fallback
+
+Span state is short-lived and should not survive the processing call unless a mapping epoch exists. Kernel selection may be cached by voice format, but the address/span must be revalidated at each boundary.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Removes general work from the innermost sample loop
+- Enables compiler or explicit vectorization later
+- Keeps a clear elementwise fallback
+- Applies to both PCM and compressed fetch paths
+
+### 12. Costs and failure modes
+
+- Boundary bugs can read across mappings or buffers
+- Large setup cost may lose on tiny spans
+- Incorrect stride/channel assumptions corrupt samples
+- Host pointers cannot be retained blindly across remaps or restore
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- audio_elements_fetched
+- span_resolutions
+- frames_per_span
+- reference_fallbacks_by_reason
+- SGE_reads
+- format_dispatches
+- fetch_cpu_us
+- audio_deadline_misses
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Every supported PCM format and channel count
+- Page and SGE boundaries
+- Odd stride and interleaving
+- ADPCM block boundaries
+- Loop/end/completion boundaries
+- Streaming starvation
+- MMIO/non-RAM rejection
+- Snapshot/remap between callbacks
+- Scalar candidate vs reference output hashes
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when spans are large/common, output and completion behavior match, and Release measurements reduce fetch cost without regressions.
+
+### 16. Rejection rule
+
+Reject or restrict if spans are usually tiny, setup dominates, or the mapping contract cannot safely expose bounded host pointers.
+
+### 17. Related architecture and history
+
+[[MCPX-APU-and-Audio|MCPX-APU-and-Audio]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Audio-ADPCM-Block-Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]] · [[Memory-and-DMA|Memory-and-DMA]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

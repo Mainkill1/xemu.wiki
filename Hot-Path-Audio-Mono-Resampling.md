@@ -160,3 +160,149 @@ Whole-emulator benefit depends on the number of active mono voices and the share
 - [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]]
 - [[Span-Based Audio Fetch|Hot-Path-Audio-Span-Based-Fetch]]
 - [[MCPX APU & Audio|MCPX-APU-and-Audio]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Mono Voice Resampling**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Channel-specialized exact-path candidate  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Resample a mono source as one channel and duplicate only after interpolation, instead of feeding two identical channels through a two-channel converter.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/mcpx/apu/vp/vp.c` | voice_get_samples(), mono duplication, voice_resample() and downstream processing |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Fetch mono sample"]
+    N1["Duplicate sample into L/R source frames"]
+    N0 --> N1
+    N2["Two-channel persistent resampler"]
+    N1 --> N2
+    N3["Downstream stereo filter/HRTF/mix"]
+    N2 --> N3
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Fetch mono sample"]
+    N1["One-channel persistent resampler"]
+    N0 --> N1
+    N2["Duplicate resampled result at defined boundary"]
+    N1 --> N2
+    N3["Downstream stereo filter/HRTF/mix"]
+    N2 --> N3
+```
+
+### 5. Why it may help
+
+The source path duplicates mono input before the resampler while the converter is created for two channels. When both channels receive identical input and the converter is channel-independent, performing interpolation once may remove nearly half of the resampling arithmetic for mono voices. The difficult part is persistent state and identifying the exact boundary where stereo divergence begins.
+
+### 6. Work removed
+
+- Duplicate interpolation of identical mono input
+- Duplicate converter history storage/work for the second channel
+
+### 7. Work that remains mandatory
+
+- Sample fetch/decode
+- Pitch ratio and callback behavior
+- Downstream per-channel filter state
+- HRTF and routing
+- Voice completion/loop logic
+
+### 8. Implementation sketch
+
+```c
+if (voice_is_mono && mono_resampler_valid) {
+    float mono_out[MAX_FRAMES];
+    resample_one_channel(voice, mono_out, frames);
+    for (size_t i = 0; i < frames; i++) {
+        stereo[i][0] = mono_out[i];
+        stereo[i][1] = mono_out[i];
+    }
+} else {
+    resample_reference_stereo(voice, stereo, frames);
+}
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- The one-channel converter must produce the same mono sequence as either channel of the current two-channel converter for identical input and policy.
+- Duplication must occur before the first operation that intentionally differs by channel.
+- Mono/stereo mode transitions cannot lose resampler phase or buffered input.
+
+### 10. State, ownership, invalidation, and fallback
+
+The resampler history belongs to the active voice. A first implementation should latch the channel mode for the voice lifetime and fall back on any mode change. Snapshot state must include whichever converter state is active or rebuild it at a safe boundary.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Potentially substantial savings in mono-heavy workloads
+- Preserves the selected interpolation algorithm
+- Clear differential oracle against one reference channel
+- Independent from linear-vs-sinc quality policy
+
+### 12. Costs and failure modes
+
+- Persistent converter-state migration is complex
+- Downstream code may assume two-channel callback layout
+- Benefit is limited when voices are predominantly stereo
+- Incorrect duplication boundary can alter filtering/spatialization
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- mono_voice_frames
+- stereo_voice_frames
+- mono_specialized_frames
+- reference_fallbacks_by_reason
+- resampler_cpu_us
+- active_mono_voice_count
+- audio_deadline_misses
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Bit-compare candidate mono output with each reference channel
+- Pitch changes and non-integer ratios
+- Loop boundaries and starvation
+- Mono-to-stereo metadata changes
+- Per-channel filters and HRTF enabled
+- Snapshot save/load mid-phase
+- Many simultaneous mono voices
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when output equivalence is established for admitted voices and mono-heavy Release workloads show repeatable worker-cost reduction.
+
+### 16. Rejection rule
+
+Reject or restrict if channel mode changes cannot be handled safely, the converter is not channel-independent, or downstream stereo state diverges before the proposed duplication point.
+
+### 17. Related architecture and history
+
+[[MCPX-APU-and-Audio|MCPX-APU-and-Audio]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Audio-Linear-Resampling|Hot-Path-Audio-Linear-Resampling]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

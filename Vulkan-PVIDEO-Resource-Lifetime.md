@@ -117,3 +117,163 @@ A constant-resolution sequence should produce many uploads but only one resource
 - [[Native Vulkan Presentation|Vulkan-Native-Presentation]]
 - [[Submission and Resource Retirement|Vulkan-Submission-and-Resource-Retirement]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **PVIDEO Resource Lifetime**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Resource reuse plus GPU conversion  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Stop recreating PVIDEO image/view/sampler objects on every upload, then test packed upload and GPU-side YUV conversion in the display batch.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pgraph/vk/display.c` | create_pvideo_image(), upload_pvideo_image(), CPU conversion and one-time submission |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Overlay upload"]
+    N1["Create image/view/sampler"]
+    N0 --> N1
+    N2["CPU packed-YUV to RGBA"]
+    N1 --> N2
+    N3["Upload expanded RGBA"]
+    N2 --> N3
+    N4["Separate submit"]
+    N3 --> N4
+    N5["vkQueueWaitIdle"]
+    N4 --> N5
+    N6["Display sample"]
+    N5 --> N6
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Reuse matching resource set"]
+    N1["Upload only changed packed bytes"]
+    N0 --> N1
+    N2["GPU converts/samples packed representation"]
+    N1 --> N2
+    N3["Order in display batch"]
+    N2 --> N3
+    N4["Replace resources only on real shape/format change"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+The creation routine lacks a same-size early return before object creation and the inspected code does not publish width/height after creation. This is a sharply bounded source issue. GPU conversion is a separate larger experiment and must not be bundled when measuring the lifetime fix.
+
+### 6. Work removed
+
+- Per-refresh image/view/sampler creation
+- CPU pixel conversion
+- Expanded upload bandwidth
+- Dedicated synchronous overlay submission
+
+### 7. Work that remains mandatory
+
+- Overlay state interpretation
+- Color key/crop/scale
+- Resource replacement on true change
+- Reference CPU route
+- Display ordering
+
+### 8. Implementation sketch
+
+```c
+if (pvideo.image != VK_NULL_HANDLE &&
+    pvideo.width == width && pvideo.height == height &&
+    pvideo.format == format) {
+    stats.pvideo_resource_reuse++;
+} else {
+    retire_or_destroy_pvideo_resources(&pvideo);
+    create_pvideo_resources(&pvideo, width, height, format);
+    pvideo.width = width;
+    pvideo.height = height;
+    pvideo.format = format;
+}
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- Dimensions/format/usage must match before reuse.
+- Old resources cannot be destroyed while an in-flight display batch references them.
+- GPU conversion must reproduce pitch, chroma pairing, clamping, crop, scale and color-key behavior within the accepted contract.
+- Upload dirtiness must be tracked separately from resource identity.
+
+### 10. State, ownership, invalidation, and fallback
+
+Stage 1 resources are persistent display-owned objects. Stage 2 packed buffers/images require batch lifetime tracking. Reset/resize/snapshot/renderer teardown invalidate or safely retire them.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Very clear object-churn reduction
+- Potentially halves upload bytes with packed representation
+- Removes CPU conversion loop
+- Can fold upload into display submission
+
+### 12. Costs and failure modes
+
+- Benefits only PVIDEO-active workloads
+- Conversion rounding/color-key sensitivity
+- In-flight replacement complexity
+- Dirty tracking needed to avoid useless uploads
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- pvideo_uploads
+- image/view/sampler_creations
+- resource_reuse_hits
+- CPU_conversion_us
+- packed_vs_RGBA_bytes
+- pvideo_queue_idle_us
+- PVIDEO frame p95/p99
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Long fixed-resolution sequence
+- Resolution/format changes
+- Odd widths/pitch
+- Color-key edges
+- Crop/scale
+- Enable/disable
+- Several frames in flight
+- Reset/snapshot/teardown
+- Separate lifetime-only and GPU-conversion A/B
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote resource reuse once lifecycle tests and creation counters prove it. Promote GPU conversion separately only with pixel/behavior validation and measured total benefit.
+
+### 16. Rejection rule
+
+Reject combined claims that cannot attribute benefit, or any design that reuses mismatched resources, destroys in-flight objects, or changes overlay behavior beyond contract.
+
+### 17. Related architecture and history
+
+[[Vulkan-Renderer|Vulkan-Renderer]] · [[Performance-Unproven|Performance-Unproven]] · [[Vulkan-Native-Presentation|Vulkan-Native-Presentation]] · [[Vulkan-Submission-and-Resource-Retirement|Vulkan-Submission-and-Resource-Retirement]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

@@ -182,3 +182,147 @@ A high register-read count with negligible lock wait may still yield no useful i
 - [[Fast Fence Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]]
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
 - [[Platform & I/O|Platform-and-I-O]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **PFIFO Constant Status Read**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Current-model constant-response lock bypass  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Return the value already modeled as constant for NV_PFIFO_RUNOUT_STATUS without taking the general PFIFO mutex, if access semantics and instrumentation remain intact.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/nv2a/pfifo.c` | pfifo_read() and NV_PFIFO_RUNOUT_STATUS handling |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Guest MMIO read"]
+    N1["Enter generic PFIFO read route"]
+    N0 --> N1
+    N2["Acquire PFIFO mutex"]
+    N1 --> N2
+    N3["Switch on register"]
+    N2 --> N3
+    N4["Return LOW_MARK constant"]
+    N3 --> N4
+    N5["Release mutex"]
+    N4 --> N5
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Guest MMIO read"]
+    N1["Recognize exact address/width"]
+    N0 --> N1
+    N2["Return current-model constant atomically"]
+    N1 --> N2
+    N3["Use generic route for every other case"]
+    N2 --> N3
+```
+
+### 5. Why it may help
+
+The register branch returns a fixed value without consulting mutable PFIFO state. If the guest polls it frequently and lock acquisition contributes material cost, a narrow early return can preserve current emulator behavior while avoiding contention. This does not prove the physical hardware register is constant.
+
+### 6. Work removed
+
+- PFIFO mutex acquisition/release
+- Generic register switch dispatch for this exact read
+
+### 7. Work that remains mandatory
+
+- MMIO decode
+- Access-size/alignment checks
+- Tracing and counters
+- Every other register
+- Future model changes that make status dynamic
+
+### 8. Implementation sketch
+
+```c
+if (addr == NV_PFIFO_RUNOUT_STATUS && size == 4 &&
+    current_model_runout_is_constant) {
+    stats.runout_fast_reads++;
+    return NV_PFIFO_RUNOUT_STATUS_LOW_MARK;
+}
+return pfifo_read_reference(d, addr, size);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- The fast value must equal the reference path for the same access.
+- Access width, alignment, endianness, tracing, and fault behavior must remain identical.
+- The shortcut must be removed or disabled if the model gains mutable runout state.
+
+### 10. State, ownership, invalidation, and fallback
+
+No cached mutable object is required. The safety contract is tied to the current register model and should be encoded with a focused helper/assertion rather than a broad 'constant MMIO' framework.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Very small change
+- Exact maintained fallback
+- Can reduce lock contention in a true poll loop
+- Easy same-binary A/B and differential testing
+
+### 12. Costs and failure modes
+
+- Likely negligible if MMIO/TCG dispatch dominates
+- Can fossilize an incomplete hardware model
+- Broadening to other registers would be dangerous
+- Added branch may cost more when the register is rare
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- runout_status_reads
+- runout_fast_reads
+- generic_pfifo_reads
+- pfifo_lock_wait_us
+- vCPU samples in MMIO dispatch
+- guest progress
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Compare fast/reference return and side effects
+- All access widths/alignment cases
+- Concurrent PFIFO activity
+- Trace/counter parity
+- A title or synthetic loop that reads the register heavily
+- Release A/B with route counters disabled for acceptance
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote only if the register is read frequently enough and lock/dispatch measurements show repeatable benefit while preserving the current model exactly.
+
+### 16. Rejection rule
+
+Reject if route frequency is low, the lock is uncontended, MMIO dispatch dominates, or the register should become stateful for fidelity.
+
+### 17. Related architecture and history
+
+[[Platform-and-I-O|Platform-and-I-O]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-PGRAPH-Fast-Fence-Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]] · [[Hot-Path-vCPU-Recognized-Poll-Loop-Wait|Hot-Path-vCPU-Recognized-Poll-Loop-Wait]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->

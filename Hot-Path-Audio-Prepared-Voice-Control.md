@@ -183,3 +183,161 @@ If the plan rebuild count is close to the voice-frame count, the cache may not b
 - [[Audio Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]]
 - [[Span-Based Audio Fetch|Hot-Path-Audio-Span-Based-Fetch]]
 - [[MCPX APU & Audio|MCPX-APU-and-Audio]]
+
+<!-- UNPROVEN_FULL_REFERENCE_START -->
+## Full technical reference
+
+> **Primary reference:** This subject page is the design and research reference for **Prepared Voice Controls**. Pull requests are implementation/test history only.  
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Prepared-state optimization  
+> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
+
+### 1. Scope
+
+Decode voice routing, attenuation, format, and static filter inputs once per validated control-word version instead of repeatedly reading and transforming the same guest data.
+
+This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
+
+### 2. Source seams
+
+| File / function | Role |
+| --- | --- |
+| `hw/xbox/mcpx/apu/vp/vp.c` | voice_process(), voice_get_mask() and guest-memory control reads |
+| `hw/xbox/mcpx/apu/vp/svf.h` | setup_svf() coefficient and output selection |
+
+### 3. Current execution path
+
+```mermaid
+flowchart TD
+    N0["Read guest control word for each field"]
+    N1["Extract routing/volume/format repeatedly"]
+    N0 --> N1
+    N2["Recompute attenuation and filter setup"]
+    N1 --> N2
+    N3["Process samples"]
+    N2 --> N3
+    N4["Repeat next processing slice"]
+    N3 --> N4
+```
+
+### 4. Candidate execution path
+
+```mermaid
+flowchart TD
+    N0["Read bounded raw control words at ownership boundary"]
+    N1["Compare raw control key"]
+    N0 --> N1
+    N2["Reuse decoded control plan when equal"]
+    N1 --> N2
+    N3["Rebuild plan only on change"]
+    N2 --> N3
+    N4["Advance dynamic sample/filter history normally"]
+    N3 --> N4
+```
+
+### 5. Why it may help
+
+Several fields are extracted from the same underlying guest words, and filter coefficients can involve pow/sqrt work. The useful separation is between static/prepared control information and dynamic sample history. Because the controls reside in guest memory, a front-end method write is not a complete invalidation source; the plan must compare authoritative raw words at a safe processing boundary.
+
+### 6. Work removed
+
+- Repeated physical reads of identical control words
+- Repeated bitfield extraction
+- Repeated attenuation conversion
+- Repeated static filter-coefficient setup
+- Repeated routing interpretation
+
+### 7. Work that remains mandatory
+
+- Fresh raw control-word observation
+- Envelope progression
+- Filter history
+- Buffer position and notifications
+- Per-sample mixing and HRTF
+- Rebuild when any plan input changes
+
+### 8. Implementation sketch
+
+```c
+VoiceControlKey key = read_voice_control_key(voice);
+if (!voice->plan_valid || memcmp(&key, &voice->plan_key,
+                                 sizeof(key)) != 0) {
+    decode_voice_control_plan(&key, &voice->plan);
+    voice->plan_key = key;
+    voice->plan_valid = true;
+    stats.voice_plan_rebuilds++;
+} else {
+    stats.voice_plan_hits++;
+}
+process_samples_with_plan(voice, &voice->plan);
+```
+
+The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
+
+### 9. Correctness contract
+
+- The raw key must cover every input used to build the plan.
+- Dynamic filter history and envelopes must never be copied as if they were static coefficients.
+- Direct guest-memory writes must be observed at the defined boundary.
+- The plan may store coefficient values and an operation enum, but not self-referential pointers copied from another filter object.
+
+### 10. State, ownership, invalidation, and fallback
+
+The plan is owned by the voice worker and invalidated on raw-key change, voice reuse, format/routing reset, snapshot restore, and APU reset. Coefficient publication is local to that owner, avoiding cross-thread locking in the sample loop.
+
+The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
+
+### 11. Advantages
+
+- Moves repeated interpretation out of the processing loop
+- Can eliminate expensive pow/sqrt work
+- Produces explicit counters for plan stability
+- Preserves current sample algorithm
+
+### 12. Costs and failure modes
+
+- Incomplete key produces stale routing or coefficients
+- Raw key read may still dominate if plans change frequently
+- Extra state and snapshot/reset work
+- Over-caching dynamic values can corrupt audio progression
+
+### 13. Evidence counters
+
+Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
+
+- voice_plan_checks
+- voice_plan_hits
+- voice_plan_rebuilds
+- control_words_read
+- attenuation_recomputes
+- filter_coefficient_recomputes
+- voice_worker_cpu_us
+
+A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
+
+### 14. Qualification matrix
+
+- Change one control field at a time
+- Directly rewrite guest control memory
+- Exercise all mix-bin routes
+- Filter type/cutoff/resonance changes
+- Zero pitch-envelope scaling
+- Voice reuse and stop/start
+- Snapshot restore without a normal setter call
+- Compare output and guest notifications
+
+Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
+
+### 15. Acceptance rule
+
+Promote when key completeness is proven by mutation tests, route hits are common, and Release profiling shows reduced control/preparation cost without output differences.
+
+### 16. Rejection rule
+
+Reject or narrow if controls change almost every slice, direct writes bypass the key, or the plan accidentally captures dynamic history/pointers.
+
+### 17. Related architecture and history
+
+[[MCPX-APU-and-Audio|MCPX-APU-and-Audio]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Audio-Attenuation-Lookup|Hot-Path-Audio-Attenuation-Lookup]] · [[Hot-Path-Audio-Span-Based-Fetch|Hot-Path-Audio-Span-Based-Fetch]]
+
+PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
+<!-- UNPROVEN_FULL_REFERENCE_END -->
