@@ -4,6 +4,10 @@
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`  
 > **State:** The Vulkan-to-OpenGL handoff is source-confirmed. Its cost has not been isolated in xemu.
 
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_START -->
+> **Vulkan throughput pages:** [[Overview|Vulkan-Throughput-Candidates]] · [[Submission & retirement|Vulkan-Submission-and-Resource-Retirement]] · [[Native presentation|Vulkan-Native-Presentation]] · [[Dynamic uniforms|Vulkan-Dynamic-Uniform-Descriptors]] · [[PVIDEO lifetime|Vulkan-PVIDEO-Resource-Lifetime]] · [[GPU-resident consumers|Vulkan-GPU-Resident-Surface-Consumers]] · [[Buffer placement|Vulkan-Adaptive-Buffer-Placement]]
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_END -->
+
 ## Status
 
 The Vulkan renderer exposes its result to an OpenGL-based frontend. Shared external memory avoids a CPU pixel copy when supported, but display composition still uses a synchronous one-time submission. The fallback path reads pixels to host memory and uploads them into an OpenGL texture.

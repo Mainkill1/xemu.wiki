@@ -6,6 +6,10 @@
 
 These candidates target synchronization, descriptor churn, object lifetime, representation changes, and memory placement. They are broader than micro-optimizations and remain **Unproven** until release-build evidence exists.
 
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_START -->
+> **Vulkan throughput pages:** [[Overview|Vulkan-Throughput-Candidates]] · [[Submission & retirement|Vulkan-Submission-and-Resource-Retirement]] · [[Native presentation|Vulkan-Native-Presentation]] · [[Dynamic uniforms|Vulkan-Dynamic-Uniform-Descriptors]] · [[PVIDEO lifetime|Vulkan-PVIDEO-Resource-Lifetime]] · [[GPU-resident consumers|Vulkan-GPU-Resident-Surface-Consumers]] · [[Buffer placement|Vulkan-Adaptive-Buffer-Placement]]
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_END -->
+
 ## Candidate map
 
 | Candidate | Type | Work that may disappear | Existing overlap |

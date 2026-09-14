@@ -4,6 +4,10 @@
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`  
 > **State:** The readback-then-upload route is source-confirmed. A safe GPU-only route is not implemented.
 
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_START -->
+> **Vulkan throughput pages:** [[Overview|Vulkan-Throughput-Candidates]] · [[Submission & retirement|Vulkan-Submission-and-Resource-Retirement]] · [[Native presentation|Vulkan-Native-Presentation]] · [[Dynamic uniforms|Vulkan-Dynamic-Uniform-Descriptors]] · [[PVIDEO lifetime|Vulkan-PVIDEO-Resource-Lifetime]] · [[GPU-resident consumers|Vulkan-GPU-Resident-Surface-Consumers]] · [[Buffer placement|Vulkan-Adaptive-Buffer-Placement]]
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_END -->
+
 ## Status
 
 Before updating the Vulkan vertex-RAM mirror, `pgraph_vk_update_vertex_ram_buffer()` downloads dirty surfaces overlapping the requested range into guest-visible RAM. It then copies those RAM bytes into the vertex buffer.

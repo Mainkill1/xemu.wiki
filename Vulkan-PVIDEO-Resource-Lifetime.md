@@ -4,6 +4,10 @@
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`  
 > **State:** Repeated creation and synchronous upload behavior are source-confirmed. Workload impact is unmeasured.
 
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_START -->
+> **Vulkan throughput pages:** [[Overview|Vulkan-Throughput-Candidates]] · [[Submission & retirement|Vulkan-Submission-and-Resource-Retirement]] · [[Native presentation|Vulkan-Native-Presentation]] · [[Dynamic uniforms|Vulkan-Dynamic-Uniform-Descriptors]] · [[PVIDEO lifetime|Vulkan-PVIDEO-Resource-Lifetime]] · [[GPU-resident consumers|Vulkan-GPU-Resident-Surface-Consumers]] · [[Buffer placement|Vulkan-Adaptive-Buffer-Placement]]
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_END -->
+
 ## Status
 
 `upload_pvideo_image()` calls `create_pvideo_image()` on every overlay upload. The creation routine destroys resources when absent or dimensions differ, but it has no same-size early return before `vmaCreateImage()`, `vkCreateImageView()`, and `vkCreateSampler()`. The inspected routine also does not publish the new width/height.

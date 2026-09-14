@@ -4,6 +4,10 @@
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`  
 > **State:** The synchronous route is source-confirmed. Its frame-time contribution is unmeasured.
 
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_START -->
+> **Vulkan throughput pages:** [[Overview|Vulkan-Throughput-Candidates]] · [[Submission & retirement|Vulkan-Submission-and-Resource-Retirement]] · [[Native presentation|Vulkan-Native-Presentation]] · [[Dynamic uniforms|Vulkan-Dynamic-Uniform-Descriptors]] · [[PVIDEO lifetime|Vulkan-PVIDEO-Resource-Lifetime]] · [[GPU-resident consumers|Vulkan-GPU-Resident-Surface-Consumers]] · [[Buffer placement|Vulkan-Adaptive-Buffer-Placement]]
+<!-- VULKAN_THROUGHPUT_SUBJECT_LINKS_END -->
+
 ## Status
 
 Current `pgraph_vk_finish()` submits recorded upload/draw work, waits for its fence, then immediately resets staging offsets, descriptor-set use, and temporary framebuffer state. Auxiliary one-time commands call `vkQueueWaitIdle()`.
