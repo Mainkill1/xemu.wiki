@@ -1,3 +1,26 @@
+# PR #71 — optional Vulkan ubershader (current integration record)
+
+[Product PR](https://github.com/Mainkill1/xemu/pull/71) · Candidate head `4f0a8797e6fd831f4c53b6bfe8c68f944236a7fa` · Base `main` at `7a14b022baa1e81e6f2f4dd1ca1fda399a6916aa`.
+
+The current route chooses an existing executable only when both its shader binding and exact graphics pipeline are ready. A completely cold draw builds the normal specialized route, then prepares a reusable fallback family for later draws. A compatible ready fallback can issue a draw while a separate compiler lane and bounded pipeline worker prepare the exact specialization; takeover waits for the completed pipeline. The optional **Vulkan ubershader** switch is under Machine → Settings → Advance Performance → Vulkan, defaults Off, and requires a restart. **Skip unchanged shader work** is a separate default-Off live shortcut.
+
+The detailed historical proposal and diagnostic event reference were moved out of the product branch into [[PR #71 historical design|PR-0071-Historical-Design-and-Investigation]] and [[PR #71 cold-trace reference|PR-0071-Hybrid-Cold-Trace-Reference]]. The retained code-linked setting reference is `docs/performance/tweaks.md`. Raw per-test and gameplay evidence stays in [xemu-perf-tests](https://github.com/Mainkill1/xemu-perf-tests/tree/tooling/pr71-native-qualification/docs/evidence/pr71-native-qualification-20260913).
+
+| Exact-head evidence | Outcome | Limit |
+| --- | ---: | --- |
+| Full XISO, Hybrid On cold vs previous main | +0.446% median per-test duration improvement | 153 matching Vulkan PASS tests; one run |
+| Full XISO, Hybrid On warm vs previous main | -2.173% | One run, adverse signal |
+| PGR2 full start, OpenGL p99 vs fixed baseline | +3.039% | One capped stationary pair, Hybrid Off |
+| Focused Win64 runtime/compiler/pipeline/PR80 tests | 18/18, 9/9, 8/8, 2/2 | No retail FPS claim |
+
+The [complete XISO tables](https://github.com/Mainkill1/xemu-perf-tests/tree/tooling/pr71-native-qualification/docs/evidence/pr71-native-qualification-20260913/integrated-xiso) and [partial PGR2 pair](https://github.com/Mainkill1/xemu-perf-tests/tree/tooling/pr71-native-qualification/docs/evidence/pr71-native-qualification-20260913/partial-retail) retain the source, executable, and test identities. Exact-head Vulkan retail and Morrowind runs were stopped at the owner's direction; older `e6048469` gameplay data is historical, not a result for `4f0a8797`.
+
+---
+
+## Preserved earlier wiki review (historical)
+
+The content below was written for `e5feb422` and is retained for review attribution. Its open/draft status, base, code counts, and qualification language do not describe the current head.
+
 # PR #71 — feature: add optional Vulkan ubershader
 
 [PR #71](https://github.com/Mainkill1/xemu/pull/71)

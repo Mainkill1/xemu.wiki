@@ -1,3 +1,15 @@
+# Vulkan ubershader and hybrid specialization — current implementation
+
+This page contains the project's earlier architecture discussion below. The current PR #71 implementation uses **complete executable readiness**: a specialized fragment module alone cannot trigger a route change. A ready route requires matching shader-binding metadata and an exact ready graphics pipeline. When neither route is ready, the draw constructs only the normal specialization and queues preparation of a reusable fallback family afterward. When a compatible fallback is ready, its 448-byte admitted combiner controls supply the draw while background compilation and pipeline construction prepare the exact specialization. Publication stays on the renderer thread, and resource rollover does not turn a valid fallback into an unsupported route.
+
+See [[PR #71 current integration record|PR-0071-feature-add-optional-Vulkan-ubershader]] for exact source and test identities, [[historical design|PR-0071-Historical-Design-and-Investigation]] for the original proposal, and [[hybrid cold-trace reference|PR-0071-Hybrid-Cold-Trace-Reference]] for diagnostic event meanings. The switch is Machine → Settings → Advance Performance → Vulkan → Vulkan ubershader, default Off and restart-latched.
+
+---
+
+## Earlier architecture discussion (historical)
+
+The diagrams and source comments below were written during design iterations and may show module-level readiness or renderer-thread pipeline creation that the current implementation replaced.
+
 # Vulkan Ubershader & Hybrid Specialization
 
 The Vulkan ubershader path exists to remove a specific first-use dependency from the draw path: a fragment-combiner state that xemu has never compiled before should not necessarily force the renderer to stop and wait for glslang before it can issue the draw.
