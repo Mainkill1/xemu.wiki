@@ -1,16 +1,9 @@
 # PFIFO Constant Status Read
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Assumption-based shortcut candidate / lock bypass
->
-> **Why:** One exact status read could return the value already modeled as constant before acquiring the PFIFO mutex.
->
-> **General/reference route:** Acquire the PFIFO mutex and use the general register switch/logging path.
->
-> **Validity basis:** Exact register/size, unchanged logging/access contract, measured read frequency, and explicit current-model limitation.
->
-> **Safety note:** Current-model assumption; optimizing delivery does not prove the physical hardware register is universally constant.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Assumption lock bypass  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 > **Status:** Source-backed low-priority MMIO experiment; not implemented as a lock-free path and not benchmarked.

@@ -1,5 +1,18 @@
 # Performance
 
+<!-- PERFORMANCE_LIFECYCLE_INDEX_START -->
+## Performance lifecycle
+
+| State | Use it for |
+| --- | --- |
+| [[Implemented|Performance-Implemented]] | Code that exists in current `main`. |
+| [[Researched|Performance-Researched]] | Evidence-bearing work not in current `main`. |
+| [[Unproven|Performance-Unproven]] | Source-backed ideas still waiting for runtime proof. |
+
+Start with lifecycle, then open the detailed mechanism page for flows, guards, risks and tests.
+<!-- PERFORMANCE_LIFECYCLE_INDEX_END -->
+
+
 Performance documentation is organized by **measurement method and subsystem**, not by pull-request number.
 
 ## Start here

@@ -1,5 +1,11 @@
 # x87 Comparison Flag Capture
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Instruction-selection optimization  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Source-validated code-generation candidate; not implemented or benchmarked.
 >
 > **Mechanism class:** Host instruction-selection optimization — **not a shortcut**.

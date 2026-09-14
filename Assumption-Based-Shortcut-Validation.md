@@ -1,5 +1,10 @@
 # Assumption-Based Shortcut Validation
 
+<!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
+> **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
+<!-- PERFORMANCE_LIFECYCLE_XLINK_END -->
+
+
 > **Status:** Source validation and experiment design; no candidate on this page is accepted merely by being listed.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

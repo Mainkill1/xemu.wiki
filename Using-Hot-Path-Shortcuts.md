@@ -1,5 +1,10 @@
 # Using Hot-Path Shortcuts
 
+<!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
+> **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
+<!-- PERFORMANCE_LIFECYCLE_XLINK_END -->
+
+
 > **Scope:** Testing a guarded bypass against its maintained general/reference route.
 >
 > For saved settings, requested/effective state, CLI overrides, persistent caches, restart-latched policies and general evidence campaigns, see [[Using Performance Controls|Using-Performance-Controls]].

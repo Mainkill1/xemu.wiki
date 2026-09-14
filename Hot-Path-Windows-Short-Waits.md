@@ -1,16 +1,9 @@
 # Windows Short-Wait Policy
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Heuristic guarded shortcut / alternate short-wait route
->
-> **Why:** For an eligible short timeout, xemu bypasses active busy-spinning and waits on the original handles plus a high-resolution timer.
->
-> **General/reference route:** Busy-spin until the deadline, then poll original handles with zero timeout.
->
-> **Validity basis:** Windows path, `0 < timeout < 1.25 ms`, policy, TLS re-entry state, timer availability, and complete failure fallback.
->
-> **Safety note:** Heuristic with fallback; CPU savings and wake-latency tails must be reported separately.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Implemented|Performance-Implemented]] · **Type:** Heuristic wait shortcut  
+> **State:** Present in current `main`.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 ## Status

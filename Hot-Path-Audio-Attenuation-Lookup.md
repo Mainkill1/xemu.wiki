@@ -1,16 +1,9 @@
 # Audio Attenuation Lookup Table
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Exact finite-domain precomputation — not a shortcut
->
-> **Why:** All 4,096 possible 12-bit attenuation results are prepared from the unchanged reference formula.
->
-> **General/reference route:** Evaluate the current `powf()` expression for each call.
->
-> **Validity basis:** Exhaustive bit/value comparison under supported floating-point settings, including the mute sentinel.
->
-> **Safety note:** An exact table may become the normal implementation after proof; it need not remain a user-facing bypass.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Finite-domain precomputation  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 > **Status:** Source-backed finite-domain optimization candidate; not implemented and not benchmarked.

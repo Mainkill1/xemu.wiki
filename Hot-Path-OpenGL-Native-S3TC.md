@@ -1,16 +1,9 @@
 # OpenGL Native S3TC Upload
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Capability-guarded representation shortcut
->
-> **Why:** Eligible compressed data is uploaded directly, bypassing CPU decompression and an expanded uncompressed upload.
->
-> **General/reference route:** Decode S3TC on the CPU, then upload the uncompressed image.
->
-> **Validity basis:** Format, dimensionality, borders, cubemap layout, host extension/format support, and sampling compatibility.
->
-> **Safety note:** Capability-dependent; unsupported layouts must retain the decoded route.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Implemented|Performance-Implemented]] · **Type:** Capability shortcut  
+> **State:** Present in current `main`.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 ## Status

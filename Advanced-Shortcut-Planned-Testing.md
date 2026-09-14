@@ -1,5 +1,10 @@
 # Advanced Shortcut Planned Testing
 
+<!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
+> **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
+<!-- PERFORMANCE_LIFECYCLE_XLINK_END -->
+
+
 <!-- PERFORMANCE_CONTROL_SCOPE_START -->
 > **Taxonomy note:** This historical page title predates the mechanism classification. Issues #93–#100 cover a broader **performance-control framework**. Some controlled routes are true shortcuts; shader caching, resource policies and other mechanisms are not. See [[Performance Optimization Catalog|Performance-Optimization-Catalog]].
 <!-- PERFORMANCE_CONTROL_SCOPE_END -->

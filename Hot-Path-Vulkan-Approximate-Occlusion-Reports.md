@@ -1,5 +1,11 @@
 # Vulkan Approximate Occlusion Reports
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Approximate shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Applicable title-scoped approximation candidate; not implemented, not benchmarked, and never equivalent to exact report counts.
 >
 > **Mechanism class:** Approximate shortcut / guest-result substitution.

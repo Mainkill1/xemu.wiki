@@ -1,16 +1,9 @@
 # Vulkan Skip Unchanged Shader Work
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Guarded shortcut / early-out
->
-> **Why:** The renderer returns past repeated shader-route and pipeline preparation when the complete current executable remains valid.
->
-> **General/reference route:** Full shader-state construction, route selection, module lookup, and pipeline validation.
->
-> **Validity basis:** Register/program/non-register state, selection epochs, effective route, complete pipeline, and dynamic-control refresh.
->
-> **Safety note:** Guarded and maintained; stale dependency tracking can retain the wrong executable.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Implemented|Performance-Implemented]] · **Type:** Early-out shortcut  
+> **State:** Present in current `main`.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 ## Status

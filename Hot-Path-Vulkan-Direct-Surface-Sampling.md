@@ -1,5 +1,11 @@
 # Vulkan Direct Surface Sampling
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Copy-bypass shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Source-confirmed exact-subset shortcut candidate; not implemented and not benchmarked.
 >
 > **Mechanism class:** Guarded shortcut / image-copy bypass.

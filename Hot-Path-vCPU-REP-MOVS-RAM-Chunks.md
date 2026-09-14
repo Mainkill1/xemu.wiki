@@ -1,5 +1,11 @@
 # REP MOVS RAM-Chunk Shortcut
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Memory shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Source-validated shortcut candidate; not implemented or benchmarked.
 >
 > **Mechanism class:** Runtime-admitted bulk-memory bypass of repeated guest load/store iterations.

@@ -1,16 +1,9 @@
 # Vulkan Color-Download Folding
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Guarded shortcut / submission-boundary bypass
->
-> **Why:** An eligible color copy is recorded after its producer in the active command buffer instead of taking a separate submission/wait route.
->
-> **General/reference route:** Auxiliary/single-time download submission followed by completion waiting.
->
-> **Validity basis:** Active producer command buffer, color-only compatibility, no conversion requirement, and eligibility recomputation after capacity growth.
->
-> **Safety note:** Ordering- and visibility-sensitive; CPU consumption must observe the same completed bytes.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Implemented|Performance-Implemented]] · **Type:** Submission shortcut  
+> **State:** Present in current `main`.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 ## Status

@@ -1,5 +1,11 @@
 # Floating-Point Control-State Retention
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** State-setup shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Source-validated exact-shortcut candidate; not implemented or benchmarked.
 >
 > **Mechanism class:** Guarded trust of already-prepared host floating-point control state.

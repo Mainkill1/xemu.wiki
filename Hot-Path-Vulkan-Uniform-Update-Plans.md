@@ -1,16 +1,9 @@
 # Vulkan Uniform Dirty Summaries and Prepared Copy Plans
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Prepared-state and dirty-summary optimization — not a shortcut
->
-> **Why:** Dirty summaries and compact copy plans avoid scanning clean rows and reinterpreting inactive layout metadata.
->
-> **General/reference route:** Scan dirty arrays and execute generic metadata-driven copies.
->
-> **Validity basis:** Every writer/clear/reset/restore path maintains summaries and layout-version identity exactly.
->
-> **Safety note:** Missing a dirty bit or active location loses required uniform updates; this is maintained derived state, not a bypass toggle.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Prepared-state optimization  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 > **Status:** Source-backed narrow follow-up candidate; not implemented as described and not benchmarked.

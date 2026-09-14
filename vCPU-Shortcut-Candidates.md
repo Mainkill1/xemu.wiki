@@ -1,5 +1,10 @@
 # vCPU Shortcut Candidates
 
+<!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
+> **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
+<!-- PERFORMANCE_LIFECYCLE_XLINK_END -->
+
+
 > **Status:** Source-validated investigation catalog; no proposal on this page is implemented or qualified.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

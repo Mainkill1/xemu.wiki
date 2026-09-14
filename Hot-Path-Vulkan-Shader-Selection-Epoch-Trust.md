@@ -1,5 +1,11 @@
 # Vulkan Shader Selection Epoch Trust
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Assumption shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Applicable extension of an existing shortcut; not implemented as a generation-only route and not benchmarked.
 >
 > **Mechanism class:** Guarded shortcut / dependency-generation trust.

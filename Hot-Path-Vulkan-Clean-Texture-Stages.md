@@ -1,16 +1,9 @@
 # Vulkan Clean Texture-Stage Skipping
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Guarded shortcut / per-stage bypass
->
-> **Why:** Inside an already-entered slow texture bind, a proven-clean stage continues without normal per-stage create/update/bind work.
->
-> **General/reference route:** Normal texture-stage binding and upload path.
->
-> **Validity basis:** Dirty state, binding validity, source kind, side-effectful dirty-page result, surface overlap, and texture/palette DMA addresses.
->
-> **Safety note:** Guarded and maintained; stale source or repeated test-and-clear checks can produce wrong texture data.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Implemented|Performance-Implemented]] · **Type:** Per-stage shortcut  
+> **State:** Present in current `main`.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 ## Status

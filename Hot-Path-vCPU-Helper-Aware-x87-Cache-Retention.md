@@ -1,5 +1,11 @@
 # Helper-Aware x87 Cache Retention
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** State-materialization shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Source-validated exact-shortcut candidate; not implemented or benchmarked.
 >
 > **Mechanism class:** Audited helper-call bypass of canonical x87 state materialization.

@@ -1,5 +1,11 @@
 # TCG Direct-RAM Read Windows
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Speculative memory shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Architecturally possible, but not yet promoted as an xemu shortcut target; no specific translated region has been measured.
 >
 > **Mechanism class:** Speculative guarded shortcut / region-level SoftMMU bypass.

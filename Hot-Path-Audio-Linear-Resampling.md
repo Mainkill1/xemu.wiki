@@ -1,5 +1,11 @@
 # Linear Audio Resampling
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Approximate shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Applicable approximation candidate; not implemented, not benchmarked, and not a hardware-accuracy claim.
 >
 > **Mechanism class:** Approximate shortcut / cheaper interpolation algorithm.

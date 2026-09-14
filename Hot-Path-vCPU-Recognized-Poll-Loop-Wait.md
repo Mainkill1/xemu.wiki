@@ -1,5 +1,11 @@
 # Recognized Guest Poll-Loop Wait
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Guest-execution shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Conditionally applicable, high-risk research candidate; not implemented and not benchmarked.
 >
 > **Mechanism class:** Guarded shortcut / guest-execution bypass.

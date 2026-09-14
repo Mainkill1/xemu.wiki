@@ -1,5 +1,11 @@
 # Native Reciprocal and Reciprocal-Square-Root Estimates
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Approximate ISA shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Source-validated shortcut candidate; not implemented and not benchmarked in xemu.
 >
 > **Mechanism class:** Host-ISA helper bypass with explicit numerical/fidelity risk.

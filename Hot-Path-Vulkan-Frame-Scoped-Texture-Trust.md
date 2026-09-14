@@ -1,5 +1,11 @@
 # Vulkan Frame-Scoped Texture Trust
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Approximate shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Applicable approximation candidate; not implemented, not benchmarked, and unsuitable as an unlabeled default.
 >
 > **Mechanism class:** Assumption-based shortcut / deferred validation.

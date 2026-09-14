@@ -1,5 +1,11 @@
 # Windows XMM Register Budget
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Backend optimization  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Source-validated backend optimization candidate; not implemented or benchmarked.
 >
 > **Mechanism class:** Register-allocation and JIT-boundary policy — **not a shortcut**.

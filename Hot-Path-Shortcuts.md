@@ -1,5 +1,10 @@
 # Hot-Path Shortcuts
 
+<!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
+> **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
+<!-- PERFORMANCE_LIFECYCLE_XLINK_END -->
+
+
 > **Scope:** Guarded bypasses and special-case fast routes only.
 >
 > For the broader performance catalog—including caches, prepared work, structural optimizations, resource policies and alternate execution—see [[Performance Optimization Catalog|Performance-Optimization-Catalog]].

@@ -1,16 +1,9 @@
 # PGRAPH Fast Fence Polling
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Guarded shortcut / lock bypass
->
-> **Why:** One exact busy-polled register read returns before the general locked MMIO route.
->
-> **General/reference route:** General `pgraph_read()` path under `pgraph.lock`.
->
-> **Validity basis:** Exact register, exact 32-bit access, ordered writer publication, and normal fallback for every other access.
->
-> **Safety note:** Ordering-sensitive shortcut; reset/load and writer visibility must remain proven.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Implemented|Performance-Implemented]] · **Type:** Lock-bypass shortcut  
+> **State:** Present in current `main`.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 ## Status

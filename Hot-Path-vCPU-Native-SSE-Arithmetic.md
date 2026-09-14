@@ -1,5 +1,11 @@
 # Native SSE Floating-Point Arithmetic
 
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Host-ISA shortcut  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
+
+
 > **Status:** Source-validated host-ISA shortcut candidate; not implemented or benchmarked.
 >
 > **Mechanism class:** Direct host instruction emission that bypasses general SSE helpers.

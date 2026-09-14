@@ -1,16 +1,9 @@
 # Vulkan Texture Image and Sampler Separation
 
-<!-- PERFORMANCE_CLASSIFICATION_START -->
-> **Mechanism class:** Structural cache and ownership redesign — not a shortcut
->
-> **Why:** It separates resources with different dependency lifetimes so images and samplers can be reused independently.
->
-> **General/reference route:** Combined texture-image/sampler cache entries.
->
-> **Validity basis:** Effective image representation, content/palette/source identity, normalized sampler state, independent references, and in-flight lifetime.
->
-> **Safety note:** Object identity and ownership are the proof; this is not an early return around the old path.
-<!-- PERFORMANCE_CLASSIFICATION_END -->
+<!-- PERFORMANCE_LIFECYCLE_START -->
+> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Cache/ownership redesign  
+> **State:** Source-backed; runtime value is not established.
+<!-- PERFORMANCE_LIFECYCLE_END -->
 
 
 > **Status:** Source-backed optimization candidate; not implemented and not benchmarked.

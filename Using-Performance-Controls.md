@@ -1,5 +1,10 @@
 # Using Performance Controls
 
+<!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
+> **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
+<!-- PERFORMANCE_LIFECYCLE_XLINK_END -->
+
+
 <!-- PERFORMANCE_CONTROL_SCOPE_START -->
 > **Scope:** Operating and qualifying all performance controls, including shortcuts, caches, resource policies, prepared work and alternate execution strategies.
 >
