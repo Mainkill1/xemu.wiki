@@ -299,3 +299,9 @@ A resource policy, cache, prepared plan or cleaner algorithm can be an excellent
 - [[Using Performance Controls|Using-Performance-Controls]]
 - [[Performance Methodology|Performance-Methodology]]
 - [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]
+<!-- ASSUMPTION_SHORTCUT_XLINK_START -->
+## Equivalent versus approximate shortcuts
+
+A shortcut campaign must declare its acceptance class before measurement. **Equivalent** shortcuts require independently seeded reference/candidate state and no unexplained output, ordering, interrupt, fault or lifetime difference. **Approximate** shortcuts require an explicit error or quality budget, compatibility scope, recovery behavior, and a maintained exact route; output equality is not their claim. See [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]].
+<!-- ASSUMPTION_SHORTCUT_XLINK_END -->
+

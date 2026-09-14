@@ -391,6 +391,12 @@ Likewise, PRs #85/#87/#89 are active stacked work around surface/vertex freshnes
 Each page separates source-confirmed repeated work from unmeasured performance potential and retains the current coherency/lifetime route as the reference.
 <!-- PREPARED_VK_LINKS_END -->
 
+<!-- ASSUMPTION_SHORTCUT_XLINK_START -->
+## Assumption-based Vulkan research
+
+The validated research set adds [[Frame-Scoped Texture Trust|Hot-Path-Vulkan-Frame-Scoped-Texture-Trust]], [[Direct Surface Sampling|Hot-Path-Vulkan-Direct-Surface-Sampling]], and [[Approximate Occlusion Reports|Hot-Path-Vulkan-Approximate-Occlusion-Reports]]. Only direct surface sampling targets exact behavior for an admitted subset; the other two intentionally change freshness or report semantics and require explicit compatibility scopes.
+<!-- ASSUMPTION_SHORTCUT_XLINK_END -->
+
 ## Related pages
 
 - [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]]

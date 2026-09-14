@@ -78,3 +78,15 @@
 ---
 
 [Repository](https://github.com/Mainkill1/xemu) · [Pull Requests](https://github.com/Mainkill1/xemu/pulls) · [Issues](https://github.com/Mainkill1/xemu/issues)
+
+<!-- ASSUMPTION_SHORTCUTS_START -->
+- **Assumption-Based Shortcut Research**
+  - [[Validation Index|Assumption-Based-Shortcut-Validation]]
+  - [[Shader Selection Epoch Trust|Hot-Path-Vulkan-Shader-Selection-Epoch-Trust]]
+  - [[Frame-Scoped Texture Trust|Hot-Path-Vulkan-Frame-Scoped-Texture-Trust]]
+  - [[Linear Audio Resampling|Hot-Path-Audio-Linear-Resampling]]
+  - [[Direct Surface Sampling|Hot-Path-Vulkan-Direct-Surface-Sampling]]
+  - [[Approximate Occlusion Reports|Hot-Path-Vulkan-Approximate-Occlusion-Reports]]
+  - [[Recognized Poll-Loop Wait|Hot-Path-vCPU-Recognized-Poll-Loop-Wait]]
+  - [[Deferred Direct-RAM Windows|Hot-Path-TCG-Direct-RAM-Read-Windows]]
+<!-- ASSUMPTION_SHORTCUTS_END -->

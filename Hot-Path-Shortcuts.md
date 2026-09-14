@@ -176,3 +176,11 @@ flowchart LR
 - [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]
 - [[Performance Methodology|Performance-Methodology]]
 - [[Pull Request Lessons|Pull-Request-Lessons]]
+<!-- ASSUMPTION_SHORTCUT_XLINK_START -->
+## Assumption-based shortcut research
+
+[[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]] reviews seven proposed bypasses against exact current source. It separates exact shortcuts, explicit approximations, overlap with existing routes, and one deferred TCG-wide concept.
+
+New research pages cover shader-selection generation trust, frame-scoped texture trust, linear audio resampling, direct surface sampling, approximate occlusion reports, recognized guest poll-loop waits, and direct-RAM read windows.
+<!-- ASSUMPTION_SHORTCUT_XLINK_END -->
+

@@ -309,6 +309,12 @@ For current branch status, see [[Development]].
 
 For the Release + DWARF workflow used to resolve TCG dispatcher/lookup hot paths and then attribute why translation blocks returned, see [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]. PR #54/#55 are covered there as the diagnostic-to-production example.
 
+<!-- ASSUMPTION_SHORTCUT_XLINK_START -->
+## Guest-execution bypass research
+
+[[Recognized Guest Poll-Loop Wait|Hot-Path-vCPU-Recognized-Poll-Loop-Wait]] targets one proven side-effect-free polling loop and event source, while [[Direct-RAM Read Windows|Hot-Path-TCG-Direct-RAM-Read-Windows]] remains deferred until a measured translated region justifies a region-level SoftMMU bypass.
+<!-- ASSUMPTION_SHORTCUT_XLINK_END -->
+
 ## Related pages
 
 - [[System Architecture|System-Architecture]]

@@ -229,3 +229,9 @@ See [[PR #71|PR-0071-feature-add-optional-Vulkan-ubershader]] and [[Pull Request
 11. Cache pressure, command-buffer rollover, teardown, and renderer restart.
 
 Default-on promotion requires repeatable parent-path and end-to-end benefit, not merely fewer route probes.
+<!-- ASSUMPTION_SHORTCUT_XLINK_START -->
+## More aggressive generation-trust research
+
+[[Shader Selection Epoch Trust|Hot-Path-Vulkan-Shader-Selection-Epoch-Trust]] documents a stronger proposed variant that would replace several current-state guards with one complete dependency generation. It is not implemented and must not be confused with the current conservative shortcut.
+<!-- ASSUMPTION_SHORTCUT_XLINK_END -->
+

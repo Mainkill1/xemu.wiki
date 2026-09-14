@@ -162,6 +162,12 @@ Failure if the assumption is wrong
 
 Use [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] only for true bypass/fast-path experiments. Use [[Using Performance Controls|Using-Performance-Controls]] and [[Performance Methodology|Performance-Methodology]] for caches, structural optimizations, resource policies and alternate execution strategies.
 
+<!-- ASSUMPTION_SHORTCUT_XLINK_START -->
+## Validated assumption-based shortcuts
+
+Use [[Assumption-Based Shortcut Validation|Assumption-Based-Shortcut-Validation]] for the source audit of seven proposed real bypasses. The page records which ideas are exact, approximate, already substantially implemented, conditionally applicable, or not yet specific enough to promote from architecture research.
+<!-- ASSUMPTION_SHORTCUT_XLINK_END -->
+
 ## Related pages
 
 - [[Hot-Path Shortcuts|Hot-Path-Shortcuts]]

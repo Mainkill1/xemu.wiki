@@ -294,6 +294,12 @@ The following source-backed candidates separate slowly changing voice configurat
 They are investigation plans, not claims that the MCPX hardware uses the same internal shortcuts.
 <!-- PREPARED_AUDIO_LINKS_END -->
 
+<!-- ASSUMPTION_SHORTCUT_XLINK_START -->
+## Approximate interpolation research
+
+[[Linear Audio Resampling|Hot-Path-Audio-Linear-Resampling]] evaluates replacing the current bandlimited sinc converter with libsamplerate's cheaper linear converter as an explicit audio-quality tradeoff. It is separate from [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]], which attempts to remove duplicated channel work without changing interpolation quality.
+<!-- ASSUMPTION_SHORTCUT_XLINK_END -->
+
 ## Related pages
 
 - [[Platform & I/O|Platform-and-I-O]]
