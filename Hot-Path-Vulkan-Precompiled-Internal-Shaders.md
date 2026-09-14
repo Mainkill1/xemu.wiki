@@ -1,5 +1,18 @@
 # Precompiled Vulkan Internal Shaders
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Build-time preparation — not a shortcut
+>
+> **Why:** GLSL wholly owned by xemu is compiled and validated during the build, then embedded for compatible runtime targets.
+>
+> **General/reference route:** Compile the fixed internal GLSL through the normal runtime compiler path.
+>
+> **Validity basis:** Target environment, compiler/generator policy, debug mode, artifact validation, and retained source-compile fallback.
+>
+> **Safety note:** This removes startup/recreation preparation work; it is not a gameplay hot-path bypass.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 > **Status:** Source-backed startup/recreation candidate; not implemented as a build-time artifact path and not benchmarked.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

@@ -1,5 +1,18 @@
 # Mono Voice Resampling
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Alternate specialized execution candidate — not yet a qualified shortcut
+>
+> **Why:** A proven mono source could use one-channel resampling before duplication at the correct stereo boundary.
+>
+> **General/reference route:** Current persistent two-channel resampler fed with duplicated mono samples.
+>
+> **Validity basis:** Channel-mode stability, persistent phase/history, downstream stereo boundary, loops, reset, pause, and snapshot state.
+>
+> **Safety note:** Remain HOLD until exact transition and snapshot semantics are proven; do not conflate it with replacing sinc interpolation.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 > **Status:** Source-backed channel-specialization candidate; not implemented and not benchmarked.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

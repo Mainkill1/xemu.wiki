@@ -1,5 +1,18 @@
 # Vulkan Surface Coverage Index and Negative Overlap Cache
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Prepared index / negative-proof optimization — not a shortcut
+>
+> **Why:** Maintained coverage metadata makes a definite no-overlap result cheap while ambiguous/positive cases retain exact checks.
+>
+> **General/reference route:** Walk the complete surface list and perform exact overlap/dirty logic.
+>
+> **Validity basis:** Surface membership/footprint generation, coverage counts, interval ends, and conservative no-false-negative behavior.
+>
+> **Safety note:** A stale or undercounted index can suppress required readback; positive overlap never proves content is clean.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 > **Status:** Source-backed metadata-index candidate; not implemented and not benchmarked.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

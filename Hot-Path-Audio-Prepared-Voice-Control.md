@@ -1,5 +1,18 @@
 # Prepared Audio Voice Controls and Filter Coefficients
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Prepared-state optimization — not a shortcut
+>
+> **Why:** Raw guest control words are compared at an ownership boundary and decoded routing/coefficient data is reused when unchanged.
+>
+> **General/reference route:** Repeated physical reads, bitfield extraction, attenuation math, and filter setup.
+>
+> **Validity basis:** Fresh raw guest-memory words, complete dependency key, dynamic-state separation, and preserved filter history.
+>
+> **Safety note:** Direct guest-memory writes prevent setter-only invalidation; prepared metadata must be refreshed from authoritative state.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 > **Status:** Source-backed preparation-cache candidate; not implemented and not benchmarked.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

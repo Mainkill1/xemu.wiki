@@ -1,5 +1,18 @@
 # Vulkan Shader Caching
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Cache / prepared artifact — not a shortcut
+>
+> **Why:** Known exact generated sources reuse validated process-local or persistent SPIR-V artifacts after key validation.
+>
+> **General/reference route:** Normal GLSL generation, glslang compilation, module creation, and pipeline construction.
+>
+> **Validity basis:** Exact source, stage, generator ABI, target environment, compiler policy, validation, and bounded lifetime.
+>
+> **Safety note:** Key completeness and rejection fallback are the primary proof; the cache is not classified as a bypass mechanism.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 ## Status
 
 | Field | State at reviewed `main` |

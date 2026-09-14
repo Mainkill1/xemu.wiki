@@ -889,6 +889,12 @@ This keeps profiling causal. It also turns negative experiments into useful futu
 After Release + DWARF attribution identifies a candidate path, consult [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] before building another experiment. When a maintained control exists, use [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] and prove both routes were reached.
 <!-- HOTPATH_REDESIGN_XLINK_END -->
 
+<!-- PERFORMANCE_TAXONOMY_XLINK_START -->
+## Shortcut versus ordinary optimization
+
+After finding a hot path, classify the proposed change with [[Performance Optimization Catalog|Performance-Optimization-Catalog]]. Transient-buffer growth, prepared layouts and exact lookup tables can be good optimizations without being shortcuts.
+<!-- PERFORMANCE_TAXONOMY_XLINK_END -->
+
 ## Related pages
 
 - [[Performance]]

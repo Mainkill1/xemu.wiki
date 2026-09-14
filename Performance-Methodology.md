@@ -477,6 +477,12 @@ Use [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]] when the p
 Use [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] to identify the mechanism and protected invariants, then [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] to select the correct state-hygiene and evidence protocol. A shortcut comparison is invalid when its effective route, reachability, reference path or initial cache/lifetime state is unproven.
 <!-- HOTPATH_REDESIGN_XLINK_END -->
 
+<!-- PERFORMANCE_TAXONOMY_XLINK_START -->
+## Classify the mechanism before choosing the test
+
+Use [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] and its same-binary bypass/reference protocol only for a real guarded bypass. Use [[Using Performance Controls|Using-Performance-Controls]] for caches, resource policies, restart-latched setup and alternate execution strategies.
+<!-- PERFORMANCE_TAXONOMY_XLINK_END -->
+
 ## Related pages
 
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]

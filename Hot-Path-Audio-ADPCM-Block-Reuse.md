@@ -1,5 +1,18 @@
 # ADPCM Decoded-Block Reuse
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Content-keyed cache / reuse — not a shortcut
+>
+> **Why:** A decoded block can survive callback boundaries when encoded bytes and decode configuration still match.
+>
+> **General/reference route:** Decode the current block again.
+>
+> **Validity basis:** Fresh encoded-byte comparison, format/configuration, playback position, loops, completion, and per-voice lifetime.
+>
+> **Safety note:** Address equality alone is insufficient; cache validity is the primary proof.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 > **Status:** Source-backed per-voice cache candidate; not implemented and not benchmarked.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

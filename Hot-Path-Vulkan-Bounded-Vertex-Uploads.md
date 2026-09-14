@@ -1,5 +1,18 @@
 # Vulkan Bounded Vertex Uploads
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Structural data-movement optimization — not a shortcut
+>
+> **Why:** The normal upload algorithm copies only the draw-required vertex range instead of unused leading vertices.
+>
+> **General/reference route:** Copying the remapped range from vertex zero.
+>
+> **Validity basis:** Complete strided fetch bounds, address/range calculation, format conversion, and coherency remain live.
+>
+> **Safety note:** Range correctness is the proof; this is a cleaner normal algorithm rather than a bypass of safety work.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 ## Status
 
 | Field | State at reviewed `main` |

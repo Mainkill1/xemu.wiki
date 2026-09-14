@@ -1,5 +1,18 @@
 # Prepared Vulkan Vertex Layouts
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Prepared-state optimization — not a shortcut
+>
+> **Why:** Layout-dependent descriptions and conversion choices are retained while addresses, ranges, freshness and provoking values remain per draw.
+>
+> **General/reference route:** Reconstruct structural attribute metadata on each bind.
+>
+> **Validity basis:** Complete layout key, renderer/device capabilities, state-change invalidation, and strict separation from live vertex data.
+>
+> **Safety note:** Dependency completeness determines validity; no per-draw memory/coherency check may be skipped.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 > **Status:** Source-backed structural-plan candidate; not implemented and not benchmarked.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

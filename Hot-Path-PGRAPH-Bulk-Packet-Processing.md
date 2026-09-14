@@ -1,5 +1,18 @@
 # PGRAPH Bulk Packet Processing
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Guarded shortcut / batch fast path
+>
+> **Why:** After whole-packet preflight, xemu bypasses repeated scalar word-at-a-time dispatch for supported array packets.
+>
+> **General/reference route:** Scalar per-word PGRAPH method dispatch.
+>
+> **Validity basis:** Packet form, complete capacity planning, method order, and controlled malformed-packet handling.
+>
+> **Safety note:** Guarded and maintained; partial mutation is the principal failure if preflight is incomplete.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 ## Status
 
 | Field | State at reviewed `main` |

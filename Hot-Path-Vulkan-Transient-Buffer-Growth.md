@@ -1,5 +1,18 @@
 # Vulkan Transient-Buffer Growth
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Resource-management policy — not a shortcut
+>
+> **Why:** It changes allocation and capacity strategy so storage follows observed demand instead of relying on oversized or prematurely drained storage.
+>
+> **General/reference route:** The maintained non-growth/drain-and-reuse capacity policy.
+>
+> **Validity basis:** Command-buffer ownership, paired capacities, mapping lifetime, post-finish requirement recomputation, and allocation failure behavior.
+>
+> **Safety note:** Initial sizes, caps, and growth rules may be heuristic, but no correctness route is bypassed merely because a size constant exists.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 ## Status
 
 | Field | State at reviewed `main` |

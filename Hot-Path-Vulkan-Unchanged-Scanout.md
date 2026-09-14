@@ -1,5 +1,18 @@
 # Vulkan Unchanged Scanout Reuse
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Guarded shortcut / retained-result reuse
+>
+> **Why:** A full reuse-key hit returns without fresh `render_display()` conversion/submission.
+>
+> **General/reference route:** Invalidate retained state, render a fresh display image, wait until externally usable, and publish a new key.
+>
+> **Validity basis:** Surface lifetime, draw/frame time, scanout geometry, scale, interlace, PVIDEO, upload, recreation, and completed-resource state.
+>
+> **Safety note:** Lifetime- and completion-sensitive; an incomplete key creates stale or partially completed output.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 ## Status
 
 | Field | State at reviewed `main` |

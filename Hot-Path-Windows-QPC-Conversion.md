@@ -1,5 +1,18 @@
 # Windows QPC Clock Conversion
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Exact arithmetic specialization / shortcut
+>
+> **Why:** An exact integer multiply bypasses generic `muldiv64()` on every QPC clock read.
+>
+> **General/reference route:** Generic multiply/divide conversion.
+>
+> **Validity basis:** Startup proof that the QPC frequency divides one second exactly; active route is latched without a per-read config lookup.
+>
+> **Safety note:** Capability-derived and equality-testable; non-divisible frequencies must stay on the reference route.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 ## Status
 
 | Field | State at reviewed `main` |

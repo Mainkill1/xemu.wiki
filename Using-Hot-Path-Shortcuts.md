@@ -1,461 +1,301 @@
 # Using Hot-Path Shortcuts
 
-> **Purpose:** Run controlled optimized-versus-reference experiments without confusing a requested setting with the route xemu actually executed.
+> **Scope:** Testing a guarded bypass against its maintained general/reference route.
 >
-> **Reviewed source:** `Mainkill1/xemu` `322986f4c5502b3fa887a9605ac8cd88e9b2c579` on 2026-09-14.
->
-> **Status boundary:** Current `main` has several boolean controls. Issues #93 and #94 plan typed requested/effective status, non-persistent CLI overrides, route counters, and machine-readable evidence. Commands and fields marked **planned** are not claimed to exist in the reviewed binary.
+> For saved settings, requested/effective state, CLI overrides, persistent caches, restart-latched policies and general evidence campaigns, see [[Using Performance Controls|Using-Performance-Controls]].
 
-Start with [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] for the catalog, risks, and per-shortcut technical pages. This page is the operator/tester procedure.
+This page applies only when the mechanism is classified as a shortcut in [[Hot-Path Shortcuts|Hot-Path-Shortcuts]].
 
----
+The central question is:
 
-## 1. Start With a Causal Question
+> Does skipping this specific piece of general-path work change correctness, ordering, guest progress, frame tails or resource use when both routes run in the same Release executable?
 
-A shortcut test should answer one narrow question:
+# 1. Name the exact bypass
 
-> Does this symptom or cost change when one already-guarded optimized route is permitted versus when its maintained reference route is used?
+Do not begin with a setting label such as “Vulkan fast path.” State the operation that is omitted.
 
-Do not begin with “turn every optimization off.” That produces a different emulator and destroys attribution.
-
-Good questions:
-
-- Does the PGR2 stall disappear when hybrid fallback is enabled?
-- Does stale output disappear when scanout reuse is forced through a fresh render?
-- Does short-wait CPU use fall without worsening wake tails?
-- Does texture-binding CPU change when eligible clean stages are deliberately rebound?
-
-Bad questions:
-
-- Is fast mode better?
-- Which combination of nine toggles gives the highest average FPS?
-- Can a correctness guard be disabled to see whether it is expensive?
-
----
-
-## 2. Confirm What Exists in the Tested Build
-
-Before launch, record:
+Good examples:
 
 ```text
-commit
-executable SHA-256
-build profile
-renderer
-GPU and driver
-shortcut implementation status
-control implementation status
-counter/evidence implementation status
+Exact 32-bit fence read bypasses pgraph.lock.
+Eligible color download bypasses a separate submit/wait boundary.
+Clean texture stage bypasses normal per-stage bind/update work.
+Full scanout key hit bypasses render_display().
+Exact QPC scale bypasses muldiv64().
 ```
 
-The underlying route, menu control, planned typed policy, planned CLI, and planned evidence exporter are separate features. A Wiki page can describe all of them without implying they all exist in one binary.
-
-Use the per-shortcut **Status** section:
-
-- [[PGRAPH Bulk Packet Processing|Hot-Path-PGRAPH-Bulk-Packet-Processing]]
-- [[PGRAPH Fast Fence Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]]
-- [[Vulkan Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
-- [[Vulkan Skip Unchanged Shader Work|Hot-Path-Vulkan-Unchanged-Shader-Work]]
-- [[Vulkan Color-Download Folding|Hot-Path-Vulkan-Color-Download-Folding]]
-- [[Vulkan Bounded Vertex Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]]
-- [[Vulkan Transient-Buffer Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]]
-- [[OpenGL Native S3TC Upload|Hot-Path-OpenGL-Native-S3TC]]
-- [[Windows Short-Wait Policy|Hot-Path-Windows-Short-Waits]]
-- [[Vulkan Shader Caching|Hot-Path-Vulkan-Shader-Caching]]
-- [[Vulkan Clean Texture-Stage Skipping|Hot-Path-Vulkan-Clean-Texture-Stages]]
-- [[Vulkan Unchanged Scanout Reuse|Hot-Path-Vulkan-Unchanged-Scanout]]
-- [[Windows QPC Clock Conversion|Hot-Path-Windows-QPC-Conversion]]
-
----
-
-## 3. Requested Is Not Effective
-
-The current boolean framework publishes active bits to workers. The planned #93 framework adds explicit status:
-
-| Field | Meaning |
-| --- | --- |
-| **Requested** | Saved setting or non-persistent CLI intent |
-| **Effective** | Route policy actually published to this process/renderer |
-| **Availability** | Whether backend/platform/capability can support the request |
-| **Apply state** | Active now or waiting for restart/recreation |
-| **Reason** | Why requested and effective differ |
-
-A comparison belongs to the effective route, not the requested label.
+A valid experiment must identify:
 
 ```text
-Requested: Persistent exact SPIR-V
-Effective: Process only
-Restart pending: Yes
+Entry point
+General/reference route
+Optimized bypass route
+Eligibility guard
+Fallback
+Failure if guard is wrong
 ```
 
-This is a **Process only** run. It is not a persistent-cache run.
+# 2. Prove the reference route is real
 
-```text
-Requested: Auto
-Effective: Disabled
-Availability: Unsupported backend
-```
+The Off/Disabled side is not useful merely because a UI checkbox changed.
 
-This is not evidence about the optimized route.
-
----
-
-## 4. Prove Route Reachability Before Reading Performance
-
-For every run answer:
-
-```text
-Did the subsystem execute?
-Did the eligibility checks pass?
-Did the optimized side take the optimized route?
-Did the reference side take the maintained route?
-Why were other attempts blocked?
-```
-
-A setting field alone cannot answer these questions.
-
-Examples:
-
-```text
-Vulkan-only route + OpenGL workload
-    -> requested recorded
-    -> effective unavailable
-    -> no meaningful attempts
-```
-
-```text
-Persistent shader mode + already-live modules/pipelines
-    -> shader requests occur
-    -> persistent lookup attempts remain zero
-    -> persistent layer was not tested
-```
-
-```text
-Scanout reuse + scene changes every display update
-    -> display path executes
-    -> reuse eligibility remains zero
-    -> reuse benefit was not tested
-```
-
-Counters must define their unit, owner, and reset boundary. An absent counter is not automatically zero.
-
----
-
-# Experiment Protocols
-
-Different shortcut classes require different run designs. Do not force every control into one generic ABBA procedure.
-
----
-
-## 5. Functional Isolation Protocol
-
-Use this for a crash, visual corruption, stale output, incorrect shader, missed wake, or other deterministic defect.
+It must execute the maintained route that the shortcut bypasses.
 
 ```mermaid
 flowchart TD
-    A[Reproduce symptom on exact Release binary] --> B[Pin workload and input]
-    B --> C[Reference route]
-    B --> D[Optimized route]
-    C --> E[Correctness oracle]
-    D --> E
-    E --> F{Symptom changes and route evidence is valid?}
-    F -->|No| G[Shortcut is not causal or workload is inadequate]
-    F -->|Yes| H[Inspect the shortcut's guards, state, and invalidation]
+    A[Same operation and same binary] --> B{Shortcut policy}
+    B -->|Reference| R[General route counter increments]
+    B -->|Optimized| O[Bypass counter increments]
+    R --> V[Same correctness/order oracle]
+    O --> V
 ```
 
-Required evidence:
+Reject the campaign when:
 
-- same executable;
-- same workload/input;
-- route reached on both sides;
-- deterministic output/oracle;
-- repeated reproduction;
-- no unrelated setting changes.
+- the optimized side never attempts the shortcut;
+- the reference side never enters the general route;
+- the route is unavailable on the selected backend/platform;
+- a restart-pending value means the requested mode is not active;
+- another setting changes the same dependency chain.
 
-ABBA can improve confidence, but the decisive evidence is route-specific reproduction plus a correctness oracle.
+# 3. Guards are part of the result
 
----
-
-## 6. Normal Live Same-Binary Performance Protocol
-
-Use for live controls whose state does not contaminate later runs.
-
-Minimum balanced sequence:
+A shortcut is not “enabled” simply because policy permits it.
 
 ```text
-A1 reference -> B1 optimized -> B2 optimized -> A2 reference
+policy permits shortcut
+    + operation reaches shortcut site
+    + every mandatory guard passes
+    = optimized route actually taken
 ```
 
-Prefer a reverse group as well:
+Required counter classes:
 
 ```text
-B3 optimized -> A3 reference -> A4 reference -> B4 optimized
+attempts
+eligible
+optimized route
+forced reference route
+blocked by reason
+fallback after optimized-route failure
 ```
+
+For a fixed policy window, an accounting identity should normally exist, for example:
+
+```text
+eligible = optimized + forced_reference
+```
+
+The exact identity must match the implementation. Do not invent a universal equation when fallback or retry paths overlap.
+
+# 4. Do not turn safety checks into controls
+
+A shortcut control may select the final policy gate. It must not disable the guard that proves the shortcut safe.
 
 ```mermaid
-flowchart LR
-    A1[A1 reference] --> B1[B1 optimized]
-    B1 --> B2[B2 optimized]
-    B2 --> A2[A2 reference]
-    A2 --> V[Validate identity, effective state, route evidence and correctness]
-    V --> S[Compute distributions and resource differences]
+flowchart TD
+    A[Operation state] --> G[Mandatory correctness/capability/lifetime guards]
+    G -->|Fail| R[General route]
+    G -->|Pass| P[Policy gate]
+    P -->|Permit| O[Shortcut]
+    P -->|Force reference| R
+```
+
+The following are not valid performance switches:
+
+- dirty-memory publication;
+- DMA/source-address revalidation;
+- surface overlap and required readback;
+- object lifetime generations;
+- complete vertex-fetch bounds;
+- original event-handle readiness;
+- timer failure fallback;
+- query/report ordering;
+- exact QPC divisibility;
+- capability and format support checks.
+
+If the experiment must disable one of those, it is a correctness research branch, not a normal shortcut comparison.
+
+# 5. Identify side-effectful guards
+
+Some checks mutate state while deciding eligibility.
+
+Examples include:
+
+- test-and-clear dirty-memory operations;
+- consuming or resetting event state;
+- retiring retry state;
+- invalidating a retained-output key;
+- publishing a completed resource generation.
+
+Do not call a side-effectful guard twice—once for the route and once for telemetry. Capture its result once, then use that result for both the decision and counters.
+
+# 6. Classify constants before testing
+
+A shortcut may use constants, but the constant must be labeled correctly.
+
+| Constant class | Example | Test requirement |
+| --- | --- | --- |
+| Semantic | Exact register width or format block size | Specification/source proof |
+| Capability-derived | Host format feature or QPC divisibility | Startup/device proof |
+| Heuristic | 1.25 ms short-wait threshold | Sensitivity sweep across hosts/workloads |
+| Current-model assumption | PFIFO status modeled as constant | Preserve current behavior and state limitation explicitly |
+| Capacity/resource tuning | 8 MiB initial buffer | Resource sweep; does not make mechanism a shortcut |
+
+A hard-coded value without a classification is a documentation defect.
+
+# 7. Choose the correct experiment
+
+## Deterministic correctness isolation
+
+Use for stale output, wrong shader, missed wake, crash or ordering failures.
+
+```text
+same binary
+same input/snapshot
+reference route reproduces or avoids symptom
+shortcut route does the opposite
+route counters prove both paths
+oracle identifies exact difference
+```
+
+## Same-binary performance ABBA/BAAB
+
+Use when route state does not contaminate later processes.
+
+```text
+A1 reference
+B1 shortcut
+B2 shortcut
+A2 reference
+```
+
+Then reverse order:
+
+```text
+B3 shortcut
+A3 reference
+A4 reference
+B4 shortcut
 ```
 
 Keep fixed:
 
-- executable hash and commit;
+- executable SHA-256;
+- source commit;
 - Release build profile;
-- renderer and selected adapter;
-- workload, snapshot/seed, and input sequence;
-- guest-progress window;
-- resolution/display state;
-- unrelated settings;
-- evidence/capture configuration.
+- matching workload/snapshot/input;
+- renderer and selected GPU/driver;
+- fixed guest-progress window;
+- unrelated performance controls.
 
-Report p50, p95, p99, maximum, guest progress/fixed work, host CPU/GPU, RAM/VRAM where relevant, and route counters.
+## Live-transition test
 
----
-
-## 7. Persistent-Cache Cold/Warm Protocol
-
-Normal ABBA is not sufficient when one run writes artifacts that alter the next run.
-
-For [[Vulkan Shader Caching|Hot-Path-Vulkan-Shader-Caching]]:
-
-```mermaid
-flowchart TD
-    A[Create isolated cache directory] --> B{Cell type}
-    B -->|Cold| C[Verify empty cache manifest]
-    B -->|Seeded warm| D[Restore exact approved cache snapshot]
-    C --> E[Launch one process]
-    D --> E
-    E --> F[Record lookups, hits, rejections, compiles and publications]
-    F --> G[Hash/archive resulting cache separately]
-    G --> H[Discard or restore before next cell]
-```
-
-Each cell needs:
-
-- isolated cache path;
-- initial cache hash/manifest;
-- final cache hash/manifest;
-- exact mode/effective state;
-- cold versus warm label;
-- persistent lookup and publication counts;
-- compiler count/time;
-- no cache state silently carried between cells.
-
-Do not pool cold and warm results. Do not claim a persistent-cache benefit when another process-level cache satisfied every request first.
-
----
-
-## 8. Restart-Latched Protocol
-
-Use for controls whose hot path must not read mutable configuration, including the current hybrid ubershader and planned QPC diagnostic.
-
-```mermaid
-flowchart TD
-    A[Set requested mode] --> B[Save without claiming it is active]
-    B --> C[Exit process cleanly]
-    C --> D[Launch exact same executable]
-    D --> E[Verify effective route and restart_pending false]
-    E --> F[Run fixed workload]
-    F --> G[Exit and repeat next balanced cell]
-```
-
-A live UI change followed immediately by a benchmark measures the old effective route.
-
-Record startup logs/state because constructor or renderer-creation decisions can precede the normal UI.
-
----
-
-## 9. Live-Transition and Invalidation Protocol
-
-Use when a live policy change must invalidate retained state, such as planned scanout-reuse control #96.
-
-```mermaid
-sequenceDiagram
-    participant UI as UI/control thread
-    participant R as Renderer owner
-    participant S as Retained state
-    UI->>R: Publish policy generation/change
-    R->>R: Observe at safe owner boundary
-    R->>S: Invalidate pre-change retained key/result
-    R->>R: Force next operation through fresh path
-    R->>S: Publish new state only after completion
-    R-->>UI: Effective generation observed
-```
-
-Qualification must prove:
-
-- policy changes are observed by the owner thread;
-- no old retained object crosses the boundary;
-- the first post-change operation takes the required fresh route;
-- later reuse occurs only under the new policy and a new valid key;
-- teardown/recreation remains correct.
-
-Do not let the UI thread mutate renderer-owned state directly merely to make a setting feel immediate.
-
----
-
-## 10. Planned CLI and Evidence Contract
-
-Issue #94 proposes non-persistent overrides so automation does not rewrite a developer's saved configuration.
-
-Planned shape:
+Use when policy changes can leave shortcut-owned state behind.
 
 ```text
-xemu.exe \
-  -xemu-tweak vk_skip_clean_texture_stages=disabled \
-  -xemu-shortcut-evidence C:\evidence\pgr2-A1.json
+optimized route active
+    -> change policy
+    -> generation/invalidation observed
+    -> next operation forced through fresh/reference work
+    -> no pre-change cached object crosses boundary incorrectly
 ```
 
-Required lifecycle:
+# 8. Read evidence in dependency order
 
-```text
-saved configuration
-    -> apply override in memory
-    -> resolve requested/effective state
-    -> run workload
-    -> snapshot owner counters
-    -> export evidence
-    -> exit without persisting override
-```
+Do not start with frame percentages.
 
-Unknown keys, values, unsupported combinations, or unwritable explicitly requested evidence paths must fail loudly. A silently ignored override invalidates the run.
+1. **Binary identity** — same executable and source?
+2. **Effective policy** — did requested mode become active?
+3. **Availability** — was the route supported?
+4. **Reachability** — did the shortcut site execute?
+5. **Eligibility** — did guards pass often enough to test it?
+6. **Reference proof** — did the comparison side run the general route?
+7. **Fallbacks** — did the optimized route silently fail back?
+8. **Correctness/order/lifetime** — equivalent?
+9. **Local avoided work** — did the intended operation fall?
+10. **End-to-end effect** — guest progress, p50/p95/p99/max, CPU/GPU/resources?
 
-Until #94 is implemented, use the actual controls and capture mechanisms present in the tested binary and state that the planned CLI/evidence contract was unavailable.
+# 9. Interpret common outcomes
 
----
-
-## 11. Read Evidence in This Order
-
-1. **Executable identity** — same expected binary and build?
-2. **Workload identity** — same renderer, adapter, title/test, seed, input, progress window?
-3. **Requested state** — intended setting supplied?
-4. **Effective state** — intended route actually active?
-5. **Restart/apply state** — no pending change?
-6. **Reachability** — subsystem and exact eligibility path exercised?
-7. **Reference proof** — reference side actually entered maintained route?
-8. **Correctness** — same guest-visible oracle and validation outcome?
-9. **Local work** — what was skipped, reused, batched, or moved?
-10. **End-to-end performance/resources** — only after all earlier gates pass.
-
----
-
-## 12. Reject Invalid Comparisons
-
-Reject before calculating percentages when:
-
-- executable/commit/build differs unexpectedly;
-- renderer, adapter, workload, input, or fixed progress differs;
-- requested did not become effective;
-- restart is pending;
-- optimized side has zero relevant attempts/hits;
-- reference side never enters its maintained route;
-- cache or retained state was not restored as required;
-- required counters or output files are missing;
-- accounting identities do not close for a fixed-policy window;
-- correctness, hashes, visual oracle, event readiness, or validation output differs;
-- instrumentation differs between A and B;
-- a setup/launcher/export failure is mixed into the accepted workload.
-
-An invalid run can still reveal a tooling defect. It is not a performance result.
-
----
-
-## 13. Separate Local and End-to-End Results
-
-A valid report has both layers.
-
-### Local route evidence
-
-Examples:
-
-- packet words handled per dispatch;
-- locked versus atomic fence reads;
-- specialized versus ubershader draws;
-- avoided shader-route recomputation;
-- folded versus auxiliary color downloads;
-- vertex bytes copied;
-- transient growth events/capacity;
-- native compressed uploads versus CPU decodes;
-- high-resolution waits versus busy-spin fallbacks;
-- persistent hits/rejections/compiles;
-- clean stages skipped;
-- scanout conversions avoided;
-- exact multiply versus `muldiv64` route.
-
-### Whole-workload evidence
-
-```text
-guest progress or fixed work
-p50 / p95 / p99 / maximum interval
-wall duration
-host CPU time/utilization
-host GPU time/utilization
-RAM / VRAM
-validation and correctness result
-teardown/restart result
-```
-
-A local `-80%` helper result with unchanged frame tails means the helper was not limiting, its cost was hidden, or work moved elsewhere.
-
----
-
-## 14. Evidence Storage and Summary
-
-Detailed artifacts belong under the established evidence hierarchy, including:
-
-```text
-evidence/wiki-xiso-per-test/
-```
-
-A PR/Wiki summary should retain:
-
-```text
-Identity
-Current versus planned feature status
-Requested/effective/apply state
-Initial cache/retained-state conditions
-Route reachability and accounting
-Correctness/validation
-Local avoided work
-End-to-end distributions
-CPU/GPU/memory tradeoffs
-Known limitations
-Decision and next gate
-```
-
-Do not paste raw multi-thousand-row counters into the Wiki. Link the machine-readable evidence and state the decision-quality facts.
-
----
-
-## 15. Final Decision Vocabulary
-
-Use one of these conclusions:
-
-| Decision | Meaning |
+| Result | Meaning |
 | --- | --- |
-| **Keep Auto/On** | Correct and supported; benefit/tradeoff justifies maintained default |
-| **Keep selectable** | Useful diagnostic or host tradeoff, but no universal default claim |
-| **Developer-only** | Valuable for causal comparison; inappropriate as ordinary user tuning |
-| **HOLD** | Promising or necessary, but correctness/performance/lifetime evidence incomplete |
-| **Negative result** | Tested idea did not improve the intended workload or exposed a blocker |
-| **Remove control** | Route no longer useful, reference cannot be maintained, or result is redundant |
+| Attempts = 0 | Workload did not reach the shortcut |
+| Attempts > 0, eligible = 0 | Guards rejected every attempt; inspect block reasons |
+| Eligible > 0, optimized = 0 | Policy publication/gate/counter defect |
+| Reference = 0 in reference mode | Comparison did not force the general route |
+| Local work falls, frame time unchanged | Bypassed work is not end-to-end limiting |
+| Average improves, p99 worsens | Shortcut changes tails or contention; not a simple pass |
+| More guest work and more host CPU | Efficiency requires fixed-work normalization |
+| Fallbacks high | Optimized mechanism is unreliable or workload is outside its intended domain |
+| Output differs | Stop performance interpretation; shortcut failed correctness |
 
-The goal is not more switches. The goal is reproducible isolation without accidentally changing the emulator's contract.
-<!-- PREPARED_WORK_USAGE_START -->
-## Research candidates without a product control
+# 10. Feature-specific proof
 
-The prepared-work candidate pages may describe a source-backed opportunity before any Advanced setting, CLI override or evidence exporter exists. In that state:
+## Lock bypasses
 
-1. add the smallest diagnostic/test-only route that isolates the transformation;
-2. preserve the current path as the maintained reference;
-3. prove route reachability with subsystem-owned counters;
-4. use the feature-specific correctness oracle before performance statistics;
-5. remove the switch after qualification when an exhaustive transformation does not represent a meaningful compatibility choice.
+Prove exact address/width selection, publication ordering, reset/load behavior and unsupported-access fallback.
 
-Do not report `Auto`, `Disabled`, requested/effective state or command-line syntax for a candidate until those interfaces actually exist in the tested build.
-<!-- PREPARED_WORK_USAGE_END -->
+## Reuse/early-return shortcuts
 
+Prove complete dependency keys, invalidation, object lifetime, completion state and fresh work after policy transitions.
+
+## Submission folding
+
+Prove producer order, barriers, capacity-growth recomputation and CPU visibility at the same caller-visible completion point.
+
+## Capability fast paths
+
+Prove host support, effective representation, all unsupported-layout fallbacks and equivalent output.
+
+## Arithmetic specializations
+
+Prove equality over the complete admitted input domain, monotonicity/overflow properties and no extra hot-path policy lookup.
+
+## Heuristic shortcuts
+
+Sweep the threshold. Report CPU and latency tails separately. A threshold that wins on one host is not automatically a product constant.
+
+# 11. Acceptance checklist
+
+```text
+[ ] Mechanism is actually a shortcut, not merely another optimization class
+[ ] General/reference route identified
+[ ] Exact bypassed work identified
+[ ] Guard and fallback documented
+[ ] Constant/threshold classified
+[ ] Same Release executable used
+[ ] Optimized attempts > 0
+[ ] Eligible count > 0
+[ ] Optimized route count > 0
+[ ] Reference route count > 0
+[ ] Block and fallback reasons understood
+[ ] Correctness oracle matches
+[ ] Ordering and lifetime checks pass
+[ ] Local avoided work measured
+[ ] Fixed-work guest progress measured
+[ ] p50/p95/p99/max reviewed
+[ ] CPU/GPU/RAM/VRAM reviewed where relevant
+[ ] Reference route remains maintained and tested
+```
+
+# Final mental model
+
+```text
+shortcut
+    = maintained correct route
+    + narrow proof
+    + explicit bypass
+    + safe fallback
+    + evidence that both routes executed
+```
+
+A resource policy, cache, prepared plan or cleaner algorithm can be an excellent optimization without being a shortcut.
+
+# Related pages
+
+- [[Performance Optimization Catalog|Performance-Optimization-Catalog]]
+- [[Hot-Path Shortcuts|Hot-Path-Shortcuts]]
+- [[Using Performance Controls|Using-Performance-Controls]]
+- [[Performance Methodology|Performance-Methodology]]
+- [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]

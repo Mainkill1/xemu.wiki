@@ -1,5 +1,10 @@
 # Advanced Shortcut Planned Testing
 
+<!-- PERFORMANCE_CONTROL_SCOPE_START -->
+> **Taxonomy note:** This historical page title predates the mechanism classification. Issues #93–#100 cover a broader **performance-control framework**. Some controlled routes are true shortcuts; shader caching, resource policies and other mechanisms are not. See [[Performance Optimization Catalog|Performance-Optimization-Catalog]].
+<!-- PERFORMANCE_CONTROL_SCOPE_END -->
+
+
 > **Status:** Planned testing. Nothing on this page is accepted merely because it has a menu design or an implementation issue.  
 > **Audited baseline:** [`e1a41d1ee67f03874e62f160fec1ed2784600f77`](https://github.com/Mainkill1/xemu/commit/e1a41d1ee67f03874e62f160fec1ed2784600f77)  
 > **Coordination issue:** [#100 — Advanced shortcut controls and planned qualification matrix](https://github.com/Mainkill1/xemu/issues/100)
@@ -598,4 +603,3 @@ Do not add one master `Fast mode` switch. Do not expose correctness guards as pe
 
 This page remains the #93–#100 implementation plan. [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] records current/planned status and links the per-shortcut technical pages; [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] is the operator/tester playbook.
 <!-- HOTPATH_REDESIGN_XLINK_END -->
-

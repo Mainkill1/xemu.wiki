@@ -1,5 +1,18 @@
 # Span-Based Audio Fetch and Prepared Conversion Kernels
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Loop and memory-access restructuring — not a shortcut
+>
+> **Why:** Address translation and format dispatch move outside the innermost sample/word loop for a bounded valid span.
+>
+> **General/reference route:** Resolve each sample/word through the current general fetch path.
+>
+> **Validity basis:** Page, SGE, segment, loop, buffer-end, channel-footprint, source-stride, and ordinary-RAM mapping boundaries.
+>
+> **Safety note:** The span must stop before any dependency changes; MMIO or rerouted memory cannot be treated as a retained RAM pointer.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 > **Status:** Source-backed data-access restructuring candidate; not implemented and not benchmarked.
 >
 > **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`

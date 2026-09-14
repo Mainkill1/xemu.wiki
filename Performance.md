@@ -96,3 +96,8 @@ These are architecture/performance investigations, not a list of automatically a
 [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] catalogs the implemented, planned and held routes. [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] defines the separate functional, live ABBA/BAAB, persistent-cache, restart-latched and live-invalidation experiment protocols.
 <!-- HOTPATH_REDESIGN_XLINK_END -->
 
+<!-- PERFORMANCE_TAXONOMY_XLINK_START -->
+## Performance mechanism taxonomy
+
+[[Performance Optimization Catalog|Performance-Optimization-Catalog]] separates guarded shortcuts from caches, prepared work, structural changes, resource policies and alternate execution. A setting or magic size does not by itself make a mechanism a shortcut.
+<!-- PERFORMANCE_TAXONOMY_XLINK_END -->

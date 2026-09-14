@@ -1,5 +1,18 @@
 # Vulkan Hybrid Ubershader
 
+<!-- PERFORMANCE_CLASSIFICATION_START -->
+> **Mechanism class:** Alternate execution / fallback strategy — not a shortcut
+>
+> **Why:** The ubershader is a complete alternate implementation of fragment-combiner semantics while exact specialization is built.
+>
+> **General/reference route:** Synchronous specialized shader and graphics-pipeline route.
+>
+> **Validity basis:** Semantic admission, complete fallback coverage, bounded workers, and renderer-thread publication of a complete specialized pipeline.
+>
+> **Safety note:** Differential semantic and lifecycle proof, not merely a bypass counter.
+<!-- PERFORMANCE_CLASSIFICATION_END -->
+
+
 ## Status
 
 | Field | State at reviewed `main` |

@@ -34,45 +34,40 @@
   - [[Performance Methodology|Performance-Methodology]]
   - [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]
   - [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]
-<!-- HOTPATH_SHORTCUTS_START -->
+<!-- PERFORMANCE_MECHANISMS_START -->
+- [[Performance Optimization Catalog|Performance-Optimization-Catalog]]
   - [[Hot-Path Shortcuts|Hot-Path-Shortcuts]]
-    - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
-    - **Command Processing**
-      - [[Bulk Packet Processing|Hot-Path-PGRAPH-Bulk-Packet-Processing]]
-      - [[Fast Fence Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]]
-    - **Vulkan Shaders**
-      - [[Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
-      - [[Skip Unchanged Shader Work|Hot-Path-Vulkan-Unchanged-Shader-Work]]
-      - [[Shader Caching|Hot-Path-Vulkan-Shader-Caching]]
-    - **Vulkan Data Movement**
-      - [[Color-Download Folding|Hot-Path-Vulkan-Color-Download-Folding]]
-      - [[Bounded Vertex Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]]
-      - [[Transient-Buffer Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]]
-    - **Texture & Display Reuse**
-      - [[Clean Texture Stages|Hot-Path-Vulkan-Clean-Texture-Stages]]
-      - [[Unchanged Scanout|Hot-Path-Vulkan-Unchanged-Scanout]]
-    - **Host Timing**
-      - [[Windows Short Waits|Hot-Path-Windows-Short-Waits]]
-      - [[Windows QPC Conversion|Hot-Path-Windows-QPC-Conversion]]
-    - **OpenGL**
-      - [[Native S3TC Upload|Hot-Path-OpenGL-Native-S3TC]]
-<!-- PREPARED_WORK_SIDEBAR_START -->
-  - **Prepared Graphics State**
-    - [[Texture Image & Sampler Separation|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]]
-    - [[Prepared Vertex Layouts|Hot-Path-Vulkan-Prepared-Vertex-Layout]]
+  - [[Using Performance Controls|Using-Performance-Controls]]
+  - [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
+  - **Guarded Bypasses**
+    - [[Bulk Packet Processing|Hot-Path-PGRAPH-Bulk-Packet-Processing]]
+    - [[Fast Fence Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]]
+    - [[Skip Unchanged Shader Work|Hot-Path-Vulkan-Unchanged-Shader-Work]]
+    - [[Color-Download Folding|Hot-Path-Vulkan-Color-Download-Folding]]
+    - [[Clean Texture Stages|Hot-Path-Vulkan-Clean-Texture-Stages]]
+    - [[Unchanged Scanout|Hot-Path-Vulkan-Unchanged-Scanout]]
+    - [[Windows Short Waits|Hot-Path-Windows-Short-Waits]]
+    - [[Windows QPC Conversion|Hot-Path-Windows-QPC-Conversion]]
+    - [[Native S3TC Upload|Hot-Path-OpenGL-Native-S3TC]]
+    - [[PFIFO Constant Status Read|Hot-Path-PFIFO-Constant-Status-Read]]
+  - **Caches & Prepared Work**
+    - [[Shader Caching|Hot-Path-Vulkan-Shader-Caching]]
+    - [[Texture Image/Sampler Separation|Hot-Path-Vulkan-Texture-Image-Sampler-Separation]]
+    - [[Audio Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]]
+    - [[Prepared Voice Controls|Hot-Path-Audio-Prepared-Voice-Control]]
+    - [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]]
+    - [[Prepared Vertex Layout|Hot-Path-Vulkan-Prepared-Vertex-Layout]]
     - [[Surface Coverage Index|Hot-Path-Vulkan-Surface-Coverage-Index]]
     - [[Uniform Update Plans|Hot-Path-Vulkan-Uniform-Update-Plans]]
     - [[Precompiled Internal Shaders|Hot-Path-Vulkan-Precompiled-Internal-Shaders]]
-  - **Audio Preparation**
-    - [[Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]]
-    - [[Prepared Voice Controls|Hot-Path-Audio-Prepared-Voice-Control]]
-    - [[Span-Based Fetch|Hot-Path-Audio-Span-Based-Fetch]]
-    - [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]]
-    - [[Mono Resampling|Hot-Path-Audio-Mono-Resampling]]
-  - **MMIO Research**
-    - [[PFIFO Constant Status Read|Hot-Path-PFIFO-Constant-Status-Read]]
-<!-- PREPARED_WORK_SIDEBAR_END -->
-<!-- HOTPATH_SHORTCUTS_END -->
+  - **Structural & Resource Policies**
+    - [[Bounded Vertex Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]]
+    - [[Transient-Buffer Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]]
+    - [[Span-Based Audio Fetch|Hot-Path-Audio-Span-Based-Fetch]]
+  - **Alternate Execution**
+    - [[Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
+    - [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]]
+<!-- PERFORMANCE_MECHANISMS_END -->
   - [[Vulkan Performance|Vulkan-Performance]]
 
 ## Development
