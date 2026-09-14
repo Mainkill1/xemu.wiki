@@ -39,6 +39,24 @@ flowchart TD
 
 Do **not** collapse those stages into one instrumented benchmark. Diagnostic builds answer *why*. Normal product-style Release builds answer *whether the candidate is actually better*.
 
+## Tools used by this workflow
+
+The investigation flow on this page is intentionally tool-agnostic at the decision level. The practical command reference lives in [[Debugging Tools & Commands|Debugging-Tools-and-Commands]].
+
+Use the tools by question, not by habit:
+
+| Investigation stage | Primary tools |
+| --- | --- |
+| Capture optimized runtime behavior | WPR / ETW |
+| Inspect CPU, scheduling, waits and GPU intervals | WPA, WPAExporter, `xperf` |
+| Resolve optimized addresses to source | matching DWARF + `addr2line` |
+| Inspect exact generated machine code | `objdump` |
+| Recover source paths/call sites | `rg` + source inspection |
+| Separate remaining causal hypotheses | bounded counters + Python analyzers |
+| Prove artifact identity/correctness | Git/SHA-256 + hash/oracle tools |
+
+The tools page includes the common commands, expected output, and interpretation traps. Keep this page focused on **when and why** each stage is used.
+
 ---
 
 ## Why Release builds are mandatory for timing and race work

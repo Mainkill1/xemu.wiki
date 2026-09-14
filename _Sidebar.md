@@ -33,6 +33,7 @@
 - [[Performance]]
   - [[Performance Methodology|Performance-Methodology]]
   - [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]
+  - [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]
   - [[Vulkan Performance|Vulkan-Performance]]
 
 ## Development
