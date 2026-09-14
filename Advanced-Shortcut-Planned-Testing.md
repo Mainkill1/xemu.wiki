@@ -1,62 +1,68 @@
 # Advanced Shortcut Planned Testing
 
-> **Status: Planned testing — not an acceptance report.**  
-> Baseline reviewed: [`e1a41d1ee67f03874e62f160fec1ed2784600f77`](https://github.com/Mainkill1/xemu/commit/e1a41d1ee67f03874e62f160fec1ed2784600f77)  
-> Coordination issue: [#100 — Advanced shortcut controls and planned qualification matrix](https://github.com/Mainkill1/xemu/issues/100)
+> **Status:** Planned testing. Nothing on this page is accepted merely because it has a menu design or an implementation issue.  
+> **Audited baseline:** [`e1a41d1ee67f03874e62f160fec1ed2784600f77`](https://github.com/Mainkill1/xemu/commit/e1a41d1ee67f03874e62f160fec1ed2784600f77)  
+> **Coordination issue:** [#100 — Advanced shortcut controls and planned qualification matrix](https://github.com/Mainkill1/xemu/issues/100)
 
-This page records the planned implementation and qualification work for host-side shortcuts that may be exposed through xemu's Advanced settings. It is a planning index. A row marked **Planned** has not yet passed the tests described here.
+This page tracks host-side shortcuts that should be testable from one xemu executable. The purpose is regression isolation: a developer can select the optimized route or its maintained reference route without reverting commits, rebuilding unrelated branches, or weakening Xbox-visible correctness rules.
 
-The purpose of these controls is to make one executable capable of running both an optimized route and a maintained reference route. That helps identify regressions without reverting commits, rebuilding unrelated branches, or weakening Xbox emulation rules.
+The underlying audit deliberately searches beyond obvious bit shifts. In an emulator, the expensive shortcuts are often dirty-state checks, generation counters, cache lookups, hashing, invalidation, polling, GPU synchronization, format conversion, and broad flush operations. A candidate is valuable only when its likely frequency, cost, realistic reduction, and affected workload justify testing.
 
 ## Safety boundary
 
-A shortcut may control a host implementation choice:
+A setting may select a host implementation policy:
 
 ```text
-Xbox-visible state
-    -> all required validation and coherency checks
+Xbox-visible input/state
+    -> mandatory validation, coherency, lifetime, and capability checks
     -> host policy gate
          optimized route
          or
          maintained reference route
-    -> equivalent guest-visible result
+    -> equivalent Xbox-visible result
 ```
 
-A shortcut must not control whether Xbox-visible state is correct.
+A setting must never decide whether required emulation work is correct.
 
-The following remain mandatory regardless of menu state:
+The following are not optional performance controls:
 
 - DMA A/B remap invalidation.
-- Texture and palette source-address validation.
-- Surface overlap and source-lifetime checks.
+- Texture, palette, and vertex source-address validation.
+- Surface overlap, ownership, lifetime, and freshness checks.
 - GPU-authored surface readback before CPU vertex consumption.
-- Full vertex bounds and dirty-page publication.
-- Failed texture-bind retry state.
-- Display lifetime, draw-time, frame-time, geometry, scale, interlace, PVIDEO, and pending-upload checks.
-- Device capability and UUID checks before external-memory sharing.
-- Original event-handle readiness and timer-failure fallback.
-- Exact divisibility proof before a QPC integer multiply.
-- Guest-visible report, query, synchronization, and ordering behavior.
+- Complete strided vertex bounds and dirty-page publication.
+- Disabled texture-stage dirtiness retention and failed-bind retry state.
+- Scanout lifetime, draw time, guest frame time, address, line offset, dimensions, scale, interlace, PVIDEO, pending-upload, and recreation checks.
+- Vulkan/OpenGL device identity, UUID, extension, and import/export capability checks.
+- Original wait-handle readiness, timeout semantics, and timer-failure fallback.
+- Exact divisibility proof before integer QPC conversion.
+- Guest-visible report/query ordering and synchronization.
 
-`Enabled` means **allow the shortcut after all guards pass**. It never means **force the shortcut past the guards**.
+`Enabled` means **permit the shortcut after every existing guard passes**. It never means **force the shortcut past a guard**.
 
 ## Work index
 
-| Item | User-facing plan | Apply model | Testing status | Owner/reference |
-|---|---|---|---|---|
-| Advanced settings v2 | Requested/effective state, policy modes, capability reasons, restart state | Infrastructure | **Planned** | [#93](https://github.com/Mainkill1/xemu/issues/93) |
-| Shortcut evidence contract | CLI overrides, counters, identity, ABBA validation, JSON evidence | Session/testing | **Planned** | [#94](https://github.com/Mainkill1/xemu/issues/94) |
-| Clean Vulkan texture stages | `Auto / Disabled` | Live | **Planned** | [#95](https://github.com/Mainkill1/xemu/issues/95), original work [#79](https://github.com/Mainkill1/xemu/issues/79) / [PR #80](https://github.com/Mainkill1/xemu/pull/80) |
-| Unchanged Vulkan scanout | `Auto / Disabled` | Live; invalidate reuse key on change | **Planned** | [#96](https://github.com/Mainkill1/xemu/issues/96), related [#90](https://github.com/Mainkill1/xemu/issues/90) |
-| Shader cache | `Off / Process only / Persistent exact SPIR-V` | Downgrade live; persistent upgrade may require restart | **Planned** | [#97](https://github.com/Mainkill1/xemu/issues/97), original work [PR #70](https://github.com/Mainkill1/xemu/pull/70) |
-| Host wait policy | `Auto / Low latency / Lower CPU use` | Live | **Planned** | [#98](https://github.com/Mainkill1/xemu/issues/98), [#19](https://github.com/Mainkill1/xemu/issues/19), [#20](https://github.com/Mainkill1/xemu/issues/20), [PR #25](https://github.com/Mainkill1/xemu/pull/25) |
-| Host clock conversion | `Auto / Generic reference` | Restart; developer-only | **Planned** | [#99](https://github.com/Mainkill1/xemu/issues/99), original investigation [#19](https://github.com/Mainkill1/xemu/issues/19) |
-| Vulkan adapter/presentation transport | Keep next to renderer selection; do not duplicate in generic Advanced list | Restart | Existing owner | [#72](https://github.com/Mainkill1/xemu/issues/72) |
-| Vulkan ubershader | Experimental only; default Off | Restart | **HOLD** | [PR #71](https://github.com/Mainkill1/xemu/pull/71) |
-| Descriptor capacity | Developer experiment only after wait relocation is understood | Restart | **HOLD** | [PR #83](https://github.com/Mainkill1/xemu/pull/83) |
-| Surface/vertex freshness | Correctness requirement, not a user switch | N/A | **HOLD / correctness work** | [PR #85](https://github.com/Mainkill1/xemu/pull/85) |
-| Fresh-page vertex direct writes | No menu control until stacked proof is complete | N/A | **HOLD** | [PR #87](https://github.com/Mainkill1/xemu/pull/87) |
-| Bounded vertex versions | No menu control until lifetime and rollover proof is complete | N/A | **HOLD** | [PR #89](https://github.com/Mainkill1/xemu/pull/89) |
+| Order | Work item | Requested modes | Apply model | Status |
+|---:|---|---|---|---|
+| 1 | [#93 — Advanced settings v2](https://github.com/Mainkill1/xemu/issues/93) | Typed policy infrastructure | Mixed live/restart | **Planned** |
+| 2 | [#94 — Shortcut evidence and ABBA qualification](https://github.com/Mainkill1/xemu/issues/94) | CLI overrides and evidence export | Session | **Planned** |
+| 3 | [#95 — Clean Vulkan texture-stage skipping](https://github.com/Mainkill1/xemu/issues/95) | `Auto / Disabled` | Live | **Planned** |
+| 4 | [#96 — Unchanged Vulkan scanout reuse](https://github.com/Mainkill1/xemu/issues/96) | `Auto / Disabled` | Live plus reuse-key invalidation | **Planned** |
+| 5 | [#97 — Shader cache mode](https://github.com/Mainkill1/xemu/issues/97) | `Off / Process only / Persistent exact SPIR-V` | Partial live; persistent upgrade may require restart | **Planned** |
+| 6 | [#98 — Host wait policy](https://github.com/Mainkill1/xemu/issues/98) | `Auto / Low latency / Lower CPU use` | Live | **Planned** |
+| 7 | [#99 — Host clock conversion diagnostic](https://github.com/Mainkill1/xemu/issues/99) | `Auto / Generic reference` | Restart; developer-only | **Planned** |
+| Epic | [#100 — Coordination and qualification matrix](https://github.com/Mainkill1/xemu/issues/100) | All of the above | N/A | **Open** |
+
+Existing or held work is deliberately not duplicated:
+
+| Existing owner / held branch | Disposition |
+|---|---|
+| [#72 — Vulkan adapter/presentation transport](https://github.com/Mainkill1/xemu/issues/72) | Keep beside renderer selection; do not duplicate as a generic performance toggle. |
+| [PR #71 — Hybrid ubershader](https://github.com/Mainkill1/xemu/pull/71) | Experimental only, default Off, until cold-tail and correctness qualification is complete. |
+| [PR #83 — Descriptor capacity](https://github.com/Mainkill1/xemu/pull/83) | Developer experiment only while wait relocation remains unresolved. |
+| [PR #85 — Surface/vertex freshness](https://github.com/Mainkill1/xemu/pull/85) | Correctness work, not a user-selectable shortcut. |
+| [PR #87 — Fresh-page vertex direct writes](https://github.com/Mainkill1/xemu/pull/87) | Hold until stacked lifetime and freshness proof is complete. |
+| [PR #89 — Bounded vertex versions](https://github.com/Mainkill1/xemu/pull/89) | Hold until rollover, lifetime, and representative-title proof is complete. |
 
 ## Planned menu organization
 
@@ -65,53 +71,57 @@ Machine
 └── Settings
     └── Advanced
         ├── Host
-        │   └── Host wait policy
+        │   └── Host wait policy                         #98
         ├── Command processing
         │   └── Existing bulk packet control
         ├── Vulkan
         │   ├── Existing fence/color/vertex controls
-        │   ├── Skip clean texture stages
-        │   ├── Reuse unchanged scanout
+        │   ├── Skip clean texture stages               #95
+        │   ├── Reuse unchanged scanout                  #96
         │   └── Existing transient-buffer control
         ├── Shader
-        │   └── Shader cache mode
+        │   └── Shader cache mode                        #97
         ├── OpenGL
         │   └── Existing native S3TC control
         └── Developer diagnostics
-            └── Host clock conversion
+            └── Host clock conversion                    #99
 ```
 
-Vulkan adapter and presentation transport remain with renderer selection under [#72](https://github.com/Mainkill1/xemu/issues/72). They are renderer topology and compatibility choices, not generic performance checkboxes.
+## Shared settings contract — issue #93
 
-## Shared implementation contract
+The current boolean model cannot truthfully represent backend availability, `Auto`, restart-latched changes, or a requested mode that differs from the active mode.
 
-The Advanced framework must distinguish four values that the current boolean-only system combines:
+The planned resolution vector is:
 
 ```text
-Requested
-    What the saved configuration or CLI asked for.
-
-Available
-    Whether the active platform/backend/capabilities can provide it.
-
-Effective
-    What the running process is actually using.
-
-Apply state
-    Active now, unavailable, or restart required.
+saved configuration + non-persistent CLI override
+    -> normalize requested policies
+    -> resolve platform/backend/capability support
+    -> preserve startup-latched state when required
+    -> publish one coherent effective bit/mode snapshot
+    -> hot paths consume a cheap lock-free value
+    -> UI and evidence report requested/effective/reason/restart state
 ```
 
-Example:
+Representative types:
 
-```text
-Requested: Persistent exact SPIR-V
-Available: Yes
-Effective: Process only
-Apply state: Restart required
-Reason: Persistent artifact store was not loaded at renderer startup
+```c
+typedef enum XemuTweakPolicy {
+    XEMU_TWEAK_POLICY_AUTO = 0,
+    XEMU_TWEAK_POLICY_DISABLED,
+    XEMU_TWEAK_POLICY_ENABLED,
+} XemuTweakPolicy;
+
+typedef struct XemuTweakRuntimeState {
+    XemuTweakPolicy requested;
+    bool effective;
+    bool restart_pending;
+    XemuTweakAvailability availability;
+    const char *reason;
+} XemuTweakRuntimeState;
 ```
 
-The rendering and timing hot paths still need a compact, lock-free state:
+The worker-facing fast path remains compact:
 
 ```c
 typedef uint64_t XemuTweakBits;
@@ -125,23 +135,48 @@ static inline bool xemu_tweak_enabled(XemuTweak tweak)
 }
 ```
 
-The UI may use richer status data. A texture stage, draw, clock read, or wait must not parse strings, allocate status objects, lock a UI mutex, or write JSON.
+No draw, texture-stage, fence, clock-read, or wait path should parse configuration strings, allocate status objects, acquire a UI lock, or construct JSON.
 
-## Shared test contract
+## Shared evidence contract — issue #94
 
-Every optimized/reference comparison must use fixed work and must prove route reachability.
+A benchmark is invalid unless it proves that the requested route became effective and the workload reached the target path.
 
 ```text
-same executable
-    + same commit and build profile
-    + same renderer/GPU/driver
-    + same snapshot or XISO case
-    + same guest-progress interval
-    + requested mode became effective
-    + target attempt counter is nonzero
-    + reference route is reached in the reference run
-    + correctness oracle matches
-    -> comparison may be interpreted
+saved settings
+    -> apply in-memory CLI overrides
+    -> resolve effective profile
+    -> run fixed guest work
+    -> subsystem-owned counters record route attempts and outcomes
+    -> low-frequency snapshot/export
+    -> validate identity, order, reachability, and correctness
+    -> only then calculate a performance result
+```
+
+Suggested CLI:
+
+```text
+xemu.exe \
+  -xemu-tweak vk_skip_clean_texture_stages=disabled \
+  -xemu-tweak vk_reuse_unchanged_scanout=auto \
+  -xemu-shortcut-evidence C:\evidence\run-a.json
+```
+
+CLI overrides must not rewrite the user's saved configuration. Unknown keys, unknown values, or malformed assignments must fail loudly.
+
+Minimum evidence identity:
+
+```json
+{
+  "schema": "xemu-shortcut-evidence/v1",
+  "commit": "<40-character SHA>",
+  "executable_sha256": "<SHA-256>",
+  "build_type": "release",
+  "platform": "windows-x86_64",
+  "renderer": "vulkan",
+  "workload": "pgr2-snapshot-city",
+  "order_group": "ABBA-01",
+  "position": 1
+}
 ```
 
 Preferred run order:
@@ -156,73 +191,67 @@ and, where practical:
 B -> A -> A -> B
 ```
 
-This counters warm-up, temperature, cache population, and test-order drift better than one baseline followed by one candidate.
+Reject the comparison before interpreting percentages when:
 
-### Required identity
+- commits or executable hashes differ unexpectedly;
+- renderer, GPU/driver, workload, snapshot, or fixed progress differs;
+- requested mode did not become effective;
+- restart is pending;
+- the target attempt/eligibility counter is zero;
+- the reference run did not enter the maintained route;
+- a correctness oracle differs;
+- required validation output is missing.
 
-Each evidence artifact should include:
+## Planned shortcut — clean Vulkan texture stages (#95)
 
-- Commit SHA and executable SHA-256.
-- Build type and compiler/toolchain profile.
-- Platform, renderer, requested GPU, effective GPU, and driver.
-- Workload/snapshot/XISO identity.
-- Run-order group and position.
-- Requested, available, effective, and restart state for every Advanced control.
-- Fixed guest-progress start/end or another explicit work oracle.
-- Schema version.
+**Classification:** Host performance optimization.  
+**Source seam:** `hw/xbox/nv2a/pgraph/vk/texture.c`, `pgraph_vk_bind_textures()`.  
+**Default:** `Auto`.  
+**Apply:** Live.
 
-### Required performance fields
-
-Use the applicable subset:
-
-- Guest-frame p50, p95, p99, and maximum.
-- Wall time for fixed guest work.
-- Process CPU and relevant thread CPU.
-- Host/device GPU work.
-- RAM and VRAM when the shortcut may change retention.
-- Local path time and total process/frame work.
-- Attempts, eligible cases, optimized hits, forced-reference cases, and block/fallback reasons.
-
-A local timer reduction is not an acceptance result when the work moved into another stage or whole-frame tails worsened.
-
-### Required correctness fields
-
-- Guest progression/completion.
-- Focused output hash, image oracle, or state oracle.
-- Vulkan/OpenGL validation output where applicable.
-- No new retry, lifetime, resource, or teardown error.
-- Seed/HDD/snapshot cleanup.
-- Failure/fallback route behavior.
-
-## Shortcut plan: clean Vulkan texture stages
-
-Issue: [#95](https://github.com/Mainkill1/xemu/issues/95)
-
-### Optimized route
+Current optimized vector:
 
 ```text
-slow texture bind entered
-    -> inspect one texture stage
-    -> validate dirty state, existing binding, dummy state,
-       possible VRAM dirtiness, surface source/overlap,
-       palette state, and current DMA-derived addresses
-    -> all checks prove the existing stage is reusable
-    -> record eligible + optimized hit
-    -> continue to the next stage
+slow texture bind entered because at least one stage may need work
+    -> inspect one stage
+    -> require clean guest state
+    -> require a real non-dummy existing binding
+    -> reject possibly-dirty VRAM or palette data
+    -> reject surface-backed source and texture/palette overlap
+    -> revalidate texture and palette DMA-derived physical addresses
+    -> all guards pass
+    -> skip rebuilding this stage
 ```
 
-### Reference route
+Planned reference vector:
 
 ```text
-same slow texture bind
-    -> run the same guards
-    -> stage would have been reusable
-    -> setting is Disabled
+same slow bind and same guards
+    -> stage is eligible for reuse
+    -> policy is Disabled
     -> record forced-reference case
-    -> execute the maintained create/bind route
+    -> fall through to the maintained create/bind route
 ```
 
-### Planned counters
+Policy gate sketch:
+
+```c
+if (clean_stage_reuse_allowed) {
+    stats->clean_stage_eligible++;
+
+    if (xemu_tweak_enabled(
+            XEMU_TWEAK_VK_SKIP_CLEAN_TEXTURE_STAGES)) {
+        stats->clean_stage_skips++;
+        continue;
+    }
+
+    stats->clean_stage_forced_reference++;
+}
+```
+
+The real implementation must preserve the exact current order and side effects. In particular, do not call dirty-test-and-clear helpers twice merely to collect a counter.
+
+Planned reachability counters:
 
 ```text
 vk.texture_bind.slow_bind_calls
@@ -230,304 +259,337 @@ vk.texture_bind.stage_checks
 vk.texture_bind.clean_stage_eligible
 vk.texture_bind.clean_stage_skips
 vk.texture_bind.clean_stage_forced_reference
-vk.texture_bind.blocked_dirty
-vk.texture_bind.blocked_surface_source
-vk.texture_bind.blocked_texture_overlap
-vk.texture_bind.blocked_palette_overlap
-vk.texture_bind.blocked_texture_address_change
-vk.texture_bind.blocked_palette_address_change
 vk.texture_bind.bind_failures
 ```
 
-### Planned gates
+Required gates:
 
-- Existing texture-binding unit tests.
-- DMA A/B remap oracle.
-- Palette remap oracle.
-- Surface-to-texture source oracle.
-- Disabled-stage re-enable behavior.
-- Failed active-bind retry.
+- Existing disabled-stage and failed-bind retry tests.
+- New four-combination policy helper test.
+- DMA A/B remap, palette remap, and surface-to-texture source oracles.
 - PGR2 snapshot and fresh start.
 - Morrowind snapshot.
 - Complete Vulkan XISO suite.
-- Zero new Vulkan validation messages.
+- No output/hash difference and no new validation message.
 
-A run intended to test the shortcut is invalid when `clean_stage_eligible == 0`.
+A run intended to test this shortcut is invalid when `clean_stage_eligible == 0`.
 
-## Shortcut plan: unchanged Vulkan scanout
+Related history: [#79](https://github.com/Mainkill1/xemu/issues/79) and [PR #80](https://github.com/Mainkill1/xemu/pull/80).
 
-Issue: [#96](https://github.com/Mainkill1/xemu/issues/96)
+## Planned shortcut — unchanged Vulkan scanout (#96)
 
-### Optimized route
+**Classification:** Host performance optimization.  
+**Source seam:** `hw/xbox/nv2a/pgraph/vk/display.c`.  
+**Default:** `Auto`.  
+**Apply:** Live; a policy change invalidates the retained reuse key on the renderer thread.
+
+Optimized vector:
 
 ```text
 display update requested
-    -> reject ineligible execution mode
-    -> reject PVIDEO, pending upload, and resource recreation
-    -> compare retained-output key:
-         surface lifetime
-         draw time
+    -> execution mode permits reuse
+    -> PVIDEO is inactive
+    -> no surface upload is pending
+    -> display resources were not recreated
+    -> compare retained output key:
+         surface lifetime identity
+         surface draw time
          guest frame time
          scanout address
-         line offset
+         VGA line offset
          width and height
-         scale
-         interlace
-    -> all match
-    -> record reuse hit
-    -> return completed retained output
+         surface scale
+         interlace mode
+    -> all fields match
+    -> return the completed retained output
 ```
 
-### Reference route
+Reference vector:
 
 ```text
-same guards and key comparison
-    -> output is eligible for reuse
-    -> setting is Disabled
+same guards and same key comparison
+    -> reuse is eligible
+    -> policy is Disabled
     -> record forced-reference case
-    -> run fresh conversion/submission
-    -> save the newly completed output/key
+    -> execute fresh conversion/submission
+    -> publish a newly completed output and key
 ```
 
-Changing the setting live must invalidate the retained reuse key on the renderer thread. The first display update after either policy transition must be fresh.
+Final gate sketch:
 
-### Planned gates
+```c
+if (reuse_eligible) {
+    stats->reuse_eligible++;
 
-- Pure key-field and policy-gate unit tests.
-- Static menu/repeated-frame workload.
+    if (xemu_tweak_enabled(
+            XEMU_TWEAK_VK_REUSE_UNCHANGED_SCANOUT)) {
+        stats->reuse_hits++;
+        return;
+    }
+
+    stats->reuse_forced_reference++;
+}
+
+render_display(pg, surface, line_offset);
+```
+
+The setting does not weaken key construction or invalidation. The first update after either live policy transition must be freshly produced.
+
+Required gates:
+
+- Pure policy helper and every reuse-key field.
+- Static dashboard/menu repeated frames.
 - PVIDEO/video playback.
 - Progressive/interlaced transitions.
 - Resolution, line-offset, scale, and geometry changes.
-- Same-address surface destruction/recreation.
-- Pending surface upload and display-resource recreation.
-- Renderer teardown.
+- Same-address surface destruction and recreation.
+- Pending upload, display-resource recreation, title exit, and renderer teardown.
 - PGR2, Morrowind, and complete Vulkan XISO.
 
-A run intended to test reuse is invalid when `reuse_eligible == 0`.
+A reuse benchmark is invalid when `reuse_eligible == 0`.
 
-## Shortcut plan: shader cache modes
+Related investigation: [#90](https://github.com/Mainkill1/xemu/issues/90).
 
-Issue: [#97](https://github.com/Mainkill1/xemu/issues/97)
+## Planned policy — shader cache modes (#97)
 
-### Planned layers
+**Classification:** Host performance optimization.  
+**Source seams:** `config_spec.yml`, `ui/xui/main-menu.cc`, `hw/xbox/nv2a/pgraph/vk/shaders.c`, and `spirv-prewarm.[ch]`.  
+**Default:** `Persistent exact SPIR-V`, preserving the current default behavior.
+
+Mode vectors:
 
 ```text
 Off
-    -> no persistent artifact lookup/publication
+    -> no persistent artifact lookup or publication
     -> no optional process-cache admission
-    -> normal compile path remains available
-    -> already-required active renderer objects keep normal lifetimes
+    -> normal compiler fallback remains available
+    -> renderer-required live objects keep normal lifetimes
 
 Process only
-    -> in-memory exact-source/module/pipeline reuse
+    -> use in-memory exact-source/module/pipeline reuse
     -> no persistent disk read or write
     -> compile on process miss
 
 Persistent exact SPIR-V
-    -> in-process reuse
-    -> validated exact-source persistent artifact lookup
-    -> normal compile fallback on miss/rejection
+    -> use in-process reuse
+    -> try validated exact-source persistent artifact
+    -> compile normally on miss or rejection
     -> publish only an eligible validated artifact
 ```
 
-The persistent key/validation rules from [PR #70](https://github.com/Mainkill1/xemu/pull/70) remain mandatory: source identity, shader stage, target environment, cache ABI, compiler policy, structure/checksum validation, and bounded retention.
-
-### Planned migration
+Migration:
 
 ```text
-old cache_shaders: true  -> persistent
-old cache_shaders: false -> off
-new process mode         -> explicit new opt-in
+cache_shaders: true  -> persistent
+cache_shaders: false -> off
+new key present      -> new key wins
+both missing         -> persistent
 ```
 
-### Planned gates
+Named predicates prevent scattered integer checks:
 
-- Config migration and round-trip tests.
-- Off/Process/Persistent route unit tests.
-- Invalid checksum/structure/ABI/target/compiler-policy records.
+```c
+static inline bool shader_cache_process_enabled(
+    XemuShaderCacheMode mode)
+{
+    return mode >= XEMU_SHADER_CACHE_PROCESS;
+}
+
+static inline bool shader_cache_persistent_enabled(
+    XemuShaderCacheMode mode)
+{
+    return mode == XEMU_SHADER_CACHE_PERSISTENT;
+}
+```
+
+A persistent hit is only an optimization. Missing, corrupt, ABI-incompatible, target-incompatible, or compiler-policy-incompatible records must reach normal compilation.
+
+Required gates:
+
+- Old/new configuration migration and round-trip tests.
+- Off/Process/Persistent decision tests.
+- Invalid checksum, structure, ABI, target, and compiler-policy records.
 - Empty and read-only cache directories.
-- Normal compilation after every persistent rejection.
 - Live downgrade and restart-required persistent upgrade.
-- PGR2 and Morrowind cold/warm campaigns.
-- Full Vulkan XISO cold/warm campaign.
-- Renderer teardown and publication behavior.
+- Cold and warm PGR2/Morrowind campaigns.
+- Cold and warm full Vulkan XISO campaign.
+- Renderer teardown, writeback, partial-file, and publication behavior.
 
-## Shortcut plan: host wait policy
+Related implementation: [PR #70](https://github.com/Mainkill1/xemu/pull/70).
 
-Issue: [#98](https://github.com/Mainkill1/xemu/issues/98)
+## Planned policy — host wait strategy (#98)
 
-### Lower-CPU route
+**Classification:** Host wait/power policy.  
+**Source seams:** `util/qemu-timer.c`, `include/qemu/timer.h`, `ui/xemu-tweaks.c`, and Windows poll tests.  
+**Modes:** `Auto / Low latency / Lower CPU use`.  
+**Apply:** Live at the next wait.
+
+Lower-CPU vector:
 
 ```text
-original event handles + timeout
-    -> reject re-entry
+original GPollFD handles + nanosecond timeout
+    -> reject alertable/re-entrant use
     -> check unsupported/backoff state
-    -> initialize one thread-local persistent high-resolution timer
-    -> append timer to a copy of the original GPollFD list
-    -> arm rounded-up relative deadline
+    -> create or reuse one thread-local high-resolution waitable timer
+    -> copy original handles and append the timer handle
+    -> recompute remaining deadline
+    -> arm a rounded-up relative timeout
     -> wait on timer and original handles together
-    -> cancel/drain timer state
+    -> cancel/drain timer lifecycle state
     -> expose only original-handle readiness or timeout
 ```
 
-### Failure route
+Failure vector:
 
 ```text
 create / arm / cancel / re-entry failure
-    -> record reason
-    -> retain unsupported or retry-backoff state
-    -> close a timer whose reuse safety is unknown
-    -> execute compatibility wait with original handles
+    -> record the exact reason
+    -> preserve unsupported or retry-backoff state
+    -> close any timer whose reuse safety is unknown
+    -> return an internal fallback indication
+    -> execute compatibility wait with the original handles
 ```
+
+Proposed API:
+
+```c
+typedef enum QemuPollWaitPolicy {
+    QEMU_POLL_WAIT_AUTO = 0,
+    QEMU_POLL_WAIT_LOW_LATENCY,
+    QEMU_POLL_WAIT_LOWER_CPU,
+} QemuPollWaitPolicy;
+
+void qemu_poll_set_wait_policy(QemuPollWaitPolicy policy);
+QemuPollWaitPolicy qemu_poll_get_wait_policy(void);
+```
+
+Required gates:
+
+- Zero, finite sub-millisecond, long, and infinite waits.
+- One and multiple handles, including a non-first signaled handle.
+- Immediate readiness, timeout-only, auto-reset, and multiple-ready behavior.
+- Live policy transitions and concurrent thread lifetimes.
+- Injected unsupported, transient create, arm, cancel, and re-entry failures.
+- Windows handle-count boundary.
+- OpenGL and Vulkan XISO, PGR2, and Morrowind.
+- Host CPU and p50/p95/p99/max latency reported together.
 
 A timer failure may reduce optimization coverage. It may not lose an event, become a timer-only sleep, return early, or hang.
 
-### Planned gates
+Related work: [#19](https://github.com/Mainkill1/xemu/issues/19), [#20](https://github.com/Mainkill1/xemu/issues/20), and [PR #25](https://github.com/Mainkill1/xemu/pull/25).
 
-- Zero and sub-millisecond timeouts.
-- One and multiple event handles.
-- Signal on a non-first handle.
-- Timer-only timeout.
-- Live policy transitions.
-- Injected create, arm, cancel, unsupported-host, transient, and re-entry failures.
-- Thread-exit cleanup.
-- OpenGL and Vulkan XISO/PGR2/Morrowind campaigns.
-- Host CPU and p95/p99/max latency reported together.
+## Planned diagnostic — host clock conversion (#99)
 
-The default-policy decision is deferred until current-main evidence exists. Lower CPU percentage by itself does not decide the default.
+**Classification:** Host performance optimization retained with a developer reference route.  
+**Source seams:** `util/qemu-timer-common.c` and inline `get_clock()` in `include/qemu/timer.h`.  
+**Modes:** `Auto / Generic reference`.  
+**Apply:** Restart required.
 
-## Diagnostic plan: host clock conversion
-
-Issue: [#99](https://github.com/Mainkill1/xemu/issues/99)
-
-### Auto route
+Auto vector:
 
 ```text
-QPC frequency
-    -> one second divides frequency exactly
-         ticks * exact nanoseconds-per-tick
+QueryPerformanceFrequency
+    -> frequency is positive and divides one second exactly
+         store exact nanoseconds-per-tick scale
+         QPC ticks -> integer multiply
     -> otherwise
-         muldiv64 generic reference
+         QPC ticks -> muldiv64 generic reference
 ```
 
-### Generic reference route
+Generic-reference vector:
 
 ```text
-QPC frequency
+QPC frequency discovered
     -> ignore an available exact scale for route selection
     -> use muldiv64
 ```
 
-There will be no `Force exact` option. A non-divisible frequency must use the generic route because integer scale truncation would change time.
+There is deliberately no `Force exact` mode. Integer division of one second by a non-divisible frequency truncates and changes time.
 
-The policy is restart-latched so the hot inline `get_clock()` does not gain a lock, configuration lookup, or second atomic branch.
+Capability and active route should be separate:
 
-### Planned gates
-
-- Synthetic exact, non-divisible, zero, and boundary frequencies.
-- Exact-versus-generic equality over fixed and pseudorandom tick values for exact-capable frequencies.
-- Monotonic sequences.
-- Profile proof that Auto removes generic division on an exact-capable host.
-- Profile proof that Generic reference reaches `muldiv64()`.
-- PGR2, Morrowind, and GL/Vulkan fixed-work XISO.
-- No guest timer or timeout behavior difference.
-
-## Existing renderer/presentation ownership
-
-Issue [#72](https://github.com/Mainkill1/xemu/issues/72) remains the owner for Vulkan adapter and presentation transport work.
-
-The safe conceptual choices are:
-
-```text
-Auto
-    -> shared external memory only when device identity and required
-       Vulkan/OpenGL extensions support it
-    -> otherwise host-copy presentation
-
-Shared external memory requested
-    -> still enforce UUID/driver/capability/import checks
-    -> report unavailable rather than attempting an unsafe import
-
-Host copy
-    -> explicit compatibility/reference transport
+```c
+extern int64_t clock_freq;
+extern uint64_t clock_exact_ns_per_tick; /* immutable capability */
+extern uint64_t clock_ns_per_tick;       /* startup-latched active route */
 ```
 
-This work belongs beside renderer/GPU selection. It should still export requested and effective transport through the shared evidence contract once #93 and #94 exist.
+`get_clock()` should retain its one existing route branch. Do not add a live settings lookup, mutex, or extra atomic load to every clock read.
 
-## Held experiments
+Required gates:
 
-### Hybrid ubershader — PR #71
+- Synthetic 10 MHz, 1 MHz, 1 GHz, non-divisible, zero, and boundary frequencies.
+- Exact-versus-generic integer equality for exact-capable frequencies.
+- Fixed, boundary, pseudorandom, and monotonic tick sequences.
+- Profile proof that Auto removes `muldiv64`/128-bit division from an exact-capable clock route.
+- Profile proof that Generic reference reaches the maintained route.
+- PGR2 lag snapshot/fresh start, Morrowind, and fixed-work GL/Vulkan XISO.
+- No guest timer, timeout, ordering, or progression difference.
 
-Remain experimental and default Off until current exact-head retail/XISO testing, cache saturation, background worker lifetime, renderer teardown, and cold-tail attribution are complete. Unsupported state must always return to synchronous specialized compilation.
+Related investigation: [#19](https://github.com/Mainkill1/xemu/issues/19).
 
-### Descriptor capacity — PR #83
+## Shared qualification matrix
 
-A larger pool removed one capacity submission reason but did not prove that synchronization disappeared; wait time moved into another submission category. Do not present a larger number as inherently faster. Any future developer control needs peak-use, submission-reason, fence-wait, and memory counters.
+| Gate | Texture #95 | Scanout #96 | Shader #97 | Wait #98 | Clock #99 |
+|---|---:|---:|---:|---:|---:|
+| Pure/focused unit test | Required | Required | Required | Required | Required |
+| Failure/rejection path | Retry/remap | Invalidation/recreation | Invalid artifact/fallback | Timer API fallback | Non-divisible frequency |
+| Same executable | Required | Required | Required | Required | Required; separate starts |
+| ABBA/BAAB ordering | Required | Required | Required | Required | Required |
+| Requested/effective export | Required | Required | Required | Required | Required |
+| Reachability proof | Counters | Counters | Layer counters | Route counters | Route/profile proof |
+| PGR2 snapshot/start | Required | Required | Cold/warm | Required | Required |
+| Morrowind snapshot | Required | Required | Cold/warm | Required | Required |
+| Full XISO | Vulkan | Vulkan | Vulkan cold/warm | OpenGL + Vulkan | OpenGL + Vulkan |
+| Output/validation oracle | Required | Required | Required | Required | Required |
+| CPU/resource report | Required | Required | Required | Required | Required |
+| p95/p99/max tails | Required | Required | Required | Required | Required |
 
-### Surface/vertex stack — PRs #85, #87, #89
+## Intern implementation order
 
-PR #85 addresses stale GPU-authored surface data consumed as vertices. That is correctness work and must become mandatory once accepted, not optional. PRs #87 and #89 remain stacked performance experiments until rollover, lifetime, recovery, forced-finish, teardown, representative-title tails, and complete qualification pass.
-
-## Evidence storage plan
-
-Each implementation PR should receive its own subfolder under the repository evidence hierarchy, following the established per-PR/per-test model.
-
-Suggested layout:
+Use this order inside each feature issue:
 
 ```text
-evidence/advanced-shortcuts/
-├── issue-95-vk-clean-texture-stages/
-│   ├── README.md
-│   ├── run-manifest.json
-│   ├── raw/
-│   ├── summaries/
-│   └── oracles/
-├── issue-96-vk-scanout-reuse/
-├── issue-97-shader-cache-mode/
-├── issue-98-host-wait-policy/
-└── issue-99-host-clock-reference/
+1. Read the exact source seam and existing focused tests.
+2. Add a pure helper or decision test before changing behavior.
+3. Add configuration migration and requested/effective policy resolution.
+4. Gate only the final optimized decision; preserve every correctness guard.
+5. Add subsystem-owned integer counters without hot-path formatting or I/O.
+6. Add the UI row and truthful availability/restart status.
+7. Run focused unit and failure-path tests.
+8. Run same-executable ABBA/BAAB qualification.
+9. Store raw evidence under the repository evidence hierarchy.
+10. Update this page from Planned to the measured disposition.
 ```
 
-Each `README.md` should state:
+For every implementation PR, document:
 
 ```text
-Status: Planned / Testing / Qualified / HOLD / Rejected
-Exact source commit:
-Executable SHA-256:
-Reference mode:
-Candidate mode:
-Work oracle:
-Path-reachability result:
-Correctness result:
-Performance result:
+Location:
+Classification:
+Requested mode:
+Effective mode:
+Optimized vector:
+Reference vector:
+Reachability counters:
+Correctness oracles:
+Performance metrics:
+Identity:
 Decision:
-Known limitations:
 ```
 
-Raw data stays available even when the summary result is unfavorable.
+## Completion definition
 
-## Status definitions
+This planned-testing program is complete only when:
 
-| Status | Meaning |
-|---|---|
-| Planned | Issue and test design exist; implementation/evidence is not complete. |
-| Testing | At least one route is implemented and evidence collection is active. |
-| Qualified | Focused correctness, route reachability, representative workloads, and required full suites passed. |
-| HOLD | Interesting work exists, but a correctness, lifetime, performance-tail, attribution, or qualification gate remains unresolved. |
-| Rejected | Evidence shows the control/optimization should not proceed in its proposed form. |
-| Existing owner | Work is valid but already belongs to another issue/PR and was not duplicated. |
+- [ ] #93 and #94 are implemented and documented.
+- [ ] Each normal shortcut has its own independently reviewable PR.
+- [ ] Old saved booleans migrate without inversion.
+- [ ] Requested, available, effective, reason, and restart state are visible.
+- [ ] Every accepted shortcut retains a maintained reference route.
+- [ ] Every accepted shortcut has nonzero reachability evidence.
+- [ ] Focused oracles, representative titles, and required XISO gates pass.
+- [ ] Raw evidence is stored under the repository evidence hierarchy.
+- [ ] This page is updated from **Planned** to **Accepted**, **Developer-only**, **Hold**, or **Removed** for each item.
 
-## Update rule
-
-When a feature advances, update both its issue and this page:
-
-```text
-Planned
-    -> implementation PR opened
-    -> Testing
-    -> focused and representative evidence
-    -> complete required suite
-    -> Qualified / HOLD / Rejected
-```
-
-Do not mark a feature Qualified merely because its unit tests pass or a local counter decreases. Qualification requires guest-visible correctness plus end-to-end fixed-work evidence.
+Do not add one master `Fast mode` switch. Do not expose correctness guards as performance options. Do not promote held experiments merely because this page exists.
