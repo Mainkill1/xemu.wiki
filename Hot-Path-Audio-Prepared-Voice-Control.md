@@ -341,3 +341,100 @@ Reject or narrow if controls change almost every slice, direct writes bypass the
 
 PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
 <!-- UNPROVEN_FULL_REFERENCE_END -->
+
+<!-- APU_VOICE_CONTROL_AUDIT_ENRICHMENT_START -->
+## Investigation starting point from the MCPX recheck
+
+The current VP route repeatedly extracts control, routing, volume, filter, envelope, pitch, format, and address fields from guest voice records. A prepared block snapshot can remove repeated physical loads and bitfield decoding only if guest-memory authority remains explicit.
+
+```mermaid
+flowchart LR
+    A[Read authoritative guest voice record] --> B[Decode 32-sample block control]
+    B --> C[Process samples/filter/HRTF/mix]
+    C --> D[Commit only guest-visible state that changed]
+```
+
+### Proposed control split
+
+```c
+typedef struct PreparedVoiceControl {
+    uint16_t voice;
+    uint32_t source_epoch;
+    uint32_t format;
+    uint32_t channels;
+    uint32_t route_bins[8];
+    float gains[8];
+    bool use_lpf;
+    bool use_hrtf;
+    VoiceAddressState address;
+    VoiceEnvelopeState envelope;
+    VoiceFilterCoefficients filter_coefficients;
+} PreparedVoiceControl;
+```
+
+Keep persistent mutable runtime objects outside this value snapshot. In particular, do not copy a complete `sv_filter` or another structure whose members point back into the object’s own storage. Copy scalar coefficients/parameters, then operate on the authoritative per-voice filter history.
+
+### Source authority and invalidation
+
+A prepared control is valid only for the ownership window that proves the guest record cannot change in a way the current implementation would observe. Required invalidations include:
+
+```text
+voice lock/unlock or record write
+voice start/stop/reuse
+format/channel/address change
+routing/volume/headroom change
+filter/HRTF target change
+loop/streaming-segment transition
+reset/snapshot restore
+engine or monitor configuration change where it affects processing
+```
+
+A single global “voice clean” bit is insufficient. State is per voice and some fields change independently.
+
+### Exact and approximate variants
+
+- **Exact-oriented:** snapshot at the established 32-sample processing boundary under proven ownership/locking, then commit current offsets/envelopes/notifiers exactly.
+- **Approximate:** assume mid-block guest writes become visible only at the next block. This needs an explicit policy and a negative-control test; it must not be presented as ordinary prepared state.
+
+### Counters to add
+
+```text
+voice record word reads
+voice field decodes by group
+prepared-control builds
+prepared-control hits/reuses
+invalidations by reason
+mid-block source changes detected
+commit writes by field group
+control preparation CPU time
+voice processing and whole VP block time
+```
+
+### Negative controls
+
+- Change one route bin, volume, filter coefficient, format, or address field immediately before processing.
+- Modify a field during the block under a laboratory writer.
+- Switch program A/voice state to B and back to A-like values without reusing the old voice lifetime.
+- Reset/reuse the same voice handle.
+- Save/restore during active envelope/filter/HRTF state.
+- Force a failed or partial voice update and verify retry/authority behavior.
+
+### Experiment order
+
+1. Inventory and group all guest-record reads in `voice_process()` and helpers.
+2. Add block-level counters without caching.
+3. Snapshot only immutable routing/format groups first.
+4. Preserve live address, envelope, notifier and filter history until separately proven.
+5. Compare guest-visible voice state and output after every block.
+6. Expand one group at a time.
+
+### Acceptance rule
+
+Promote when prepared controls materially reduce guest-memory/bitfield work, all writer and lifecycle invalidations are covered, and Release measurements improve VP/APU cost without stale state.
+
+### Rejection rule
+
+Reject or reduce the cached groups when guest writes are frequent, ownership cannot be established, or maintaining epochs/invalidation costs as much as decoding the fields.
+
+See [APU / DSP Performance Investigations](APU-DSP-Performance-Investigations) and [Span-Based Audio Fetch](Hot-Path-Audio-Span-Based-Fetch). The two ideas may cooperate but must remain separately measurable.
+<!-- APU_VOICE_CONTROL_AUDIT_ENRICHMENT_END -->

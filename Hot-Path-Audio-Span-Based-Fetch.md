@@ -351,3 +351,103 @@ Reject or restrict if spans are usually tiny, setup dominates, or the mapping co
 
 PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
 <!-- UNPROVEN_FULL_REFERENCE_END -->
+
+<!-- APU_SPAN_AUDIT_ENRICHMENT_START -->
+## Investigation starting point from the MCPX recheck
+
+This page should begin from the verified current pattern rather than rediscovering it:
+
+```text
+sample or ADPCM word
+    → determine voice-relative address
+    → load/interpret SGE entry
+    → calculate physical address
+    → read guest memory
+    → convert/decode
+    → repeat
+```
+
+The intended optimization boundary is the largest safe contiguous span. A span must end at every boundary that can change address, ownership, format, or voice behavior:
+
+```text
+guest page
+SGE entry
+voice buffer end
+loop point
+streaming segment
+ADPCM block (where required)
+format/channel-layout transition
+```
+
+### Proposed span contract
+
+```c
+typedef struct VoiceSpan {
+    const uint8_t *host_ptr;
+    hwaddr guest_address;
+    size_t guest_bytes;
+    size_t sample_count;
+    unsigned format;
+    unsigned channels;
+    unsigned segment;
+} VoiceSpan;
+
+bool resolve_voice_span(MCPXAPUState *d,
+                        const VoiceCursor *cursor,
+                        size_t requested_samples,
+                        VoiceSpan *span);
+```
+
+The resolver must not retain a host pointer beyond the ownership window that proves the guest mapping and voice record remain stable. It must fall back to the reference path on MMIO/non-RAM mappings, unsupported interleave, ambiguous ownership, or a boundary it cannot represent.
+
+### Classification boundary
+
+This is an exact host optimization only if existing voice-lock/ownership semantics prove that the selected range cannot be remapped or modified in a way the current per-sample route would observe during the block.
+
+If the candidate merely assumes that mid-block guest writes do not matter, it becomes an approximation and must be tested/labeled separately.
+
+### Counters to add before implementation
+
+```text
+voice blocks
+PCM/ADPCM samples requested
+physical guest-memory reads
+SGE entry reads
+SGE resolutions
+spans produced
+average/p50/p95 span length
+span splits by page/SGE/loop/segment/ADPCM/format
+fallbacks by reason
+sample conversion/decode CPU time
+whole VP block time
+```
+
+### Negative controls
+
+- Remap an SGE at the next boundary.
+- Change guest bytes immediately before and during a block.
+- Cross a guest page and SGE entry.
+- Roll a streaming segment.
+- Hit a loop point.
+- Cross an ADPCM block boundary.
+- Lock/unlock or stop/reuse a voice.
+- Restore a snapshot in the middle of playback.
+
+### Experiment order
+
+1. Add counters to the unchanged reference path.
+2. Introduce span resolution but keep the existing scalar converter/decoder.
+3. Compare guest-memory reads, SGE reads, samples and output state.
+4. Only after span reuse is proven, select a format-specific or SIMD kernel once per span.
+5. Test optimized Release performance without diagnostic tracing.
+
+### Acceptance rule
+
+Promote after real workloads show useful span lengths and fewer general memory operations, every declared boundary/negative-control test passes, and whole VP/APU or frame tails improve.
+
+### Rejection rule
+
+Reject or narrow the route if spans are usually one sample/block, if ownership cannot be proven, or if address-resolution work is not a meaningful contributor.
+
+See [APU / DSP Performance Investigations](APU-DSP-Performance-Investigations) for the shared campaign and [Prepared Voice Controls](Hot-Path-Audio-Prepared-Voice-Control) for the separate question of decoding voice record state once per safe block.
+<!-- APU_SPAN_AUDIT_ENRICHMENT_END -->

@@ -71,4 +71,9 @@
 - [Performance research — common test protocol](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Test-Protocol#research-protocol)
 - [Performance research — reproducible checks](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Checks#research-checks)
 - [C04 — PFIFO/PGRAPH dispatch handoffs](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C04-PFIFO-PGRAPH-Dispatch-Handoffs#research-c04)
+
+<!-- xemu-research:2026-09-15:APU-DSP-SUITE:sidebar:begin -->
+- [APU / DSP performance investigations](https://github.com/Mainkill1/xemu/wiki/APU-DSP-Performance-Investigations)
+<!-- xemu-research:2026-09-15:APU-DSP-SUITE:sidebar:end -->
+
 <!-- xemu-research:2026-09-15:SIDEBAR:end -->

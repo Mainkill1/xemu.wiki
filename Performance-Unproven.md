@@ -143,3 +143,26 @@ Start with [Performance research — common test protocol](https://github.com/Ma
 
 Keep results and implementation status on the individual topic pages; keep this index to short findings and next tests. When a candidate is implemented, attach exact source and evidence identities before updating its status.
 <!-- xemu-research:2026-09-15:INDEX:end -->
+
+<!-- xemu-research:2026-09-15:APU-DSP-SUITE:begin -->
+
+## APU / DSP investigation suite
+
+The MCPX recheck found that the strongest remaining non-graphics opportunities are concentrated in small 32-sample audio blocks crossing worker scheduling, guest-memory translation, DSP backend calls, DMA conversion, HRTF processing, and the APU frame mutex. The pages below preserve the verified starting point, source seams, counters, failure modes, and qualification gates so implementation work does not restart from zero.
+
+| Investigation | Evidence class | Full notes |
+| --- | --- | --- |
+| Existing DSP56300 JIT qualification | Existing alternate engine; compatibility and gain unproven | [APU DSP JIT Qualification](APU-DSP-JIT-Qualification) |
+| Voice-worker dispatch and full-matrix reduction | Source-confirmed fixed scheduling/reduction work; runtime share unmeasured | [Voice-Worker Dispatch and Mix Reduction](APU-Voice-Worker-Dispatch-and-Mix-Reduction) |
+| Prepared voice controls | Existing subject page enriched with authority, invalidation, and negative-control requirements | [Prepared Voice Controls](Hot-Path-Audio-Prepared-Voice-Control) |
+| Span-based PCM/ADPCM fetching | Existing subject page enriched with safe span boundaries and ownership rules | [Span-Based Audio Fetch](Hot-Path-Audio-Span-Based-Fetch) |
+| Bulk VP-to-DSP mix transfer | Exact backend shortcut candidate; 1,024 generic writes per active subframe are source-derived | [Bulk VP-to-DSP Mix Transfer](APU-Bulk-VP-to-DSP-Mix-Transfer) |
+| DSP DMA block transfers | Source-confirmed word/callback/intermediate-buffer path; frequency must be counted | [DSP DMA Block Transfers](APU-DSP-DMA-Block-Transfers) |
+| APU frame-lock contention | Measurement-first cross-thread interference investigation | [APU Frame-Lock Contention](APU-Frame-Lock-Contention) |
+| HRTF convolution | Strong but workload-dependent inner-loop investigation | [APU HRTF Optimization](APU-HRTF-Optimization) |
+| Lazy GP/EP execution | Explicitly destructive observation experiment, not a normal optimization toggle | [Experimental Lazy GP / EP Execution](APU-Lazy-GP-EP-Execution) |
+| Secondary peripheral counters | Promotion gate for OHCI, PTIMER, NVNet, IDE, and APU idle wakeups | [Peripheral Opportunity Counters](Peripheral-Opportunity-Counters) |
+
+Start with the [APU / DSP Performance Investigations directory](APU-DSP-Performance-Investigations). No performance improvement in this suite is established until fixed-work Release measurements and guest-visible correctness comparisons exist.
+
+<!-- xemu-research:2026-09-15:APU-DSP-SUITE:end -->
