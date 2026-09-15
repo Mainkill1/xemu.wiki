@@ -19,6 +19,30 @@ These source-backed candidates do not yet have accepted xemu runtime proof.
 | [Prepared Voice Controls](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Prepared-Voice-Control) | Prepared-state optimization | Decode voice routing, attenuation, format, and static filter inputs once per validated control-word version instead of repeatedly reading and transforming the same guest data. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Prepared-Voice-Control) |
 | [Span-Based Audio Fetch](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Span-Based-Fetch) | Memory-loop restructuring | Resolve one bounded contiguous guest-memory span and one conversion kernel, then process many samples/ADPCM words instead of translating and dispatching each element. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Span-Based-Fetch) |
 
+<!-- OPENGL_UNPROVEN_DIRECTORY_START -->
+## OpenGL
+
+Every row links to a standalone technical reference. The subject page—not a PR—is the primary design and qualification reference.
+
+| Item | Type | What it tests | Full technical reference |
+| --- | --- | --- | --- |
+| [Native depth variant](OpenGL-Native-Depth-Variant) | Numerical/early-depth experiment | Remove custom fragment-depth writes for a narrowly admitted host-depth route. | [Open full page →](OpenGL-Native-Depth-Variant) |
+| [Asynchronous display handoff](OpenGL-Asynchronous-Display-Handoff) | Host synchronization architecture | Replace CPU waits between render/display contexts with explicit GPU dependencies and slot lifetime. | [Open full page →](OpenGL-Asynchronous-Display-Handoff) |
+| [Completed display reuse](OpenGL-Completed-Display-Reuse) | Retained-result shortcut | Reuse a completed composition when the complete source/scanout/PVIDEO key still matches. | [Open full page →](OpenGL-Completed-Display-Reuse) |
+| [Uniform epoch tracking](OpenGL-Uniform-Epoch-Tracking) | Prepared-state shortcut | Skip reconstruction and GL uploads for program-local uniform groups that did not change. | [Open full page →](OpenGL-Uniform-Epoch-Tracking) |
+| [GPU-downscaled readback](OpenGL-GPU-Downscaled-Readback) | Transfer-reduction optimization | Downscale to guest resolution before readback instead of discarding scaled pixels on the CPU. | [Open full page →](OpenGL-GPU-Downscaled-Readback) |
+| [Persistent mapped geometry streaming](OpenGL-Persistent-Mapped-Geometry-Streaming) | Streaming-buffer architecture | Use retired mapped slices instead of repeated orphan/subdata uploads for admitted streams. | [Open full page →](OpenGL-Persistent-Mapped-Geometry-Streaming) |
+| [Copy-image surface transfer](OpenGL-Copy-Image-Surface-Transfer) | Exact copy subset | Use direct image-data copy for representation-compatible surface-to-texture updates. | [Open full page →](OpenGL-Copy-Image-Surface-Transfer) |
+| [Direct surface binding](OpenGL-Direct-Surface-Binding) | Copy-bypass shortcut | Sample the render surface directly when representation, version, lifetime, and feedback rules permit. | [Open full page →](OpenGL-Direct-Surface-Binding) |
+| [Sampler objects](OpenGL-Sampler-Objects) | Sampling-state separation/cache | Reuse independent sampler state instead of mutating texture objects for every effective sampling change. | [Open full page →](OpenGL-Sampler-Objects) |
+| [Render-state shadow](OpenGL-Render-State-Shadow) | State-call suppression | Issue blend/depth/stencil/raster/binding calls only when the effective per-context state changes. | [Open full page →](OpenGL-Render-State-Shadow) |
+| [Deferred pooled occlusion queries](OpenGL-Deferred-Occlusion-Queries) | Query lifetime/scheduling | Pool exact query objects and defer blocking retrieval until guest ordering requires the value. | [Open full page →](OpenGL-Deferred-Occlusion-Queries) |
+| [PVIDEO GPU conversion](OpenGL-PVIDEO-GPU-Conversion) | Resource reuse/GPU conversion | Reuse overlay storage and move packed YUV conversion into display composition. | [Open full page →](OpenGL-PVIDEO-GPU-Conversion) |
+| [Cold shader stall avoidance](OpenGL-Cold-Shader-Stall-Avoidance) | Asynchronous/alternate execution | Overlap first-seen compile/link work or use a proven OpenGL fallback route. | [Open full page →](OpenGL-Cold-Shader-Stall-Avoidance) |
+
+[Open the OpenGL candidate overview →](OpenGL-Performance-Candidates)
+<!-- OPENGL_UNPROVEN_DIRECTORY_END -->
+
 ## PFIFO / MMIO
 
 | Item | Type | What it tests | Full technical reference |

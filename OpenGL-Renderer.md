@@ -303,6 +303,12 @@ Because OpenGL and Vulkan share the guest-facing PGRAPH model, OpenGL is valuabl
 
 It is not a perfect oracle: the backends can have independent bugs, and driver behavior differs.
 
+<!-- OPENGL_PERFORMANCE_CANDIDATES_START -->
+## Performance candidates
+
+Source-backed OpenGL optimization research is indexed at [OpenGL Performance Candidates](OpenGL-Performance-Candidates). Each listed mechanism has its own detailed technical page and remains **Unproven** until runtime evidence exists.
+<!-- OPENGL_PERFORMANCE_CANDIDATES_END -->
+
 ## Related Development
 
 Current development has exposed several useful OpenGL control points:
