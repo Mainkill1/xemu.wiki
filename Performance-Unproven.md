@@ -93,3 +93,52 @@ Every row links to a standalone technical reference. The subject page—not a PR
 Move an item to **Researched** only after real xemu runtime, profiling, or PR evidence exists. Move it to **Implemented** only after the mechanism lands in current `main`.
 
 A negative or failed experiment moves to **Researched**, because the result prevents repeated work.
+
+<!-- xemu-research:2026-09-15:INDEX:begin -->
+## Implementation-ready research additions — September 15, 2026
+
+This section preserves 26 workstreams from the source-backed research expansion. It is an **additive research register, not a replacement for the original page or a claim that every existing wiki idea was reviewed**. Source inspection is pinned to `322986f4c5502b3fa887a9605ac8cd88e9b2c579`; historical repository measurements retain their original build/workload scope.
+
+Start with [Performance research — common test protocol](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Test-Protocol#research-protocol) and [Performance research — reproducible checks](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Checks#research-checks). Standalone checks were re-run while preparing these notes; no production xemu patch, game benchmark or full-emulator qualification was performed by this documentation update.
+
+### Suggested experiment order
+
+**Bounded first:** A11 attenuation lookup; A01 bulk mixbuffer writes; A07 indexing after its independent target-update repair. **Profile-guided next:** G01 warm uniform work, G02 exact vertex ranges, A08/A09 repeated preparation and C02 dirty-TLB metadata. **Model ownership first:** A03 state fidelity, A04 quiescence, A05 lock splitting, G03 report observation and C03 callback retirement.
+
+### Topic notes and first tests
+
+| Topic | Evidence added | First experiment |
+| --- | --- | --- |
+| [A01 — Bulk VP-to-DSP transfer](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A01-Bulk-VP-to-DSP-Transfer#research-a01) | 1,024 scalar writes per frame; backend ownership identified | One backend-owned 1,024-word mixbuffer write |
+| [A02 — DSP DMA block transfers](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A02-DSP-DMA-Spans#research-a02) | Per-word callbacks plus staging; formats are not memcpy-equivalent | Contiguous noninterleaved ordinary-memory transfers |
+| [A03 — DSP JIT qualification and optimization](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A03-DSP-JIT-State-Qualification#research-a03) | Current-state N/M widening is not an identity | Separate current-state round trip from legacy migration |
+| [A04 — Lazy GP/EP execution](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A04-Lazy-GP-EP-Execution#research-a04) | Zero input can retain effect tails and other side effects | Explicit disabled/reset-state equivalence, not silence detection |
+| [A05 — APU frame-lock contention](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A05-APU-Lock-Contention#research-a05) | Frame work and guest DSP writes share a lock | Measure vCPU-blocking wait, then isolate one immutable work unit |
+| [A06 — Voice-worker dispatch and reduction](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A06-Voice-Worker-Scheduling#research-a06) | Scheduling/merge overhead, not missing parallelism | Inline small eligible work while preserving multipass grouping |
+| [A07 — HRTF addressing, smoothing, and SIMD](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A07-HRTF-Indexing-and-Target-Update#research-a07) | Index-walk equivalence plus stale right-target counterexamples | Separate target-update correctness repair from index walking |
+| [A08 — Span-based voice fetch](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A08-Voice-Sample-Spans#research-a08) | Repeated PCM/ADPCM SGE and physical-memory access | One boundary-limited ordinary-RAM span |
+| [A09 — Prepared voice-control data](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A09-Prepared-Voice-Controls#research-a09) | Some reads already hoisted; pure-value caching is narrower | Per-invocation typed controls and input-keyed derivations |
+| [A10 — Peripheral opportunity counters](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A10-APU-Opportunity-Counters#research-a10) | Establish eligible work and instrumentation overhead first | Bounded per-thread counts with end-of-window aggregation |
+| [A11 — Exact finite-domain volume attenuation table](https://github.com/Mainkill1/xemu/wiki/Performance-Research-A11-Attenuation-Lookup-Table#research-a11) | 4,096-value domain; immutable 16 KiB table | Table initialized with the unchanged attenuation expression |
+| [G01 — Warm texture/shader uniform work](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G01-Warm-Shader-Uniform-Work#research-g01) | Warm uniform preparation is a measured historical hotspot | Avoid unchanged derived uniform work, not only UBO writes |
+| [G02 — Exact vertex byte ranges instead of page-expanded readback triggers](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G02-Exact-Vertex-Byte-Ranges#research-g02) | Page-expanded vertex range can trigger unrelated readbacks | Exact consumer-range guard after coarse overlap lookup |
+| [G03 — Deferred/asynchronous occlusion-report completion](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G03-Deferred-Report-Completion#research-g03) | 11.006 ms median STALLED wait in one historical diagnostic | Trace report publication and first required guest observation |
+| [G04 — Ordered vertex staging and timeline-managed ring buffers](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G04-Ordered-Vertex-Upload-Rings#research-g04) | Per-range retirement can replace broad waits | Bounded upload allocation with explicit last-reader retirement |
+| [G05 — Descriptor reuse and pool capacity](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G05-Descriptor-Reuse-and-Capacity#research-g05) | Capacity-only probe moved a wait instead of proving a win | Reuse complete effective descriptor identity |
+| [G06 — Shader-source deduplication, SPIR-V persistence, and prewarming](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G06-Shader-Deduplication-and-Prewarm#research-g06) | Duplicate generated sources and first-use compiler stalls recorded | Exact-source deduplication independent of driver pipeline caching |
+| [G07 — Hybrid ubershaders and asynchronous specialization](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G07-Hybrid-Ubershader-Specialization#research-g07) | Correct fallback enables asynchronous specialization without skipped draws | Differential fallback/specialized output and atomic package publication |
+| [G08 — Native BC/DXT textures](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G08-Native-BC-DXT-Textures#research-g08) | Avoiding decode/expanded upload has a concrete mechanism | Native-versus-decoded sampling with valid per-format staging layout |
+| [G09 — Pipeline-key minimization and texture-scale suppression](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G09-Pipeline-Key-Minimization#research-g09) | 79.9% fewer lookups corresponded to 1.079% historical throughput gain | One-field dependency table against always-recompute reference |
+| [G10 — Batched submissions and multithreaded command recording](https://github.com/Mainkill1/xemu/wiki/Performance-Research-G10-Batched-and-Parallel-Command-Recording#research-g10) | Batching needs immutable tasks and demonstrated recording cost | Attribute serial recording cost before parallel dispatch |
+| [C01 — Static-state TB lookup and block chaining](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C01-TB-Lookup-and-Chaining#research-c01) | Dispatcher cost is addressable only at legal lookup/chaining boundaries | One redundant key derivation or missed legal chain |
+| [C02 — Active-MMU dirty reset, range-helper inlining, and tiny-draw metadata](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C02-Dirty-TLB-Range-and-MMU-Metadata#research-c02) | Conservative metadata can skip only provably empty eligible structures | Randomized full-scan versus optimized state comparison |
+| [C03 — Cached memory-access callbacks](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C03-Memory-Callback-Lifetime-and-Caching#research-c03) | Identity generations do not keep callback objects alive | Delayed-reader retirement stress before lookup optimization |
+| [T01 — PTIMER masked-alarm work and overdue-epoch coalescing](https://github.com/Mainkill1/xemu/wiki/Performance-Research-T01-PTIMER-Masking-and-Epoch-Coalescing#research-t01) | Host callback scheduling is distinct from guest alarm state | Controlled guest-time reconcile tests at every observation boundary |
+| [T02 — Exact QPC scaling and presentation-deadline control](https://github.com/Mainkill1/xemu/wiki/Performance-Research-T02-Exact-Clock-and-Presentation-Pacing#research-t02) | Clock arithmetic and guest time semantics must stay distinct | Exact integer scaling oracle plus fixed-work pacing controls |
+
+### Evidence labels
+
+`MODEL_CHECKED` establishes only the modeled domain. `REDUCTION_REPRODUCED` establishes a standalone source-equivalent case. `SOURCE_CONFIRMED` establishes that the inspected code contains the mechanism. `REPOSITORY_REPORTED` attributes an old measured result to its original source/build. `PROPOSED_TEST` is not a passing result. None is automatically `PRODUCT_QUALIFIED`.
+
+Keep results and implementation status on the individual topic pages; keep this index to short findings and next tests. When a candidate is implemented, attach exact source and evidence identities before updating its status.
+<!-- xemu-research:2026-09-15:INDEX:end -->

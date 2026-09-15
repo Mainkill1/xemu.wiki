@@ -63,3 +63,11 @@
     - [[Debugging Tools|Debugging-Tools-and-Commands]]
     - [[PR Lessons|Pull-Request-Lessons]]
 <!-- PERFORMANCE_LIFECYCLE_NAV_END -->
+
+<!-- xemu-research:2026-09-15:SIDEBAR:begin -->
+### Performance research implementation notes
+
+- [Unproven performance research](https://github.com/Mainkill1/xemu/wiki/Performance-Unproven)
+- [Performance research — common test protocol](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Test-Protocol#research-protocol)
+- [Performance research — reproducible checks](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Checks#research-checks)
+<!-- xemu-research:2026-09-15:SIDEBAR:end -->
