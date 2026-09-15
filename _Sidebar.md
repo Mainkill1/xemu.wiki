@@ -70,4 +70,5 @@
 - [Unproven performance research](https://github.com/Mainkill1/xemu/wiki/Performance-Unproven)
 - [Performance research — common test protocol](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Test-Protocol#research-protocol)
 - [Performance research — reproducible checks](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Checks#research-checks)
+- [C04 — PFIFO/PGRAPH dispatch handoffs](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C04-PFIFO-PGRAPH-Dispatch-Handoffs#research-c04)
 <!-- xemu-research:2026-09-15:SIDEBAR:end -->

@@ -97,13 +97,13 @@ A negative or failed experiment moves to **Researched**, because the result prev
 <!-- xemu-research:2026-09-15:INDEX:begin -->
 ## Implementation-ready research additions — September 15, 2026
 
-This section preserves 26 workstreams from the source-backed research expansion. It is an **additive research register, not a replacement for the original page or a claim that every existing wiki idea was reviewed**. Source inspection is pinned to `322986f4c5502b3fa887a9605ac8cd88e9b2c579`; historical repository measurements retain their original build/workload scope.
+This section preserves 27 workstreams from the source-backed research expansion. It is an **additive research register, not a replacement for the original page or a claim that every existing wiki idea was reviewed**. Source inspection is pinned to `322986f4c5502b3fa887a9605ac8cd88e9b2c579`; historical repository measurements retain their original build/workload scope.
 
 Start with [Performance research — common test protocol](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Test-Protocol#research-protocol) and [Performance research — reproducible checks](https://github.com/Mainkill1/xemu/wiki/Performance-Research-Checks#research-checks). Standalone checks were re-run while preparing these notes; no production xemu patch, game benchmark or full-emulator qualification was performed by this documentation update.
 
 ### Suggested experiment order
 
-**Bounded first:** A11 attenuation lookup; A01 bulk mixbuffer writes; A07 indexing after its independent target-update repair. **Profile-guided next:** G01 warm uniform work, G02 exact vertex ranges, A08/A09 repeated preparation and C02 dirty-TLB metadata. **Model ownership first:** A03 state fidelity, A04 quiescence, A05 lock splitting, G03 report observation and C03 callback retirement.
+**Bounded first:** A11 attenuation lookup; A01 bulk mixbuffer writes; A07 indexing after its independent target-update repair. **Profile-guided next:** G01 warm uniform work, G02 exact vertex ranges, A08/A09 repeated preparation, C02 dirty-TLB metadata and C04 PFIFO/PGRAPH handoff attribution. **Model ownership first:** A03 state fidelity, A04 quiescence, A05 lock splitting, G03 report observation and C03 callback retirement.
 
 ### Topic notes and first tests
 
@@ -133,6 +133,7 @@ Start with [Performance research — common test protocol](https://github.com/Ma
 | [C01 — Static-state TB lookup and block chaining](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C01-TB-Lookup-and-Chaining#research-c01) | Dispatcher cost is addressable only at legal lookup/chaining boundaries | One redundant key derivation or missed legal chain |
 | [C02 — Active-MMU dirty reset, range-helper inlining, and tiny-draw metadata](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C02-Dirty-TLB-Range-and-MMU-Metadata#research-c02) | Conservative metadata can skip only provably empty eligible structures | Randomized full-scan versus optimized state comparison |
 | [C03 — Cached memory-access callbacks](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C03-Memory-Callback-Lifetime-and-Caching#research-c03) | Identity generations do not keep callback objects alive | Delayed-reader retirement stress before lookup optimization |
+| [C04 — PFIFO/PGRAPH dispatch handoffs and command-front-end batching](https://github.com/Mainkill1/xemu/wiki/Performance-Research-C04-PFIFO-PGRAPH-Dispatch-Handoffs#research-c04) | Source-confirmed ownership transfer per dispatch; selected inline packets already have packet-level bulk handling | Count handoffs, words per handoff, contention and zero-progress returns before bounded cross-packet batching |
 | [T01 — PTIMER masked-alarm work and overdue-epoch coalescing](https://github.com/Mainkill1/xemu/wiki/Performance-Research-T01-PTIMER-Masking-and-Epoch-Coalescing#research-t01) | Host callback scheduling is distinct from guest alarm state | Controlled guest-time reconcile tests at every observation boundary |
 | [T02 — Exact QPC scaling and presentation-deadline control](https://github.com/Mainkill1/xemu/wiki/Performance-Research-T02-Exact-Clock-and-Presentation-Pacing#research-t02) | Clock arithmetic and guest time semantics must stay distinct | Exact integer scaling oracle plus fixed-work pacing controls |
 
