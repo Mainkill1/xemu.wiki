@@ -300,6 +300,14 @@ They are investigation plans, not claims that the MCPX hardware uses the same in
 [[Linear Audio Resampling|Hot-Path-Audio-Linear-Resampling]] evaluates replacing the current bandlimited sinc converter with libsamplerate's cheaper linear converter as an explicit audio-quality tradeoff. It is separate from [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]], which attempts to remove duplicated channel work without changing interpolation quality.
 <!-- ASSUMPTION_SHORTCUT_XLINK_END -->
 
+<!-- APU_INVESTIGATION_LINK_START -->
+## Performance investigations
+
+The source-backed APU/DSP performance work is organized under [APU / DSP Performance Investigations](APU-DSP-Performance-Investigations). It separates existing-engine qualification, worker/memory/backend optimizations, lock measurement, HRTF, destructive GP/EP experiments, and secondary-device instrumentation.
+
+The overview links to a standalone technical reference for every investigation and preserves the known source seams, call-rate estimates, counters, negative controls, and promotion criteria.
+<!-- APU_INVESTIGATION_LINK_END -->
+
 ## Related pages
 
 - [[Platform & I/O|Platform-and-I-O]]

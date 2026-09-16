@@ -43,6 +43,29 @@ Every row links to a standalone technical reference. The subject page—not a PR
 [Open the OpenGL candidate overview →](OpenGL-Performance-Candidates)
 <!-- OPENGL_UNPROVEN_DIRECTORY_END -->
 
+<!-- APU_INVESTIGATION_DIRECTORY_START -->
+## MCPX APU / DSP
+
+[Open the APU/DSP investigation overview →](APU-DSP-Performance-Investigations)
+
+Every row links to a standalone technical reference. The subject page—not a PR—is the primary investigation reference.
+
+| Item | Type | What it tests | Full technical reference |
+| --- | --- | --- | --- |
+| [DSP JIT qualification](APU-DSP-JIT-Qualification) | Existing alternate engine | Qualify the current Rust DSP56300 JIT against the interpreter, lifecycle paths, and real titles | [Open full page →](APU-DSP-JIT-Qualification) |
+| [Voice-worker dispatch and mix reduction](APU-Voice-Worker-Dispatch-and-Mix-Reduction) | Host scheduling/aggregation | Find the worker-count crossover, avoid empty wakeups, and reduce only touched mix bins | [Open full page →](APU-Voice-Worker-Dispatch-and-Mix-Reduction) |
+| [Prepared Voice Controls](Hot-Path-Audio-Prepared-Voice-Control) | Prepared-state optimization | Decode stable voice control/routing/filter inputs once per safe block | [Open full page →](Hot-Path-Audio-Prepared-Voice-Control) |
+| [Span-Based Audio Fetch](Hot-Path-Audio-Span-Based-Fetch) | Memory-loop restructuring | Resolve safe guest-memory/SGE spans once instead of per sample or compressed word | [Open full page →](Hot-Path-Audio-Span-Based-Fetch) |
+| [Bulk VP-to-DSP mix transfer](APU-Bulk-VP-to-DSP-Mix-Transfer) | Exact backend shortcut | Replace 1,024 generic DSP writes per subframe with one exact block transfer | [Open full page →](APU-Bulk-VP-to-DSP-Mix-Transfer) |
+| [DSP DMA block transfers](APU-DSP-DMA-Block-Transfers) | Memory/backend restructuring | Decode descriptors once and transfer DSP/guest spans without word callbacks and an intermediate scratch copy | [Open full page →](APU-DSP-DMA-Block-Transfers) |
+| [APU frame-lock contention](APU-Frame-Lock-Contention) | Measurement-first synchronization | Measure vCPU/MMIO wait against APU frame lock hold time before redesigning ownership | [Open full page →](APU-Frame-Lock-Contention) |
+| [HRTF optimization](APU-HRTF-Optimization) | Exact/specialized signal processing | Remove circular-index and scalar-convolution overhead while preserving the declared audio contract | [Open full page →](APU-HRTF-Optimization) |
+| [Experimental lazy GP/EP execution](APU-Lazy-GP-EP-Execution) | Destructive observation experiment | Measure whether DSP work can be deferred when host audio monitors VP and no guest observation occurs | [Open full page →](APU-Lazy-GP-EP-Execution) |
+| [Peripheral opportunity counters](Peripheral-Opportunity-Counters) | Instrumentation gate | Decide whether APU idle wakeups, OHCI, PTIMER, NVNet, or IDE deserve separate investigations | [Open full page →](Peripheral-Opportunity-Counters) |
+
+All items remain **Unproven** until runtime reachability, focused correctness, and optimized Release evidence exist.
+<!-- APU_INVESTIGATION_DIRECTORY_END -->
+
 ## PFIFO / MMIO
 
 | Item | Type | What it tests | Full technical reference |
