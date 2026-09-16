@@ -239,3 +239,16 @@ When an open PR moves, update the reviewed SHA/date and mutable implementation/r
 [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] turns accepted and held PR lessons into a searchable mechanism catalog. Each detail page links back to the relevant PR evidence and explicitly separates historical measurements from reviewed-main behavior.
 <!-- HOTPATH_REDESIGN_XLINK_END -->
 
+<!-- ISSUE106_LESSONS_START -->
+## Issue #106 / PR #119 — surface authority and transition debugging
+
+| Reference | Purpose |
+| --- | --- |
+| [PGR2 Race-to-Menu Corruption — Lessons Learned](PGR2-Race-to-Menu-Corruption-Lessons) | Canonical root-cause, rejected hypotheses, ownership model, and reusable lessons |
+| [Graphics Transition Debugging Tools](Graphics-Transition-Debugging-Tools) | Deterministic runner, guest/window capture, RenderDoc, stable resource identity, and writer traces |
+| [PR #119 implementation history](PR-0119-vk-preserve-guest-writes-over-cached-surfaces) | Files changed, repair shape, and focused validation |
+
+The issue established that a texture cache can correctly upload and retain bytes that another stale representation already wrote incorrectly. Review surface/guest-memory authority and consumer-specific dirty clients before adding cache flushes, queue waits, or broad revalidation.
+
+A PR is implementation history. The canonical subject page is the go-to reference for the mechanism and future investigations.
+<!-- ISSUE106_LESSONS_END -->

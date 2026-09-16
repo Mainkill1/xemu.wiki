@@ -1000,6 +1000,28 @@ The evidence directory contains source-pinned reports showing exactly how each t
 
 ---
 
+<!-- ISSUE106_TOOLS_START -->
+## Graphics transition diagnostics learned from issue #106
+
+Use [Graphics Transition Debugging Tools](Graphics-Transition-Debugging-Tools) when a defect appears only across a scene, resource, cache, snapshot, or renderer transition.
+
+The toolchain includes:
+
+- deterministic fresh-state retail transition runner and role matrix;
+- exact source/executable/config/HDD/input identity manifest;
+- first and delayed target checkpoints;
+- renderer-produced guest output plus real host-window capture;
+- RenderDoc in-process capture at the NV2A guest-flip boundary;
+- stable binding/image/surface lifetime IDs to correlate external GPU resources;
+- BC staging-payload verification;
+- bounded binary Vulkan transition trace;
+- target-range surface/texture writer trace;
+- dirty-client producer/consumer audit;
+- negative controls and repeat-run qualification.
+
+Do not use a frontend capture or RenderDoc overlay FPS as proof of guest Vulkan progress. Capture and timing boundaries must be tied to guest work.
+<!-- ISSUE106_TOOLS_END -->
+
 # Related pages
 
 - [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]

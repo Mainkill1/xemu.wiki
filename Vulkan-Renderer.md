@@ -403,6 +403,23 @@ The validated research set adds [[Frame-Scoped Texture Trust|Hot-Path-Vulkan-Fra
 The current renderer contains several source-confirmed synchronization, presentation, descriptor, PVIDEO, coherency, and memory-placement targets. See [[Vulkan Throughput Candidates|Vulkan-Throughput-Candidates]].
 <!-- VULKAN_THROUGHPUT_RENDERER_END -->
 
+<!-- ISSUE106_VULKAN_COHERENCE_START -->
+## Surface/guest-memory coherence lesson from issue #106
+
+The PGR2 race-to-menu corruption was not caused by the consuming shader, descriptor, initial BC upload, or final presentation. A cached dirty surface later downloaded older contents over newer overlapping guest bytes; the texture cache then correctly uploaded those corrupted bytes.
+
+When diagnosing a corrupt sampled image:
+
+```text
+inspect exact bound image
+    → if already corrupt, identify its last writer
+    → correlate external resource ID with stable xemu lifetime/key identity
+    → trace overlapping authority transitions and before/after hashes
+```
+
+A cached surface must surrender authority after a newer overlapping guest/PGRAPH write. The repair history is [PR #119](PR-0119-vk-preserve-guest-writes-over-cached-surfaces); the canonical explanation is [PGR2 Race-to-Menu Corruption — Lessons Learned](PGR2-Race-to-Menu-Corruption-Lessons). The capture and writer-trace methods are documented in [Graphics Transition Debugging Tools](Graphics-Transition-Debugging-Tools).
+<!-- ISSUE106_VULKAN_COHERENCE_END -->
+
 ## Related pages
 
 - [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]]

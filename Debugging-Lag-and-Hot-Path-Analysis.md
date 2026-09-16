@@ -895,6 +895,23 @@ After Release + DWARF attribution identifies a candidate path, consult [[Hot-Pat
 After finding a hot path, classify the proposed change with [[Performance Optimization Catalog|Performance-Optimization-Catalog]]. Transient-buffer growth, prepared layouts and exact lookup tables can be good optimizations without being shortcuts.
 <!-- PERFORMANCE_TAXONOMY_XLINK_END -->
 
+<!-- ISSUE106_PROGRESS_CLOCK_START -->
+## Guest progress versus host presentation
+
+Issue #106 demonstrated a common attribution trap: the host OpenGL presentation loop can repeatedly present one completed guest image and report thousands of host presents per second. That value is not guest FPS, guest flips, or useful Vulkan renderer throughput.
+
+For correctness or performance experiments, use a guest-visible clock:
+
+```text
+guest flip or frame sequence
+fixed guest instruction/progress marker
+exact transition admission point
+in-process renderer event associated with guest work
+```
+
+For graphics corruption, capture both the renderer-produced guest/display image and the final host window. See [Graphics Transition Debugging Tools](Graphics-Transition-Debugging-Tools) and [PGR2 Race-to-Menu Corruption — Lessons Learned](PGR2-Race-to-Menu-Corruption-Lessons).
+<!-- ISSUE106_PROGRESS_CLOCK_END -->
+
 ## Related pages
 
 - [[Performance]]

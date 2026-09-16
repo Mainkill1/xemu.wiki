@@ -375,6 +375,26 @@ command-buffer generation/batch where relevant
 | `hw/xbox/mcpx/apu/*` | Guest-memory-backed APU/audio processing |
 | `hw/xbox/mcpx/nvnet/*` | Guest network descriptors/buffer DMA behavior |
 
+<!-- ISSUE106_MEMORY_AUTHORITY_START -->
+## Dirty clients are consumer-specific ordering streams
+
+A dirty bitmap read can be destructive. `memory_region_test_and_clear_dirty()` acknowledges one client's notification; it is not a durable global history of writes.
+
+Issue #106 showed why independent consumers cannot always share a client:
+
+```mermaid
+flowchart LR
+    A[CPU or device write] --> B[Mark texture client]
+    A --> C[Mark surface client]
+    B --> D[Texture consumer clears texture notification]
+    C --> E[Surface consumer still sees its notification]
+```
+
+If texture, vertex, and surface coherency share one client, the first consumer can erase evidence required by another. Document each client's producers, consumers, authority meaning, accelerator coverage, reset behavior, and clear points.
+
+See [PGR2 Race-to-Menu Corruption — Lessons Learned](PGR2-Race-to-Menu-Corruption-Lessons) for the stale-surface readback failure and [Graphics Transition Debugging Tools](Graphics-Transition-Debugging-Tools) for the dirty-client audit procedure.
+<!-- ISSUE106_MEMORY_AUTHORITY_END -->
+
 ## Related Development
 
 - PR #80 — merged guarded texture reuse; demonstrates that DMA/source identity belongs in cache validation.
