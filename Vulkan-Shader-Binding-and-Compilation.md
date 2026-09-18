@@ -174,3 +174,29 @@ Key conclusions:
 - Persistent SPIR-V reuse is useful for known shaders, but cannot by itself hide never-before-seen specialization.
 
 For the architecture designed to cover that last case, continue with [[Vulkan Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]].
+
+<!-- RECENT_PR_SHADER_IDENTITY_START -->
+## Recent identity and hybrid-family lessons
+
+Three merged PRs refine what belongs in shader/pipeline identity.
+
+- [#131](https://github.com/Mainkill1/xemu/pull/131): values delivered as runtime uniforms must not create pipeline permutations unless they also affect executable or fixed-function state.
+- [#130](https://github.com/Mainkill1/xemu/pull/130): an unsupported global selector matters only when an active stage consumes the unsupported behavior.
+- [#129](https://github.com/Mainkill1/xemu/pull/129): canonical fallback-family availability and per-full-state owner admission are independent state.
+
+~~~mermaid
+flowchart LR
+    A[Guest state] --> B[Executable identity]
+    A --> C[Runtime uniform values]
+    A --> D[Fallback admission]
+    B --> E[Specialized pipeline family]
+    D --> F[Per-owner admitted/rejected state]
+    E --> G[Shared canonical fallback resources]
+    F --> G
+    C --> H[Uniform publication only]
+~~~
+
+Do not put a value into a pipeline/module key merely because it lives in a register copied near other pipeline state. Conversely, do not remove it until source generation, fixed-function state, reflection/layout, and host capability selection are proven independent.
+
+For asynchronous preparation, keep retry enrollment explicit. Completion/failure fan-out should update only owners that actually entered preparation.
+<!-- RECENT_PR_SHADER_IDENTITY_END -->

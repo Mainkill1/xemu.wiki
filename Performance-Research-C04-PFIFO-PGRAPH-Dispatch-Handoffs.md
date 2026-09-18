@@ -381,3 +381,35 @@ Compare at least:
 
 No performance gain is established by this documentation entry. The purpose of C04 is to turn a plausible coordination cost into a quickly falsifiable, source-pinned experiment.
 <!-- xemu-research:2026-09-15:C04:end -->
+
+<!-- RECENT_PR_C04_START -->
+## Recent evidence — lock ordering must include progress dependencies
+
+Merged PR [#132](https://github.com/Mainkill1/xemu/pull/132) demonstrates that a nominal lock order is not enough when progress requires another thread to acquire those locks.
+
+Renderer switching could reacquire PFIFO while holding PGRAPH, while framebuffer/backend synchronization needed the render thread to progress. The repair uses an explicit handoff admission, drops incompatible locks, services pending backend work during nonblocking renderer-lock retries, and sleeps on a progress event instead of spinning or servicing only once.
+
+~~~mermaid
+sequenceDiagram
+    participant S as Switch
+    participant P as PFIFO/PGRAPH
+    participant R as Renderer lock
+    participant B as Backend/framebuffer
+    S->>P: claim handoff admission
+    S->>P: publish flush then release incompatible locks
+    loop bounded retry
+        S->>R: try lock
+        alt busy
+            S->>B: service pending progress
+            S->>S: wait on progress event if needed
+        end
+    end
+    S->>R: drain outstanding lease
+    S->>P: finalize/init under defined ownership
+    S->>P: publish installed renderer
+~~~
+
+Reusable rules: never sleep while holding a lock needed by the progress path; use explicit admission; preserve pre-handoff ownership; use event-driven bounded retries; document the lock contract for progress callbacks.
+
+For concurrency fixtures, a controlled regression that removes a required progress step and reliably times out is stronger than a happy-path-only test.
+<!-- RECENT_PR_C04_END -->

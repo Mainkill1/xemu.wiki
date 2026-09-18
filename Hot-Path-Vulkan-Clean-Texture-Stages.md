@@ -237,3 +237,30 @@ See issue #95, PR #79/#80 where applicable, texture-related PR lessons, and [[Pu
 12. p50/p95/p99/max, texture-binding CPU, host CPU/GPU, RAM/VRAM.
 
 The route should remain Auto only if output equivalence and meaningful end-to-end benefit survive this same-binary qualification.
+
+<!-- RECENT_PR_TEXTURE_IDENTITY_START -->
+## Recent evidence — a clean handle is not a clean source
+
+Merged PR [#124](https://github.com/Mainkill1/xemu/pull/124) adds a required guard to all-clean texture reuse: re-resolve physical texture and palette sources before trusting a cached binding.
+
+A RAMIN DMA descriptor can change behind the same guest handle.
+
+~~~text
+same DMA handle != same guest physical source
+~~~
+
+~~~mermaid
+flowchart TD
+    A[Stage appears clean] --> B[Resolve texture source again]
+    B --> C[Resolve palette source again]
+    C --> D{Source identity still matches?}
+    D -->|No| E[Reference update/rebind]
+    D -->|Yes| F[Continue clean eligibility]
+~~~
+
+Use a focused negative control: bind red bytes through handle H, rewrite H to green bytes without a normal texture-state write, and require the next draw to observe green.
+
+Future reuse keys must list every identity that can mutate behind a stable handle: DMA base/limit/class/target, palette source, surface lifetime, and mapping generation.
+
+Draft PR #134 adds a related rule: an already-dummy disabled stage may bypass slow work, but its guest dirty state must survive for a later re-enable.
+<!-- RECENT_PR_TEXTURE_IDENTITY_END -->

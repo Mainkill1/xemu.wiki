@@ -57,3 +57,23 @@ Collect: `pipeline_lookups`, `pipeline_hits`, `pipeline_creations`, `shader_sour
 
 Follow the common protocol for source identities, previous-main/fixed-baseline controls, raw results, confidence and retail/XISO qualification. No gain becomes proven from a model, cache hit, local operation count, or shifted wait label alone.
 <!-- xemu-research:2026-09-15:G09:end -->
+
+<!-- RECENT_PR_G09_START -->
+## Recent evidence — remove runtime-uniform values from executable identity
+
+Merged PR [#131](https://github.com/Mainkill1/xemu/pull/131) gives a concrete key-minimization rule. Alpha reference and polygon-offset magnitudes are runtime fragment uniforms, yet their raw values also participated in pipeline identity.
+
+The fix canonicalizes only uniform-owned fields after the common state copy while leaving guest registers, dirty tracking, uniform generation, and shader polygon-offset logic intact.
+
+~~~mermaid
+flowchart LR
+    A[Guest state] --> B[Copy common pipeline state]
+    B --> C[Canonicalize runtime-uniform fields]
+    C --> D[Pipeline key]
+    D --> E[Foreground / fallback / background / publication]
+~~~
+
+A conservative dirty detector may remain conservative: a uniform-only write can enter the update path and then reuse the existing canonical pipeline.
+
+Apply the same canonicalization to every key producer/consumer. Before removing another field, prove it does not affect generated code, fixed-function state, reflection/layout, or host capability selection.
+<!-- RECENT_PR_G09_END -->

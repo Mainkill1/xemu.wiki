@@ -59,3 +59,29 @@ Collect: `fallback_draws`, `specialized_draws`, `compile_queue_age`, `publicatio
 
 Follow the common protocol for source identities, previous-main/fixed-baseline controls, raw results, confidence and retail/XISO qualification. No gain becomes proven from a model, cache hit, local operation count, or shifted wait label alone.
 <!-- xemu-research:2026-09-15:G07:end -->
+
+<!-- RECENT_PR_G07_START -->
+## Recent evidence — family availability is not owner admission
+
+Merged PRs [#129](https://github.com/Mainkill1/xemu/pull/129) and [#130](https://github.com/Mainkill1/xemu/pull/130) add two reusable hybrid-state rules.
+
+A canonical fallback pipeline may already exist while a full-state owner lacks specialized pipeline or binding metadata. PR #129 allows reuse of the complete shared fallback while preserving per-owner admission and retry state.
+
+~~~mermaid
+flowchart TD
+    A[Owner misses specialization] --> B{Canonical fallback ready?}
+    B -->|No| C[Retain bounded family preparation]
+    B -->|Yes| D{Owner admitted?}
+    D -->|No| E[Keep unchecked/rejected owner]
+    D -->|Yes| F[Create missing binding metadata]
+    F --> G[Execute fallback]
+    C --> H[Completion/failure]
+    H --> I[Fan out only to enrolled retry/tracked owners]
+~~~
+
+Shared family availability must not implicitly admit an unsupported sibling. Retry ownership must survive queue deferral, shader wait, construction failure/backoff, publication, and eviction.
+
+PR #130 shows that admission guards must inspect **consumed active state**. A global LSB mux selector is unsupported only when an active stage actually enables the mux. Inactive rows and zero-stage/final-only programs must not be rejected merely because a register contains an otherwise unsupported selector.
+
+Negative tests must activate the unsupported consumer, not only set the global selector.
+<!-- RECENT_PR_G07_END -->

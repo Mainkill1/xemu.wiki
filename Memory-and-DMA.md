@@ -411,3 +411,37 @@ See [[Development]].
 - [[NV2A Graphics Architecture|NV2A-Graphics-Architecture]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
 - [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]]
+
+<!-- RECENT_PR_MEMORY_DMA_START -->
+## Recent PR lessons — range validity, derived identity, and consumer spans
+
+### Validate the complete access — PR #121
+
+A ZPASS report is 16 bytes. Proving only that its starting offset is inside a DMA object is insufficient. Validate the complete record against the RAMIN descriptor, its inclusive DMA limit, VRAM's exclusive size, and integer overflow. Use subtraction-safe arithmetic and test exact fits plus one-byte-short spans.
+
+### Stable handle does not imply stable backing — PR #124
+
+A RAMIN DMA descriptor can be rewritten behind the same handle. Any cache whose correctness depends on the physical source must re-resolve or version that source before reuse.
+
+### Stored compressed layout is not sampled LOD — PR #127
+
+BC cubemap storage must count a complete 4x4 block even for 1x1 mips, and every encoded mip contributes to face stride even if sampling later clamps LOD. Compute stored layout once, align the completed face once, and reject overflow before pointer arithmetic.
+
+~~~text
+1x1 BC1 -> one 8-byte encoded block -> nonzero face stride -> six distinct faces
+~~~
+
+### Resolve the full consumed span before pointer formation — PR #125
+
+OpenGL vertex fetch now resolves the complete bytes consumed, reconciles overlapping GPU-authored surfaces, refreshes the vertex mirror, and only then performs CPU-side constant-attribute decoding. A stride of zero consumes one complete element.
+
+~~~mermaid
+flowchart LR
+    A[Vertex fetch state] --> B[Checked consumed span]
+    B --> C[DMA/VRAM bounds]
+    C --> D[Reconcile newest representation]
+    D --> E[Form pointer / decode / draw]
+~~~
+
+These rules express one principle: **numerical address, guest handle, and current byte authority are separate identities**.
+<!-- RECENT_PR_MEMORY_DMA_END -->

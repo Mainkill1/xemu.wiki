@@ -317,3 +317,24 @@ For [[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]], record both the selec
 
 Approximate routes—especially native reciprocal estimates—must report numerical divergence separately from performance. Exact routes must include a negative control that deliberately violates the admission assumption and proves that the reference/fallback path still protects the guest state.
 <!-- VCPU_SHORTCUT_XLINK_END -->
+
+<!-- RECENT_PR_SHORTCUT_GUARD_START -->
+## Correctness invariants must run before route selection
+
+Merged PR [#123](https://github.com/Mainkill1/xemu/pull/123) is a direct shortcut-design lesson.
+
+Disabling **Process vertex packets in bulk** exposed a path where oversized array packets could bypass dispatcher-level complete-packet capacity validation and reach scalar handlers. The preflight belonged to the operation, not to the optimized bulk route.
+
+~~~mermaid
+flowchart TD
+    A[Incoming packet] --> B[Validate complete packet / capacity / atomicity]
+    B -->|Invalid| C[Reject consistently]
+    B -->|Valid| D{Shortcut policy}
+    D -->|Bulk| E[Bulk handler]
+    D -->|Reference| F[Scalar/trace handler]
+~~~
+
+A maintained reference route is not merely “the old code.” It must preserve every correctness invariant used by the optimized route.
+
+Qualification should cover invalid/oversized input with optimized, forced-reference, and tracing routes and compare exact rejection/consumption behavior.
+<!-- RECENT_PR_SHORTCUT_GUARD_END -->

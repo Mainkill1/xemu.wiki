@@ -325,3 +325,28 @@ See [[Development]].
 - [[Vulkan Renderer|Vulkan-Renderer]]
 - [[OpenGL vs Vulkan|Graphics-Backend-Comparison]]
 - [[Performance Methodology|Performance-Methodology]]
+
+<!-- RECENT_PR_OPENGL_RENDERER_START -->
+## Recent correctness lessons for OpenGL fast paths
+
+Merged PR [#125](https://github.com/Mainkill1/xemu/pull/125) adds two durable rules.
+
+### Reconcile newest representation before CPU-side decode
+
+For vertex fetches, compute the complete consumed span first. If a GPU-authored surface overlaps it, reconcile that surface before refreshing the GL vertex mirror or decoding constant attributes. Invalid DMA/VRAM spans reject the segment instead of using stale bytes.
+
+### Draw-scope lifecycle is monotonic
+
+A BEGIN/END scope can flush several segments. Once any segment has submitted, a later rejected or empty segment must not erase that fact.
+
+~~~text
+EMPTY -> REJECTED is still no submission
+REJECTED -> SUBMITTED becomes submitted
+SUBMITTED -> REJECTED remains submitted
+SUBMITTED -> EMPTY remains submitted
+~~~
+
+Latch query ownership, target, and write masks at begin and consume them once at end.
+
+Merged PR [#127](https://github.com/Mainkill1/xemu/pull/127) adds the failure-side rule: on invalid texture source layout or generation failure, unbind affected targets, release retained stage references, and leave guest dirty state set for retry. Failure cleanup is part of fast-path correctness.
+<!-- RECENT_PR_OPENGL_RENDERER_END -->

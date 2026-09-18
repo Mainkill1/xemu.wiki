@@ -730,3 +730,27 @@ cleanup-receipt.txt
 - [Pull Request Lessons](Pull-Request-Lessons)
 - [Issue #106](https://github.com/Mainkill1/xemu/issues/106)
 - [PR #119](https://github.com/Mainkill1/xemu/pull/119)
+
+<!-- RECENT_PR_GRAPHICS_TOOLS_START -->
+## Recent diagnostic techniques worth retaining
+
+### Prior-storage sentinel — PR #138
+
+When a producer feeds byte comparison, hashing, reflection-sized copies, or cache keys, run it twice from identical guest state with differently canary-filled output storage. Compare exactly the byte ranges downstream consumes. A failure means the experiment is comparing memory history rather than semantic state.
+
+### Same-handle remap capsule — PR #124
+
+Keep the guest handle constant while rewriting its RAMIN descriptor to a different physical source. This detects caches that confuse handle identity with source identity.
+
+### Verify test admission first — PR #127
+
+If an exact guest test produces zero records or an unexpected skip, confirm profile, test ID, and xemu-only enable flags before changing emulator code. A test-environment correction is not an emulator fix.
+
+### Controlled regression for concurrency — PR #132
+
+For a lock/progress fix, deliberately remove one required progress-service step in a local regression build and require the fixture to time out. This proves the test covers the dependency cycle.
+
+### Current-main control for questionable oracle — PR #122
+
+When a focused leaf fails on the candidate, run the same leaf on current main. If both fail identically, the oracle may encode a different ownership/timing contract. Define the intended contract before changing production code.
+<!-- RECENT_PR_GRAPHICS_TOOLS_END -->

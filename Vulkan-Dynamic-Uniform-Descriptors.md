@@ -265,3 +265,23 @@ Reject if dynamic binds/ring management erase gains, stable texture-set invalida
 
 PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
 <!-- UNPROVEN_FULL_REFERENCE_END -->
+
+<!-- RECENT_PR_DESCRIPTOR_RESEARCH_START -->
+## Recent descriptor/uniform evidence
+
+Draft PRs [#134](https://github.com/Mainkill1/xemu/pull/134) and [#135](https://github.com/Mainkill1/xemu/pull/135) provide narrower evidence for this broader design.
+
+#134 shows that descriptor capacity can be consumed after a slow texture traversal even when the final image/sampler identity is unchanged. Its model retains a publication-required obligation until actual descriptor publication.
+
+#135 shows a separate dependency: effective texture scale may need shader-uniform reconciliation even when descriptor identity is otherwise stable.
+
+~~~text
+image/sampler descriptor identity
+uniform-buffer location/offset identity
+shader-derived texture values such as texScale
+~~~
+
+A dynamic-offset design should not collapse these into one “textures changed” bit. Measure descriptor identity changes, publication calls, descriptor writes, uniform-offset changes, scale reconciliations, actual uniform writes, and capacity rollovers separately.
+
+These drafts do not yet prove ordinary dynamic UBO descriptors are a net win; they improve the dependency model needed to test that proposal.
+<!-- RECENT_PR_DESCRIPTOR_RESEARCH_END -->

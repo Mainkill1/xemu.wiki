@@ -252,3 +252,36 @@ The issue established that a texture cache can correctly upload and retain bytes
 
 A PR is implementation history. The canonical subject page is the go-to reference for the mechanism and future investigations.
 <!-- ISSUE106_LESSONS_END -->
+
+<!-- RECENT_PR_LESSONS_20260918_START -->
+## Recent PR lessons — September 16–18, 2026
+
+These entries preserve **durable engineering lessons** from the recent PR sequence. The PR page is implementation/test history; the linked subject page remains the primary technical reference.
+
+| PR | Subject | Durable lesson | Primary reference |
+| --- | --- | --- | --- |
+| [#120](PR-0120-Merge-upstream-through-f9b14039-with-guarded-DXGI-presentation) | Merge upstream through f9b14039 with guarded DXGI presentation | Optional host integrations must have a truly inactive path. Initialization/fallback work can regress performance even when the feature is effectively unused; gate setup on effective use and back off after failure. | [Performance-Methodology](Performance-Methodology) |
+| [#121](PR-0121-PGRAPH-validate-complete-ZPASS-report-bounds) | PGRAPH: validate complete ZPASS report bounds | Validate the complete memory transaction, not merely its starting address. Model inclusive DMA limits, exclusive backing sizes, and overflow with subtraction-safe arithmetic. | [Memory-and-DMA](Memory-and-DMA) |
+| [#122](PR-0122-Vulkan-retire-idle-queued-reports-without-a-command-buffer) | Vulkan: retire idle queued reports without a command buffer | A shared finish or retirement API can have a CPU-only branch. Instrument the actual operation rather than inferring a GPU wait from a function name, and make ownership timing explicit in oracles. | [Performance-Research-G03-Deferred-Report-Completion](Performance-Research-G03-Deferred-Report-Completion) |
+| [#123](PR-0123-PGRAPH-validate-array-packets-before-bulk-selection) | PGRAPH: validate array packets before bulk selection | Correctness invariants belong before optimization/reference-route selection. A performance toggle must never disable packet bounds, atomicity, or rejection rules. | [Using-Hot-Path-Shortcuts](Using-Hot-Path-Shortcuts) |
+| [#124](PR-0124-Vulkan-revalidate-texture-DMA-sources-before-clean-reuse) | Vulkan: revalidate texture DMA sources before clean reuse | Stable guest handle identity is not stable source identity. Re-resolve indirect DMA and palette sources before a clean reuse shortcut. | [Hot-Path-Vulkan-Clean-Texture-Stages](Hot-Path-Vulkan-Clean-Texture-Stages) |
+| [#125](PR-0125-OpenGL-reconcile-GPU-surfaces-before-vertex-fetches) | OpenGL: reconcile GPU surfaces before vertex fetches | Resolve the complete consumed span and newest representation before CPU pointers or decoding. Scope lifecycle must stay submitted once any segment submits. | [OpenGL-Renderer](OpenGL-Renderer) |
+| [#127](PR-0127-OpenGL-use-checked-cubemap-face-stride) | OpenGL: use checked cubemap face stride | Stored compressed layout and sampled LOD are different concepts. Count complete BC blocks and mips, reject overflow before pointer arithmetic, and preserve retry dirtiness on failure. | [Memory-and-DMA](Memory-and-DMA) |
+| [#129](PR-0129-Vulkan-retain-hybrid-fallback-family-preparation) | Vulkan: retain hybrid fallback family preparation | Shared family availability and per-owner admission are separate state. Retry ownership must survive deferral or failure, and fan-out only updates enrolled owners. | [Performance-Research-G07-Hybrid-Ubershader-Specialization](Performance-Research-G07-Hybrid-Ubershader-Specialization) |
+| [#130](PR-0130-Vulkan-admit-fallback-combiners-without-active-mux) | Vulkan: admit fallback combiners without active mux | Admission checks should inspect state actually consumed by active work. A global unsupported mode is irrelevant when no active stage uses it. | [Performance-Research-G07-Hybrid-Ubershader-Specialization](Performance-Research-G07-Hybrid-Ubershader-Specialization) |
+| [#131](PR-0131-Vulkan-remove-uniform-only-pipeline-key-permutations) | Vulkan: remove uniform-only pipeline key permutations | Pipeline identity should exclude values proven runtime-uniform-only. Canonicalize consistently across lookup, fallback, background work, and publication. | [Performance-Research-G09-Pipeline-Key-Minimization](Performance-Research-G09-Pipeline-Key-Minimization) |
+| [#132](PR-0132-PGRAPH-remove-PFIFO-PGRAPH-inversion-from-renderer-switching) | PGRAPH: remove PFIFO/PGRAPH inversion from renderer switching | Lock ordering is insufficient when progress depends on another thread acquiring those locks. Use phased handoff, nonblocking acquisition, bounded progress service, and event-driven retry. | [Performance-Research-C04-PFIFO-PGRAPH-Dispatch-Handoffs](Performance-Research-C04-PFIFO-PGRAPH-Dispatch-Handoffs) |
+| [#133](PR-0133-Vulkan-attribute-report-queue-lifecycle-on-current-main) | Vulkan: attribute report queue lifecycle on current main | Lifecycle telemetry should record interpretable aggregate state and do zero accounting when disabled. Wait attribution is not proof of legal deferral. | [Performance-Research-G03-Deferred-Report-Completion](Performance-Research-G03-Deferred-Report-Completion) |
+| [#138](PR-0138-NV2A-initialize-unused-pixel-shader-bump-uniforms) | NV2A: initialize unused pixel-shader bump uniforms | Any producer whose reflected bytes are compared or copied must initialize those bytes deterministically. Shared correctness prerequisites belong identically beneath both benchmark roles. | [Performance-Research-G01-Warm-Shader-Uniform-Work](Performance-Research-G01-Warm-Shader-Uniform-Work) |
+
+### Open/draft reviewed-head notes
+
+Open PRs can move. These notes are bounded to the reviewed head and are not implementation-status claims.
+
+| PR | Reviewed head | Lesson carried into Wiki | Primary reference |
+| --- | --- | --- | --- |
+| [#134](https://github.com/Mainkill1/xemu/pull/134) | 4359f048 | Descriptor publication obligation survives until actual publication. | [G05](Performance-Research-G05-Descriptor-Reuse-and-Capacity) |
+| [#135](https://github.com/Mainkill1/xemu/pull/135) | 071c1d06 | Reconcile texture-derived uniforms at the consumer and measure actual writes. | [G01](Performance-Research-G01-Warm-Shader-Uniform-Work) |
+| [#136](https://github.com/Mainkill1/xemu/pull/136) | 5f2c93ee | Compile-time-disabled text diagnostics should be true no-ops. | [Debugging Tools](Debugging-Tools-and-Commands) |
+| [#137](https://github.com/Mainkill1/xemu/pull/137) | 8311cfd8 | Disabled or already-written event logging returns before string work or mutex acquisition. | [Debugging Tools](Debugging-Tools-and-Commands) |
+<!-- RECENT_PR_LESSONS_20260918_END -->

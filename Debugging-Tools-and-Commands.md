@@ -1050,3 +1050,41 @@ The [[vCPU Shortcut Candidates|vCPU-Shortcut-Candidates]] campaign adds a genera
 
 Use `objdump`, `addr2line`, ETW/WPA/xperf, bounded counters, and focused instruction oracles together; no one tool establishes both reachability and correctness.
 <!-- VCPU_SHORTCUT_XLINK_END -->
+
+<!-- RECENT_PR_INSTRUMENTATION_START -->
+## Instrumentation must disappear when disabled
+
+Draft PRs [#136](https://github.com/Mainkill1/xemu/pull/136) and [#137](https://github.com/Mainkill1/xemu/pull/137), plus merged PR [#133](https://github.com/Mainkill1/xemu/pull/133), expose a recurring profiling hazard: **a disabled diagnostic can still be hot-path work**.
+
+### Compile-time disabled debug groups
+
+If DEBUG_VK is zero, text-debug macros should compile to no-ops. Do not leave indentation updates, formatting preparation, counters, or other state whose only purpose is disabled text output. Correctness mechanisms such as VK_CHECK remain separate.
+
+### Opt-in event logs
+
+A one-shot event logger should avoid string decoding and mutex acquisition after initialization when no output file is configured or the event has already been written.
+
+~~~c
+if (!logger_enabled)
+    return;
+bit = 1u << typed_event;
+if (atomic_written & bit)
+    return;
+lock();
+if (!(atomic_written & bit)) {
+    atomic_written |= bit;
+    write_event(event);
+}
+unlock();
+~~~
+
+Use typed event IDs, one-time initialization, an atomic once-bit, and take the lock only on the rare actual write.
+
+### Schema feature identity
+
+PR #133 advertises report_lifecycle as a feature. A schema number alone is not enough when optional groups share a version. Declare enabled feature groups and define whether absent fields mean zero, disabled, or unavailable.
+
+Every instrumentation facility should have a disabled-path test: no file I/O, no lifecycle accounting, no mutex, no string decode/format, no global state mutation, and no per-call clock read unless the metric is enabled.
+
+Acceptance timing still comes from an uninstrumented Release executable.
+<!-- RECENT_PR_INSTRUMENTATION_END -->

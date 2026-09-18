@@ -59,3 +59,31 @@ Collect: `descriptor_allocations`, `descriptor_updates`, `descriptor_hits`, `liv
 
 Follow the common protocol for source identities, previous-main/fixed-baseline controls, raw results, confidence and retail/XISO qualification. No gain becomes proven from a model, cache hit, local operation count, or shifted wait label alone.
 <!-- xemu-research:2026-09-15:G05:end -->
+
+<!-- RECENT_PR_G05_START -->
+## Recent evidence — retained publication obligations
+
+Draft PR [#134](https://github.com/Mainkill1/xemu/pull/134) separates **descriptor-visible identity** from **the obligation to publish it**.
+
+A slow texture traversal can validate sources, upload bytes, retry a bind, or abandon a draw. Publication should be requested only when descriptor-visible identity changes, but once requested that obligation must survive until descriptor publication actually succeeds.
+
+~~~mermaid
+flowchart TD
+    A[Validate stages] --> B{Descriptor identity changed?}
+    B -->|No| C[Keep publication state]
+    B -->|Yes| D[Set publication required]
+    D --> E{Abandoned or retried?}
+    E -->|Yes| F[Retain obligation]
+    E -->|No| G[Update descriptor set]
+    F --> G
+    G --> H[Clear only after publication]
+~~~
+
+Do not clear the obligation because a draw was rejected, a retry found the same binding, uniform reconciliation completed, or a stage became temporarily disabled. PR #134 also preserves guest dirty state when an already-dummy stage bypasses slow work so a later re-enable still performs required work.
+
+PR #135 adds a separate dependency: texture-scale uniform reconciliation may use publication as a trigger, but must not consume descriptor ownership.
+
+Track descriptor identity changes, obligations created/carried, actual descriptor updates/writes, rollovers, and uniform-only reconciliation separately.
+
+**Reviewed head:** #134 draft 4359f048.
+<!-- RECENT_PR_G05_END -->

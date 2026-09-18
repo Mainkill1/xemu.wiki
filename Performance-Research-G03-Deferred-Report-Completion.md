@@ -59,3 +59,31 @@ Collect: `report_depth`, `report_age`, `first_guest_read`, `publish_time`, `gpu_
 
 Follow the common protocol for source identities, previous-main/fixed-baseline controls, raw results, confidence and retail/XISO qualification. No gain becomes proven from a model, cache hit, local operation count, or shifted wait label alone.
 <!-- xemu-research:2026-09-15:G03:end -->
+
+<!-- RECENT_PR_G03_START -->
+## Recent evidence — CPU retirement is not always GPU completion
+
+Merged PRs [#122](https://github.com/Mainkill1/xemu/pull/122) and [#133](https://github.com/Mainkill1/xemu/pull/133) narrow this investigation.
+
+PR #122 proved that a pending report queue can require CPU-side in-order retirement with no active Vulkan command buffer.
+
+~~~mermaid
+flowchart TD
+    A[PFIFO idle and report queue nonempty] --> B{Active GPU work?}
+    B -->|Yes| C[Submit/wait/query as required]
+    B -->|No| D[No GPU submit or wait]
+    C --> E[Retire queue in order]
+    D --> E
+    E --> F[Publish guest report]
+~~~
+
+Do not infer a fence wait from a function named finish. Instrument the branch actually taken.
+
+PR #133 then measured the Morrowind lifecycle with aggregate telemetry: one clear/report pair and one STALLED submit/wait per measured guest frame, with every entry retired in its enqueue frame. That identifies a current cost but does **not** prove a progress-safe later publication point.
+
+Ownership timing is part of the contract. A queued report may retain a DMA object address and decode its descriptor later rather than snapshot descriptor words at enqueue. A test that assumes the opposite can fail on both candidate and current-main control.
+
+Telemetry should record only interpretable aggregate fields and explicitly advertise feature groups. Disabled telemetry must do no lifecycle accounting.
+
+**Current conclusion:** optimize work before the ordered completion point first; arbitrary report deferral remains unproven.
+<!-- RECENT_PR_G03_END -->

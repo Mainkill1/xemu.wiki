@@ -57,3 +57,34 @@ Collect: `bind_calls`, `uniform_checks`, `actual_ubo_writes`, `descriptor_update
 
 Follow the common protocol for source identities, previous-main/fixed-baseline controls, raw results, confidence and retail/XISO qualification. No gain becomes proven from a model, cache hit, local operation count, or shifted wait label alone.
 <!-- xemu-research:2026-09-15:G01:end -->
+
+<!-- RECENT_PR_G01_START -->
+## Recent evidence — deterministic producers and consumer-owned reconciliation
+
+PRs [#138](https://github.com/Mainkill1/xemu/pull/138) and [#135](https://github.com/Mainkill1/xemu/pull/135) sharpen this investigation.
+
+PR #138 found that reflected stage-zero bump fields were not initialized. They are semantically unused for bump luminance, but both renderers can compare/copy complete reflected arrays. Identical guest state could therefore appear dirty because prior storage differed.
+
+~~~text
+semantic field unused by guest feature
+        !=
+byte may remain undefined when downstream compares/copies the reflected field
+~~~
+
+~~~mermaid
+flowchart LR
+    A[Guest state] --> B[Deterministic complete uniform value]
+    B --> C[Renderer derived values]
+    C --> D{Published bytes differ?}
+    D -->|No| E[Skip staging]
+    D -->|Yes| F[Stage and publish after success]
+~~~
+
+Retain the #138 sentinel oracle: prefill two output structures with different canaries, run the production producer with identical state, then compare every reflected byte range consumed by the renderer.
+
+PR #135 separates descriptor-visible texture identity from shader-uniform inputs. Reconcile the four effective texture-scale values at the uniform consumer rather than rebuilding every fragment uniform. If another condition already guarantees a full vertex-uniform refresh, do not scan dirty arrays merely to rediscover the same decision.
+
+The earlier claim that fewer reconciliation calls necessarily reduce UBO uploads was withdrawn because the parent already compares bytes before staging. Track actual PSH/VSH writes, staged bytes, descriptor writes, and capacity requests separately from preparation calls.
+
+**Reviewed heads:** #138 merged prerequisite 0dc89c00; #135 draft 071c1d06. #135 remains bounded research evidence.
+<!-- RECENT_PR_G01_END -->

@@ -491,3 +491,27 @@ Use [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] and its same-binary bypass/referen
 - [[OpenGL vs Vulkan|Graphics-Backend-Comparison]]
 - [[Vulkan Performance|Vulkan-Performance]]
 - [[Development]]
+
+<!-- RECENT_PR_METHOD_LESSONS_START -->
+## Recent performance-method lessons
+
+### Shared correctness prerequisites below both roles — PR #138
+
+If a bug affects bytes, state, or control used by both reference and candidate, repair it identically in both roles before measuring the optimization. Record the exact prerequisite commit in both source identities.
+
+### Measure downstream work — PR #135
+
+Do not infer fewer uploads from fewer reconciliation calls. Prefer actual uniform writes, staged bytes, descriptor writes, submissions, and waits by reason.
+
+### Order sensitivity is not acceptance evidence — PR #134
+
+If A/B order materially changes the result, keep the numbers as diagnostic history but rerun exact-head balanced order before acceptance.
+
+### Optional integrations need a true inactive-path control — PR #120
+
+An optional host path can regress performance even when it eventually falls back. Gate initialization on effective use, back off after failed setup, compare against a build where the integration is absent, and test runtime setting transitions.
+
+### Attribution is not throughput — PR #133
+
+A measured multi-millisecond wait identifies where time is spent. It does not prove that the wait can be removed or overlapped. Acceptance requires a dependency-preserving candidate that improves fixed guest progress in an uninstrumented build.
+<!-- RECENT_PR_METHOD_LESSONS_END -->
