@@ -281,6 +281,18 @@ A full XISO run also measures performance. Retain timed leaf rows (iterations an
 
 The [`a6a1b9d677` build](https://github.com/Mainkill1/xemu/pull/147) (stripped EXE SHA-256 `f743dfc73ea749017009e6e53ac1af7f44271bd8558341d423e77e449ce0f34e`) completed the full Vulkan perf suite: 157/157 records (152 timed leaves, five groups), 1,789 measured iterations, 80.616 s summed leaf duration, 102.685 s host wall, functional-hash oracle PASS, and zero VUIDs. Validation was active, live markers were unavailable, and this XISO cell has no matched main control, so these are exact-head performance reference values rather than an established suite speedup. Cold Prewarm scheduled no jobs; the run also saved a 3,170,698-byte driver cache. The separate matched-cache PGR2 pair measured pipeline-worker construction at 44.941 ms without versus 4.740 ms with restored cache, and startup p99 at 40.232 versus 35.479 ms; one pair is descriptive, not repeatability proof. See [PR #147](https://github.com/Mainkill1/xemu/pull/147) and its [exact-head release](https://github.com/Mainkill1/xemu/releases/tag/pr147-vk-pipeline-cache-a6a1b9d6-20260919).
 
+### Main `1b582a35` three-run XISO reference (2026-09-19)
+
+The [optimized merged-main release](https://github.com/Mainkill1/xemu/releases/tag/xemu-upstream-f9b14039-main-1b582a35-win64-20260919) (tree `7e17df76`, stripped EXE SHA-256 `6a0459ccd3d14b664994fdb70e211ca87715cb59b18f0c76520058bdc483ee1a`) is the dated default Mainkill1 `main` reference. Three consecutive GUI-session runs used identical ISO, catalog, canonical oracle, and settings: Vulkan on an RTX 3070 Ti at 1× scale, Prewarm, shader cache on, validation on, telemetry off, and zero warmup. Each passed 157/157 records (152 timed leaves, 1,789 iterations), the functional oracle, and zero VUIDs, then exited normally.
+
+| Run | Driver cache restored | Summed timed-leaf duration | Host suite wall time | Process CPU time |
+| --- | ---: | ---: | ---: | ---: |
+| 01, cold | 0 B | 81.522 s | 102.453 s | 213.063 s |
+| 02, warm | 3,170,698 B | 80.965 s | 101.050 s | 211.344 s |
+| 03, warm | 3,184,880 B | 80.578 s | 100.980 s | 210.750 s |
+
+The median timed-leaf total is **80.965 s** (range 80.578–81.522 s). These are validation-enabled suite-performance values, not retail FPS; unavailable live markers limit phase attribution. The earlier single PR #147 exact-head total of 80.616 s falls within this main spread, so this set does not establish a PR speedup. The release includes a sanitized [three-run summary asset](https://github.com/Mainkill1/xemu/releases/tag/xemu-upstream-f9b14039-main-1b582a35-win64-20260919) with exact input/config hashes and per-run totals.
+
 ## 13. Distinguish diagnostics from acceptance runs
 
 Intrusive tracing changes timing.
