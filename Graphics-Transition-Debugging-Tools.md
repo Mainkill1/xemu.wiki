@@ -277,6 +277,36 @@ xemu uses Vulkan for NV2A rendering and OpenGL for frontend/UI presentation. An 
 
 Issue #106 used **RenderDoc 1.46** through its in-process capture API at the NV2A Vulkan guest-flip boundary. This produced a capture containing the actual guest Vulkan draws.
 
+The same distinction mattered for [the Grabbed by the Ghoulies effect investigation](https://github.com/Mainkill1/xemu/issues/149): an external capture contained one OpenGL presentation draw, while an in-process capture contained the guest Vulkan draws. A small `.rdc` file or a visible screenshot is not proof that the correct API was captured.
+
+## Build and launch the capture-capable executable
+
+The build must explicitly enable RenderDoc. The default `renderdoc=auto` is not proof that `CONFIG_RENDERDOC` was defined in the resulting executable. Use the project's normal toolchain/build instructions with `-Drenderdoc=enabled`, then inspect the generated configuration before using the executable:
+
+```sh
+meson configure BUILD_DIR -Drenderdoc=enabled
+meson compile -C BUILD_DIR xemu
+rg 'CONFIG_RENDERDOC' BUILD_DIR/config-host.h
+```
+
+Adjust the configuration-header path to the selected Meson build tree. Confirm it defines `CONFIG_RENDERDOC`; an `#undef` means F10 will not request a guest capture. Record the source commit, executable SHA-256, RenderDoc version, renderer, and configuration used for the run.
+
+On Windows, launch the diagnostic executable through RenderDoc's CLI in the **interactive desktop session**. This is the command shape used for the Ghoulies capture; substitute your own paths and snapshot name:
+
+```powershell
+$rdoc = 'C:\Tools\RenderDoc\renderdoccmd.exe'
+$exe = 'C:\Path\To\xemu.exe'
+$config = 'C:\Path\To\xemu.toml'
+$capturePrefix = 'C:\Path\To\PrivateCaptures\guest-target'
+& $rdoc capture -d (Split-Path $exe) -c $capturePrefix $exe `
+    -name 'xemu-capture,debug-threads=on' -config_path $config `
+    -loadvm SNAPSHOT_NAME
+```
+
+For automated Windows GUI runs, invoke that command through the existing interactive PowerShell pipe. A noninteractive SSH desktop is not equivalent. Check that `renderdoc.dll` is loaded in xemu before sending any game input.
+
+The current Vulkan `pgraph_vk_debug_frame_terminator()` also requires `IsTargetControlConnected()` before honoring the F10 request. `renderdoccmd capture` can inject the API while reporting **no target-control connection**. If F10 produces no capture, check this condition before changing gameplay input or extending the run. The Ghoulies investigation used a **private, exact-source diagnostic build** that removed only this capture-control gate, logged API/start/end markers, and ended capture on the first guest flip after five seconds. It was not a rendering fix and must not silently become a release change.
+
 ## Correct trigger
 
 ```text
@@ -287,6 +317,10 @@ resource upload event  useful boundary for finding an earlier writer
 ```
 
 The RenderDoc overlay reported roughly 2,003–2,097 FPS while the same corrupted menu remained visible. That was the host presentation loop, not Xbox FPS.
+
+With `CONFIG_RENDERDOC`, xemu's **F10** requests one guest flip and **Shift+F10** requests five guest flips; these counts are frames, not seconds. Ctrl+F10 adds NV2A tracing. xemu's own F12 takes a screenshot; an external RenderDoc F12 hotkey may capture only the OpenGL presenter. A short animation can disappear during a five-frame capture or before a delayed replay trigger.
+
+For a time-limited, automatic diagnostic capture, arm it while the game is paused, wait for an explicit `StartFrameCapture` marker, then send the resume input. End it on the first guest flip after the chosen elapsed time, with a safety timeout. The validated Ghoulies sequence was controller connected → Start to reach pause → arm capture → verify start marker → B for about 250 ms → automatic end at about five seconds. No attack or movement input was needed. The marker check matters: a queued F10 request does not prove the guest Vulkan capture actually started.
 
 ## Capture API shape
 
@@ -308,7 +342,41 @@ Do not begin/end capture on arbitrary host presents. Store the guest frame/flip 
 
 ## Inspection workflow
 
-Within RenderDoc:
+First reject a presenter-only capture. `renderdoccmd` can convert the saved `.rdc` for a quick, scriptable API/event inventory:
+
+```powershell
+$capture = 'C:\Path\To\PrivateCaptures\capture.rdc'
+& $rdoc convert -f $capture -o "$capture.zip.xml" -c zip.xml
+Get-FileHash -Algorithm SHA256 $capture
+```
+
+Inspect the converted XML driver/API and draw calls. A useful Vulkan capture must contain the expected guest `vkCmdDraw*`, render passes, submissions, and the game color/depth attachments. An OpenGL capture with only the final blit is the wrong layer even if the window image shows the bug. The Ghoulies capture contained Vulkan guest draws and a 640×480 game target; the earlier external attempt contained one OpenGL presentation draw.
+
+`renderdoccmd` supports capture, conversion, replay, and thumbnail operations, but does **not** expose a pixel-history subcommand. Use QRenderDoc's embedded Python replay for repeatable analysis; GUI opening can supply the replay context while the inspection itself stays scripted. In the Python shell, `pyrenderdoc.Replay().BlockInvoke(callback)` supplies a replay controller. For a known game render target and pixel:
+
+```python
+import renderdoc as rd
+
+target = next(t.resourceId for t in pyrenderdoc.GetTextures()
+              if t.width == 640 and t.height == 480
+              and str(t.resourceId) == 'ResourceId::TARGET_ID')
+
+def inspect(replay):
+    changes = replay.PixelHistory(target, X, Y, rd.Subresource(),
+                                  rd.CompType.Typeless)
+    for change in changes:
+        print(change.eventId, change.Passed(), change.depthTestFailed,
+              change.shaderDiscarded, change.preMod, change.postMod)
+    replay.SetFrameEvent(EVENT_ID, False)
+    state = replay.GetPipelineState()
+    print(state.GetDepthTestState(), state.GetColorBlends())
+
+pyrenderdoc.Replay().BlockInvoke(inspect)
+```
+
+Replace `TARGET_ID`, `X`, `Y`, and `EVENT_ID` with values from **this capture**. Resource IDs and event IDs are not stable across captures. RenderDoc's [Python replay API](https://github.com/baldurk/renderdoc/blob/v1.x/renderdoc/api/replay/renderdoc_replay.h), [pixel-history guide](https://github.com/baldurk/renderdoc/blob/v1.x/docs/how/how_inspect_pixel.rst), and [QRenderDoc command-line implementation](https://github.com/baldurk/renderdoc/blob/v1.x/qrenderdoc/Code/qrenderdoc.cpp) document the relevant interfaces and options.
+
+Then, in the replay:
 
 1. Confirm the capture is Vulkan and contains expected guest draws.
 2. Locate the first draw that introduces the visible bad region into the color target.
