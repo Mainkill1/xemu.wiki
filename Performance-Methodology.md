@@ -51,6 +51,8 @@ The mainline source immediately relevant to the candidate. This answers:
 
 > Does this patch improve what would otherwise ship now?
 
+For the default xemu performance reference, use the latest published Mainkill1 `main` executable whose source tree matches the selected main head. Reuse that exact release asset across all repeated runs; do not rebuild main for each PR or run. If no asset matches the selected tree, build and publish it once, record its source and executable hashes, then use that same executable for the full reference series.
+
 ### Fixed/stable baseline
 
 A retained source/build whose behavior is already characterized. This answers:
@@ -87,7 +89,7 @@ Metrics must state what event they actually measure.
 | PresentMon / presentation FPS | Host-presented output when capture is valid | Guest CPU or GPU bottleneck cause |
 | CPU samples | Where host CPU time is spent | Whether reducing that symbol improves frame time |
 | GPU timestamps | GPU execution spans between timestamp points | CPU wait or presentation cost outside the timestamp region |
-| XISO duration | Suite/test throughput | Retail gameplay performance by itself |
+| XISO timed leaf and suite duration | Synthetic test throughput and the measured cost of named workload phases under the recorded settings | Retail gameplay FPS, or a candidate improvement without a matched reference |
 
 Never rename a proxy metric into a stronger claim. If the measurement is “guest display writes/s,” publish it as that, not “FPS.”
 
@@ -272,6 +274,12 @@ For each record, capture enough to identify:
 - Source/build identity.
 
 Large per-test tables should normally live in evidence files with a compact summary linked from the PR/wiki. The Wiki should explain what the test proves, not reproduce hundreds of rows.
+
+A full XISO run also measures performance. Retain timed leaf rows (iterations and total/average/median/p95/min/max duration), the suite's host wall time, renderer, validation and live-marker state. These numbers are descriptive even when a run is primarily used as a correctness gate. Compare performance only against a matched reference with equivalent conditions; active validation and missing live markers limit phase attribution and PR-grade speedup claims, but do not make recorded durations disappear.
+
+### PR #147 exact-head XISO reference (2026-09-19)
+
+The [`a6a1b9d677` build](https://github.com/Mainkill1/xemu/pull/147) (stripped EXE SHA-256 `f743dfc73ea749017009e6e53ac1af7f44271bd8558341d423e77e449ce0f34e`) completed the full Vulkan perf suite: 157/157 records (152 timed leaves, five groups), 1,789 measured iterations, 80.616 s summed leaf duration, 102.685 s host wall, functional-hash oracle PASS, and zero VUIDs. Validation was active, live markers were unavailable, and this XISO cell has no matched main control, so these are exact-head performance reference values rather than an established suite speedup. Cold Prewarm scheduled no jobs; the run also saved a 3,170,698-byte driver cache. The separate matched-cache PGR2 pair measured pipeline-worker construction at 44.941 ms without versus 4.740 ms with restored cache, and startup p99 at 40.232 versus 35.479 ms; one pair is descriptive, not repeatability proof. See [PR #147](https://github.com/Mainkill1/xemu/pull/147) and its [exact-head release](https://github.com/Mainkill1/xemu/releases/tag/pr147-vk-pipeline-cache-a6a1b9d6-20260919).
 
 ## 13. Distinguish diagnostics from acceptance runs
 
