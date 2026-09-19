@@ -362,6 +362,7 @@ target = next(t.resourceId for t in pyrenderdoc.GetTextures()
               and str(t.resourceId) == 'ResourceId::TARGET_ID')
 
 def inspect(replay):
+    replay.SetFrameEvent(LAST_CAPTURE_EVENT, False)
     changes = replay.PixelHistory(target, X, Y, rd.Subresource(),
                                   rd.CompType.Typeless)
     for change in changes:
@@ -374,7 +375,7 @@ def inspect(replay):
 pyrenderdoc.Replay().BlockInvoke(inspect)
 ```
 
-Replace `TARGET_ID`, `X`, `Y`, and `EVENT_ID` with values from **this capture**. Resource IDs and event IDs are not stable across captures. RenderDoc's [Python replay API](https://github.com/baldurk/renderdoc/blob/v1.x/renderdoc/api/replay/renderdoc_replay.h), [pixel-history guide](https://github.com/baldurk/renderdoc/blob/v1.x/docs/how/how_inspect_pixel.rst), and [QRenderDoc command-line implementation](https://github.com/baldurk/renderdoc/blob/v1.x/qrenderdoc/Code/qrenderdoc.cpp) document the relevant interfaces and options.
+Replace `TARGET_ID`, `X`, `Y`, `EVENT_ID`, and `LAST_CAPTURE_EVENT` with values from **this capture**. Move replay to the last event before requesting whole-capture pixel history: leaving replay on an earlier event can silently return only the earlier part of the history. Resource IDs and event IDs are not stable across captures. RenderDoc's [Python replay API](https://github.com/baldurk/renderdoc/blob/v1.x/renderdoc/api/replay/renderdoc_replay.h), [pixel-history guide](https://github.com/baldurk/renderdoc/blob/v1.x/docs/how/how_inspect_pixel.rst), and [QRenderDoc command-line implementation](https://github.com/baldurk/renderdoc/blob/v1.x/qrenderdoc/Code/qrenderdoc.cpp) document the relevant interfaces and options.
 
 Then, in the replay:
 
