@@ -340,6 +340,40 @@ if (capture_active_for_guest_flip()) {
 
 Do not begin/end capture on arbitrary host presents. Store the guest frame/flip sequence in the capture manifest.
 
+## Verified command-line capture and replay (2026-09-20)
+
+The PGR2 recurrence was captured without clicking through the RenderDoc UI. On the Windows GUI test session, use RenderDoc's CLI to launch a **RenderDoc-enabled diagnostic xemu**. A normal release binary may lack `CONFIG_RENDERDOC` and therefore cannot service xemu's F10 guest-flip request. Use a fresh private HDD and the same effective renderer/settings as the reproduction.
+
+```powershell
+$rdoc = 'C:\tools\RenderDoc_1.46_64\renderdoccmd.exe'
+$xemu = 'C:\builds\xemu-renderdoc-diagnostic.exe'
+$config = 'C:\captures\pgr2\xemu.toml'
+& $rdoc capture `
+    --capture-file='C:\captures\pgr2\guest-vulkan' `
+    --opt-ref-all-resources `
+    $xemu -name 'xemu-capture,debug-threads=on' -config_path $config
+```
+
+Launch from the interactive **GUI PowerShell session**, not an SSH service session. Wait until the corrupted menu is visible, then request the capture with xemu's F10 shortcut. On the test rig the input was sent by:
+
+```powershell
+& 'C:\xemu-lab\suite\send-xemu-key.ps1' `
+    -ProcessId $xemuPid -VirtualKey 121 -HoldMilliseconds 350
+```
+
+The private timed diagnostic used for this run logged `RENDERDOC_CAPTURE_START` and `RENDERDOC_CAPTURE_END elapsed_ms=5003 saved=1` at NV2A flips. Its five-second duration is a **diagnostic patch**, not the stock F10 behavior. Verify the saved capture by replaying it: the overlay can say “Capturing OpenGL” because xemu also has an OpenGL frontend. The decisive replay result here was `GraphicsAPI.Vulkan`. The 245 MB capture covered 10,979 guest draws; a capture that large should be retained privately and narrowed around the writer for the next attempt.
+
+RenderDoc 1.46 also supports automated replay through its embedded Python interpreter. This command runs a script supplied as a file, so resource inspection does not require manual GUI navigation:
+
+```powershell
+& 'C:\tools\RenderDoc_1.46_64\qrenderdoc.exe' `
+    --python 'C:\captures\pgr2\inspect.py'
+```
+
+The script can open the `.rdc` with `renderdoc.OpenCaptureFile()`, call `OpenCapture(renderdoc.ReplayOptions(), None)`, verify `GetAPIProperties().pipelineType`, enumerate `GetTextures()`, export a candidate with `SaveTexture()`, and obtain its in-capture history with `GetUsage(resourceId)`. [RenderDoc's texture export example](https://github.com/baldurk/renderdoc/blob/v1.x/docs/python_api/examples/show_texture.py) and [resource-usage example](https://github.com/baldurk/renderdoc/blob/v1.x/docs/python_api/examples/resource_usage.py) show the APIs; [the CLI source](https://github.com/baldurk/renderdoc/blob/v1.x/renderdoccmd/renderdoccmd.cpp) documents launch/injection behavior. A `GetUsage()` list containing only shader reads means only that **this capture** has no image writer; it says nothing about image creation or uploads before capture began.
+
+The recurrence capture had a 256 × 256 `BC3_UNORM` image with the same colored strips visible in the menu text. RenderDoc reported 894 fragment-shader reads and no writes for that image inside the five-second capture. A separate UI-icon image was intact. The captured `ResourceId` is transient; correlate it with xemu's guest source address, texture key/hash, image lifetime, and upload sequence before using it in a later run. A Windows focus request can fail even when the xemu window handle exists; check screenshots, guest progress, and the capture markers rather than treating that one failure as a graphics result.
+
 ## Inspection workflow
 
 First reject a presenter-only capture. `renderdoccmd` can convert the saved `.rdc` for a quick, scriptable API/event inventory:
@@ -352,7 +386,7 @@ Get-FileHash -Algorithm SHA256 $capture
 
 Inspect the converted XML driver/API and draw calls. A useful Vulkan capture must contain the expected guest `vkCmdDraw*`, render passes, submissions, and the game color/depth attachments. An OpenGL capture with only the final blit is the wrong layer even if the window image shows the bug. The Ghoulies capture contained Vulkan guest draws and a 640×480 game target; the earlier external attempt contained one OpenGL presentation draw.
 
-`renderdoccmd` supports capture, conversion, replay, and thumbnail operations, but does **not** expose a pixel-history subcommand. Use QRenderDoc's embedded Python replay for repeatable analysis; GUI opening can supply the replay context while the inspection itself stays scripted. In the Python shell, `pyrenderdoc.Replay().BlockInvoke(callback)` supplies a replay controller. For a known game render target and pixel:
+`renderdoccmd` supports capture, conversion, replay, and thumbnail operations, but does **not** expose a pixel-history subcommand. Use QRenderDoc's embedded Python replay for repeatable analysis; the verified `qrenderdoc.exe --python script.py` launch above avoids manual navigation. When a capture is already open in QRenderDoc's Python shell, `pyrenderdoc.Replay().BlockInvoke(callback)` supplies a replay controller. For a known game render target and pixel:
 
 ```python
 import renderdoc as rd

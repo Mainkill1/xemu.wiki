@@ -3,7 +3,7 @@
 > **Canonical subject:** Vulkan surface/guest-memory coherence across a retail state transition
 > **Issue:** [#106 — PGR2 race-to-menu corrupt textures](https://github.com/Mainkill1/xemu/issues/106)
 > **Repair history:** [PR #119 — preserve guest writes over cached surfaces](https://github.com/Mainkill1/xemu/pull/119)
-> **Status:** Root cause identified and a focused repair validated at PR #119 head. This page is the reusable technical reference; the issue and PR retain investigation and implementation history.
+> **Historical status:** The root cause below was identified and a focused repair validated at PR #119 head. A related corruption recurred on released main `ef1a7fc4` in September 2026; [#106 is open again](https://github.com/Mainkill1/xemu/issues/106#issuecomment-5751405426). The new Vulkan capture again shows an already-corrupt BC3 image, but its earlier writer is not yet identified. Do not assign the historical readback sequence to the recurrence without a new writer trace.
 
 ## Why this investigation matters
 
