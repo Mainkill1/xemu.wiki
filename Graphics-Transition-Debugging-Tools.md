@@ -374,6 +374,8 @@ The script can open the `.rdc` with `renderdoc.OpenCaptureFile()`, call `OpenCap
 
 The recurrence capture had a 256 × 256 `BC3_UNORM` image with the same colored strips visible in the menu text. RenderDoc reported 894 fragment-shader reads and no writes for that image inside the five-second capture. A separate UI-icon image was intact. The captured `ResourceId` is transient; correlate it with xemu's guest source address, texture key/hash, image lifetime, and upload sequence before using it in a later run. A Windows focus request can fail even when the xemu window handle exists; check screenshots, guest progress, and the capture markers rather than treating that one failure as a graphics result.
 
+For cross-run comparison, export the raw BC3 mip with `GetTextureData()` and hash the same 65,536 bytes in each capture. In this case, seven of nine one-level 256 × 256 BC3 images had byte-identical clean-run peers; the colored-text image and a mostly white image did not. That localizes the damage, but capture-local resource IDs and image ordering do not establish a guest address. The corrupt capture lacked same-run upload markers, so the comparison cannot identify the earlier writer.
+
 ## Inspection workflow
 
 First reject a presenter-only capture. `renderdoccmd` can convert the saved `.rdc` for a quick, scriptable API/event inventory:
