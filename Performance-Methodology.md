@@ -293,6 +293,16 @@ The [optimized merged-main release](https://github.com/Mainkill1/xemu/releases/t
 
 The median timed-leaf total is **80.965 s** (range 80.578–81.522 s). These are validation-enabled suite-performance values, not retail FPS; unavailable live markers limit phase attribution. The earlier single PR #147 exact-head total of 80.616 s falls within this main spread, so this set does not establish a PR speedup. The release includes a sanitized [three-run summary asset](https://github.com/Mainkill1/xemu/releases/tag/xemu-upstream-f9b14039-main-1b582a35-win64-20260919) with exact input/config hashes and per-run totals.
 
+### September 19 XISO timing correction and matched rerun
+
+The first official-upstream/fork/candidate per-leaf timing table was **withdrawn as a performance comparison**. Its XISO launcher configured the display but omitted the fork Advanced controls. The candidate used its Prewarm and shader-fastpath defaults On, while the published fork-main executable used both defaults Off. The post-exit config file was a saved delta that omitted default-valued settings, so it did not expose the mismatch. The original 157/157 fork pass counts and raw guest timings remain valid functional records; the old speed percentages do not qualify a PR.
+
+For the corrected fork comparison, the GUI-session runner requested Prewarm, shader fastpath, and shader cache On on both existing release executables and saved the requested config **before launch**. The four requested config files were byte-identical. Main–candidate–candidate–main order produced 157/157 passing records each time, with 150 of 152 leaf framebuffer hashes matching across roles. The [matched report](https://github.com/Mainkill1/xemu/blob/main/docs/performance/2026-09-19-xiso-matched-rerun.md) and [per-leaf CSV](https://github.com/Mainkill1/xemu/blob/main/docs/performance/2026-09-19-xiso-matched-candidate-main.csv) include both paired timings and within-role drift. The descriptive median candidate speedup was −0.59%; a separate 80-iteration sampler-only texture check repeated a 4.62% candidate slowdown. A CPU-only control changed direction relative to the original grouped run. This evidence does not meet PR #135's across-the-board improvement gate.
+
+All four runs logged 32 ready prewarm pipelines but zero later demand hits, so this XISO path does not demonstrate a prewarm benefit. Live guest markers remained unavailable and the runner used its waiver. Guest leaf durations are useful diagnostic work measurements, but they are not host-correlated frame-time percentiles or displayed FPS.
+
+For future XISO comparisons: set every relevant fork control explicitly; save and hash the pre-launch config; verify the effective feature path in the emulator log; keep source, executable, guest ISO/catalog, cache role, and functional hashes paired; reverse run order when practical. Treat a missing live-marker stream as a limitation, not as a silent success. Keep raw leaf values and host wall/CPU time, and label which metric each percentile represents.
+
 ## 13. Distinguish diagnostics from acceptance runs
 
 Intrusive tracing changes timing.
