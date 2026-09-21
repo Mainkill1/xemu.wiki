@@ -10,6 +10,7 @@ Architecture-focused documentation for how xemu works internally.
 | Graphics | [[NV2A-Graphics-Architecture]] |
 | Performance | [[Performance]] |
 | Development | [[Development]] |
+| Upstream rework shortlist | [[Upstream Work In Need|Upstream-Work-In-Need]] |
 
 The detailed subsystem tree is in the sidebar. Architecture pages describe the current implementation; experimental branches and pull requests are kept in **Development** or in a page's **Related Development** section so research status does not replace permanent documentation.
 
