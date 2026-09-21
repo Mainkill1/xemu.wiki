@@ -4,10 +4,10 @@ Architecture-focused documentation for how xemu works internally.
 
 | Area | Start here |
 | --- | --- |
-| System | [[System Architecture|System-Architecture]] |
-| CPU | [[CPU & vCPU Execution|CPU-and-vCPU-Execution]] |
-| Timing | [[Clocks & Timers|Timing-Clocks-and-Timers]] |
-| Graphics | [[NV2A Graphics Architecture|NV2A-Graphics-Architecture]] |
+| System | [[System-Architecture]] |
+| CPU | [[CPU-and-vCPU-Execution]] |
+| Timing | [[Timing-Clocks-and-Timers]] |
+| Graphics | [[NV2A-Graphics-Architecture]] |
 | Performance | [[Performance]] |
 | Development | [[Development]] |
 
