@@ -34,6 +34,7 @@
   - [[Performance Methodology|Performance-Methodology]]
   - [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]
   - [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]
+    - [[Steam Deck Thread Diagnosis|Linux-Steam-Deck-Thread-Diagnosis]]
 
 
   - [[Vulkan Performance|Vulkan-Performance]]

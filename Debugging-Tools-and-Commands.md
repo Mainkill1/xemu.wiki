@@ -20,6 +20,11 @@ Use [Debugging Lag and Hot Paths](Debugging-Lag-and-Hot-Path-Analysis) for the i
 | [Defined-text symbol maps](Debugging-Tool-Defined-Text-Symbol-Maps) | Windows, Linux, macOS | Provides bounded function ownership when full stack or source-line symbolization is unavailable. |
 | [ripgrep (rg)](Debugging-Tool-Ripgrep) | Windows, Linux, macOS | Finds definitions, callers, state transitions, diagnostics, and known incomplete paths in the source tree. |
 | [PowerShell automation](Debugging-Tool-PowerShell) | Windows, Linux, macOS | Orchestrates Windows GUI runs, process identity, hashing, input, ETW capture, and owned-process cleanup. |
+| [Linux perf](Debugging-Tool-Perf) | Linux, Steam Deck | Samples per-thread CPU stacks, separates scheduler run/wait/delay time, and collects hardware counters. |
+| [strace](Debugging-Tool-Strace) | Linux, Steam Deck | Finds long futex, polling, sleep, driver `ioctl`, and file-I/O syscalls on a selected thread. |
+| [BCC and eBPF](Debugging-Tool-BCC-eBPF) | Linux; optional on Steam Deck | Attributes off-CPU stacks, waking threads, and run-queue delays when perf/strace do not explain a wait. |
+| [Perfetto](Debugging-Tool-Perfetto) | Linux, Steam Deck capture; browser/workstation analysis | Combines scheduler events, wakeups, samples, and process/thread identity on one timeline. |
+| [Tracy](Debugging-Tool-Tracy) | Instrumented builds on Windows/Linux/macOS | Adds frame-oriented CPU/GPU zones, locks, allocations, and custom xemu phase markers. |
 | [RenderDoc](Debugging-Tool-RenderDoc) | Windows, Linux, Android | Captures and replays guest Vulkan/OpenGL frames; inspects draws, resources, pixel history, and pipeline state. |
 | [Vulkan validation layers](Debugging-Tool-Vulkan-Validation-Layers) | Windows, Linux, macOS, Android | Detects invalid Vulkan use, object-lifetime errors, and synchronization hazards in diagnostic runs. |
 | [xemu cause counters](Debugging-Tool-Xemu-Cause-Counters) | Host-independent analysis | Attributes why a hot framework path repeats without emitting one text log per event. |
@@ -32,6 +37,11 @@ Use [Debugging Lag and Hot Paths](Debugging-Lag-and-Hot-Path-Analysis) for the i
 | --- | --- | --- |
 | Which xemu thread owns a lag interval? | [WPR](Debugging-Tool-WPR) | [WPA](Debugging-Tool-WPA) or [xperf](Debugging-Tool-Xperf) |
 | Is the thread running, waiting, or ready? | [WPA](Debugging-Tool-WPA) | [WPA attribution helpers](Debugging-Tool-WPA-Attribution) |
+| Which Linux/Deck thread owns a lag interval? | [Linux perf](Debugging-Tool-Perf) | [Steam Deck thread diagnosis](Linux-Steam-Deck-Thread-Diagnosis) |
+| Is a Linux thread running, blocked, or runnable but delayed? | [`perf sched`](Debugging-Tool-Perf) | [BCC/eBPF](Debugging-Tool-BCC-eBPF) or [Perfetto](Debugging-Tool-Perfetto) |
+| Is a Linux thread stuck in a syscall or driver call? | [strace](Debugging-Tool-Strace) | [Perfetto](Debugging-Tool-Perfetto) for cross-thread ordering |
+| Does an executing Linux thread suffer cache/branch pressure? | [`perf stat`](Debugging-Tool-Perf) | `perf c2c` only after evidence suggests false sharing |
+| Do xemu-specific frame phases need explicit instrumentation? | [Tracy](Debugging-Tool-Tracy) | Validate later with an uninstrumented Release build |
 | Which source line owns a sampled address? | [addr2line](Debugging-Tool-Addr2line) | [objdump](Debugging-Tool-Objdump) and [ripgrep](Debugging-Tool-Ripgrep) |
 | Which draw or resource first corrupts a frame? | [RenderDoc](Debugging-Tool-RenderDoc) | [Vulkan validation](Debugging-Tool-Vulkan-Validation-Layers) and the graphics-transition guide |
 | Why does a framework helper repeat? | [xemu cause counters](Debugging-Tool-Xemu-Cause-Counters) | Exact-source inspection with [ripgrep](Debugging-Tool-Ripgrep) |
@@ -57,6 +67,12 @@ flowchart LR
 4. Use the least invasive tool that answers the unresolved question.
 5. Remove diagnostic timing from acceptance evidence. Validate the final change in an optimized, uninstrumented build.
 
+## Linux and Steam Deck tool policy
+
+Start with tools already present on the checked SteamOS appliance: **perf and strace**. Add **BCC/eBPF** only for unresolved blocked/waker stacks, **Perfetto** only when a unified timeline is required, and **Tracy** only when kernel/system tracing cannot express an xemu-specific phase.
+
+Hotspot is documented as an optional GUI for `perf.data`; bpftrace is an optional custom-probe layer on the BCC page. They do not need separate default workflows. `uftrace`, `rr`, GDB, TSan, and Helgrind are deliberately excluded from this performance set because they duplicate the selected tools or answer a different correctness question.
+
 ## Evidence rules
 
 - A source commit does not identify a binary. Record executable and symbol hashes.
@@ -71,6 +87,7 @@ flowchart LR
 ## Scenario guides
 
 - [Debugging Lag and Hot Paths](Debugging-Lag-and-Hot-Path-Analysis)
+- [Steam Deck and Linux Thread Diagnosis](Linux-Steam-Deck-Thread-Diagnosis)
 - [Graphics Transition Debugging Tools](Graphics-Transition-Debugging-Tools)
 - [Performance Methodology](Performance-Methodology)
 - [Performance Research Test Protocol](Performance-Research-Test-Protocol)

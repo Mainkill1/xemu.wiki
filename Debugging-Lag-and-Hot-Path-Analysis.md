@@ -47,8 +47,9 @@ Use the tools by question, not by habit:
 
 | Investigation stage | Primary tools |
 | --- | --- |
-| Capture optimized runtime behavior | WPR / ETW |
-| Inspect CPU, scheduling, waits and GPU intervals | WPA, WPAExporter, `xperf` |
+| Capture optimized runtime behavior | Windows: WPR / ETW; Linux: `perf record` |
+| Inspect CPU, scheduling, waits and GPU intervals | Windows: WPA/WPAExporter/`xperf`; Linux: `perf sched`, BCC/eBPF, Perfetto |
+| Check syscall/driver waits on Linux | `strace` against the selected TID |
 | Resolve optimized addresses to source | matching DWARF + `addr2line` |
 | Inspect exact generated machine code | `objdump` |
 | Recover source paths/call sites | `rg` + source inspection |
@@ -56,6 +57,8 @@ Use the tools by question, not by habit:
 | Prove artifact identity/correctness | Git/SHA-256 + hash/oracle tools |
 
 The tools page includes the common commands, expected output, and interpretation traps. Keep this page focused on **when and why** each stage is used.
+
+For Linux and Steam Deck, use the production-oriented [[Steam Deck and Linux Thread Diagnosis|Linux-Steam-Deck-Thread-Diagnosis]] sequence. It separates running, blocked, and runnable-delay time before escalating to optional tools.
 
 ---
 
