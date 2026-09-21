@@ -4,6 +4,8 @@ This page separates **current architecture** from **active experiments** and **c
 
 > For the complete searchable PR-by-PR code-impact and lesson catalog, see [[Pull Request Lessons|Pull-Request-Lessons]].
 
+> For reviewed overlap with open `xemu-project/xemu` pull requests, transferable regressions, and prepared upstream handoffs, see [[Upstream Work|Upstream-Work]].
+
 Architecture pages describe the code a developer should expect on `main`. Pull requests appear here when they are useful implementation history, ongoing research, or evidence for a design decision.
 
 **Status snapshot:** 2026-09-13. Always use the linked PR as the final source of truth for current head and merge state.
