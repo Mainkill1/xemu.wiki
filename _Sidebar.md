@@ -32,6 +32,7 @@
 
 - [[Performance]]
   - [[Performance Methodology|Performance-Methodology]]
+  - [[PGR2 Performance Test Routes|PGR2-Performance-Test-Routes]]
   - [[Debugging Lag & Hot Paths|Debugging-Lag-and-Hot-Path-Analysis]]
   - [[Debugging Tools & Commands|Debugging-Tools-and-Commands]]
     - [[Steam Deck Thread Diagnosis|Linux-Steam-Deck-Thread-Diagnosis]]

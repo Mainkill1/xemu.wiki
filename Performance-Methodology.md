@@ -77,6 +77,8 @@ Record:
 
 A fixed Morrowind camera view and a full traversal are different workloads. A PGR2 snapshot and a fresh boot are different workloads. Keep them separate in tables and conclusions.
 
+The canonical PGR2 full-start timings, controller binding, runner translation and evidence gates are documented in [[PGR2 Performance Test Routes|PGR2-Performance-Test-Routes]].
+
 ## 4. Define the progress metric before testing
 
 Metrics must state what event they actually measure.
