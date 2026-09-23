@@ -11,9 +11,9 @@ This page records the canonical automated Project Gotham Racing 2 workloads used
 
 Do not combine these rows or compare their raw frame metrics as if they were the same workload. A full-start result must not be labeled a snapshot result, and a snapshot result does not validate fresh-start behavior.
 
-## Canonical full-start input route
+## Canonical direct-script full-start input route
 
-The Windows lab route starts with a 10-second emulator/firmware settle, then waits the suffix delay before sending each key:
+The established Windows direct-capture script starts with a 10-second emulator/firmware settle, then waits the suffix delay before sending each key:
 
 ```text
 A-3, A-10, A-2, A-2, F-2, A-2, A-2, A-2, A-2, A-2, A-7
@@ -37,7 +37,7 @@ A-3, A-10, A-2, A-2, F-2, A-2, A-2, A-2, A-2, A-2, A-7
 
 Wait another 10 seconds before the race-entry capture. The first early A press skips the startup videos when the guest controller is attached. The later inputs select the player profile, Single Player, Arcade Racing, Street Racing, the event, difficulty and race start.
 
-The canonical Windows source is `run-pgr2-freshboot-presentmon.ps1`, SHA-256 `cff35d8a9086945f9c6d07865a0cca7065229ca7db84bf6a165a240c7d86a418` as validated on 2026-09-22.
+The canonical direct-script source is `run-pgr2-freshboot-presentmon.ps1`, SHA-256 `cff35d8a9086945f9c6d07865a0cca7065229ca7db84bf6a165a240c7d86a418` as validated on 2026-09-22. Its key sender uses a 100 ms tap. Do not assume that a runner plan with a different input provider, disk seed, or button-hold duration can omit its own route calibration.
 
 ## Required controller binding
 
@@ -54,19 +54,48 @@ port1_connected = 1
 
 Without `[input.bindings]`, the title screen can time out into attract mode and falsely look like it accepted input. This previously caused a startup-animation capture to be mislabeled as an in-game performance result.
 
-## Runner translation
+## Runner translations
 
-For Xemu Test Runner plans, represent each delay as an explicit `wait` followed by a `button` action. Map `F` to `LStickRight`. After the final 10-second settle:
+For Xemu Test Runner plans, represent each delay as an explicit `wait` followed by a `button` action. Map `F` to `LStickRight` and use 100 ms taps when matching the direct Windows script.
 
-1. Capture `race-entry` and require a non-black image.
+The Steam Deck translation used the 11-input direct-script sequence above. The validated Windows runner route revision 2 needs one additional confirmation after the old final A:
+
+```text
+A-3, A-10, A-2, A-2, F-2, A-2, A-2, A-2, A-2, A-2, A-7, A-2
+```
+
+The added A occurs at 48 seconds after launch. In the Windows runner workload, the 46-second A opens the `Select Transmission` prompt and the added A confirms it. Wait another 10 seconds after the added confirmation before capturing `race-entry`.
+
+This route was calibrated on an unchanged reference build before use in an A/B matrix. Run `20260923-073715856-7ff152879e6b48a492a57c1dce6f8793` reached live gameplay, passed the runner correctness and evidence contracts, and advanced from the starting grid to 27.122 seconds of race time during the 30-second throttle segment. The eight earlier 11-input Windows cells are retained as negative controls: all stopped at `Select Transmission`, proving that whole-image non-black checks were insufficient.
+
+After the platform-specific final 10-second settle:
+
+1. Capture `race-entry` and require the calibrated HUD region.
 2. Start the measured gameplay segment.
 3. Hold `RTrigger` for the declared fixed duration, currently 30 seconds for the Steam Deck screen.
-4. Capture `steady-race` and require a non-black image.
+4. Capture `steady-race` and require the same calibrated HUD region.
 5. End the segment and quit xemu cleanly.
 
 The route was revalidated on Steam Deck with exact xemu main `084de1db6e`, Xemu Test Runner `f82004c37c`, Vulkan/RADV and a fresh HDD seed. Run `20260922-192045257-c8f9251648cb440784deba461cd154c2` reached a visible live race after about 57 seconds and completed the 30-second throttle segment. The older 130-second title wait remains a fallback diagnostic route, not the canonical performance route.
 
 ## Evidence gates
+
+For 1296x999 Windows external-window captures of the 1280x960 game window, the validated race-HUD gate is:
+
+```json
+{
+  "MinimumNonBlackPixelRatio": 0.05,
+  "NonBlackPixelThreshold": 96,
+  "ImageRegion": {
+    "X": 0.07,
+    "Y": 0.08,
+    "Width": 0.19,
+    "Height": 0.25
+  }
+}
+```
+
+The retained `Select Transmission` negative controls measured 0% qualifying pixels at threshold 96 in this region. Two independently launched valid Vulkan baseline captures measured roughly 13–20%, leaving a useful margin above the fixed 5% requirement. Recalibrate rather than silently reusing these normalized coordinates when the capture provider, window decoration, resolution, or renderer materially changes.
 
 A successful process exit is not sufficient. A full-start cell must retain:
 
