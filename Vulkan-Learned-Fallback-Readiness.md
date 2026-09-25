@@ -188,6 +188,11 @@ The following branches remain available through immutable Git history and their 
   the stale in-memory lease; do not create duplicate IDs or delete resumable
   content. The permanent runner fix is tracked in
   [Xemu-Test-Runner #56](https://github.com/Mainkill1/Xemu-Test-Runner/issues/56).
+- A client or Wi-Fi disconnect after the runner has accepted the complete
+  package and started the operation does not invalidate the test: the runner
+  owns execution and evidence. Poll and retrieve the result later. Distinguish
+  that normal disconnected operation from a pre-operation upload interruption,
+  where no run yet exists and resumable-upload/lease behavior matters.
 - Treat runner reachability as evidence eligibility, not as a reason to invent
   a substitute workload. The Deck recurrence is tracked in
   [#54](https://github.com/Mainkill1/Xemu-Test-Runner/issues/54), and the missing
