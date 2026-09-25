@@ -31,6 +31,17 @@ The candidate:
 
 Exact head `a2ab9eff6edf56c94c8591847eec07d3b433f803` passed 71 focused ASan/UBSan checks and both full GitHub workflow copies (`36109347787`, `36109352002`). The all-stage shutdown test makes V/G/F work active and queued in turn and proves none can publish after stop/join.
 
+The later exact delivery head is
+`5270e8d649b713804a5587e75f083070393acebd`. It adds stable
+`REQUIRED > VISIBLE > PREWARM` selection and promotion in both worker queues,
+PFIFO completion wakeups, monotonic timed retry, bounded owner service, owned
+GLSL reuse, targeted adoption, and retention of completed artifacts across
+temporary publication deferral. It passed 80 focused normal and 80 focused
+ASan/UBSan checks plus both complete GitHub workflow copies. The public
+[exact-head testing release](https://github.com/Mainkill1/xemu/releases/tag/pr228-5270e8d-preview)
+contains only the CI Windows/Linux release products and required license data;
+native test packages and evidence are not bundled.
+
 ### September 25 review hardening
 
 The follow-up validation review found four lifecycle gaps that were not covered
@@ -108,6 +119,39 @@ Empty-history runs on Windows (`20260925-070302758-ee4b3ddc43574044bae5951c88637
 The durable limit is:
 
 > Learned preparation needs history and lead time. It cannot guarantee a hitch-free accurate draw for an unlearned first launch.
+
+## Exact-head cold and warm performance check
+
+Windows ran selected-seed and candidate-produced warm-cache A-B-B-A blocks.
+Both saved tests were baked from never-executed source drafts so an emulator
+launch could not mutate the reusable source package. Every attempt passed the
+literal visible-output check, completed normally, retained complete evidence,
+and reported zero dropped hybrid-trace records.
+
+| Mean of two runs per role | Parent | `5270e8d` | Change |
+| --- | ---: | ---: | ---: |
+| Cold synchronous shader compilations | 20 | 18 | **-10.0%** |
+| Cold synchronous pipeline creates | 18 | 12 | **-33.3%** |
+| Cold required-compile blocked time | 150.658 ms | 146.448 ms | **-2.79%** |
+| Cold synchronous pipeline-create time | 39.512 ms | 33.088 ms | **-16.26%** |
+| Warm synchronous shader compilations | 8 | 8 | unchanged |
+| Warm synchronous pipeline creates | 10 | 0 | **-100%** |
+| Warm required-compile blocked time | 117.190 ms | 115.283 ms | **-1.63%** |
+| Warm synchronous pipeline-create time | 25.866 ms | 0 | **-100%** |
+
+The candidate demonstrably moved the targeted pipeline work off the
+synchronous path. Guest-frame tails were close but mixed: average ordinary
+p88 changed by +0.027 ms cold and +0.066 ms warm; p99 changed by +0.440 ms
+cold and +0.377 ms warm. The visible workload total averaged 0.42% faster
+cold and 0.34% slower warm. Therefore the supported claim is fewer shader/PSO
+blocking intervals, not a general FPS or frame-tail win.
+
+A tester subsequently reported better shader performance but strange
+Morrowind behavior. Morrowind snapshot output is consequently a correctness
+gate before #228 leaves draft. The current runner deployment does not yet
+catalog the legacy snapshot carrier; the safe migration and reusable
+private-overlay configuration are tracked in
+[Xemu-Test-Runner #61](https://github.com/Mainkill1/Xemu-Test-Runner/issues/61).
 
 ## Failed or parked attacks
 
@@ -211,9 +255,10 @@ The following branches remain available through immutable Git history and their 
 
 1. Restore stable Steam Deck runner reachability and rerun the exact three-family matrix ([runner #54](https://github.com/Mainkill1/Xemu-Test-Runner/issues/54)).
 2. Add a deterministic Batman or Azurik saved transition using the bounded snapshot/transient-disk flow ([runner #55](https://github.com/Mainkill1/Xemu-Test-Runner/issues/55)).
-3. Compare parent/candidate with identical cache seeds in both chronological orders on Windows.
-4. Report absolute shader-attributed stall time, hitch count, p88/p99/max, visible correctness, and initialization cost.
-5. Keep the empty-history control explicit; do not relabel fault-injected synthetic results as title performance.
+3. Run the Morrowind snapshot guard after its immutable carrier is registered
+   in the runner, and investigate any visual difference before taking #228 out
+   of draft.
+4. Keep the empty-history control explicit; do not relabel fault-injected synthetic results as title performance.
 
 ## Test-runner lessons
 
@@ -239,6 +284,20 @@ The following branches remain available through immutable Git history and their 
 - Keep large screenshots, traces, runner packages, and raw logs out of source
   branches. Put concise, reviewable evidence in PR discussion and durable
   lessons here; keep bulky artifacts in the runner's evidence store.
+- Bake reusable tests from a complete **never-executed** source draft. A tested
+  source package may contain xemu-mutated configuration and shader-cache files;
+  its current bytes can then differ from the declared manifest and make later
+  requests wait forever for uploads that no longer match. The underlying
+  runner recovery gap is tracked in
+  [#57](https://github.com/Mainkill1/Xemu-Test-Runner/issues/57).
+- A persistent `waitingForUpload` request must not head-of-line block unrelated
+  valid requests. The observed starvation and required dispatcher change are
+  tracked in [#60](https://github.com/Mainkill1/Xemu-Test-Runner/issues/60).
+- Snapshot workloads belong in a shared immutable `snapshot-carrier` asset
+  with a private per-run overlay and cleanup. Do not copy a multi-gigabyte
+  casual HDD into every package, and do not bypass the API to reach an
+  undeclared tester-side path. Morrowind migration is tracked in
+  [#61](https://github.com/Mainkill1/Xemu-Test-Runner/issues/61).
 
 ## Durable development rules
 
