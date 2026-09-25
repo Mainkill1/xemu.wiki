@@ -35,6 +35,28 @@ Exact head `a2ab9eff6edf56c94c8591847eec07d3b433f803` passed 71 focused ASan/UBS
 
 The visible three-family XISO from [xemu-perf-tests #44](https://github.com/Mainkill1/xemu-perf-tests/pull/44) deliberately removes one cached stage at a time. The accepted test artifact is `02189a5b3eba408505cdff5c045ba17b30a79cb7bbb963b23e4b4d4fdcd2fed0`; the three-family learned history is `1783dea1ad41feba2cee8bd35ce89faa7ea583fb3fef9d5fcd2955f21905a00d`.
 
+### Focused test-suite delivery
+
+PR #44 originally combined this readiness profile with an unfinished
+C-1/C/C+1 capacity and queue-promotion campaign. That larger campaign was not
+an acceptance gate for #228 because #228 changes neither queue capacity nor
+scheduling. Commit `f46bf79ca2a2ef6895b54e84125e4c5d03390d3e`
+therefore removed the six unrelated capacity routes and retained only the five
+visible readiness routes:
+
+- train visible;
+- replay visible;
+- identical replay;
+- uniform-only control;
+- empty-history early-demand control.
+
+The reduced tree passed all 165 Python contracts and a Release NXDK build. Its
+build-only XISO SHA-256 is
+`f8031968f34a407cbec5ec85e8166045355a49fa8049d0cc9ec0acfecf8526b9`.
+That hash records reproducibility, not new host-runtime evidence; the accepted
+Windows mechanism runs below still identify the earlier exact artifact. The
+readiness implementation itself is unchanged by the reduction.
+
 | Missing stage | Windows run | Missing artifacts | Fallback-family readiness lead | Observed route |
 | --- | --- | ---: | ---: | --- |
 | Vertex | `20260925-071059552-5e49c284c5a7404b9bed656a0e76bf1b` | 9 / 236,668 bytes | 2,607.632–2,611.966 ms | fallback draw 2, exact draw 8 |
@@ -158,6 +180,26 @@ The following branches remain available through immutable Git history and their 
 3. Compare parent/candidate with identical cache seeds in both chronological orders on Windows.
 4. Report absolute shader-attributed stall time, hitch count, p88/p99/max, visible correctness, and initialization cost.
 5. Keep the empty-history control explicit; do not relabel fault-injected synthetic results as title performance.
+
+## Test-runner lessons
+
+- An interrupted upload can leave a package reservation busy even when no run
+  or emulator process exists. Resume the same package identity after clearing
+  the stale in-memory lease; do not create duplicate IDs or delete resumable
+  content. The permanent runner fix is tracked in
+  [Xemu-Test-Runner #56](https://github.com/Mainkill1/Xemu-Test-Runner/issues/56).
+- Treat runner reachability as evidence eligibility, not as a reason to invent
+  a substitute workload. The Deck recurrence is tracked in
+  [#54](https://github.com/Mainkill1/Xemu-Test-Runner/issues/54), and the missing
+  native Batman/Azurik fixture in
+  [#55](https://github.com/Mainkill1/Xemu-Test-Runner/issues/55).
+- Build validation and runtime validation are distinct. Record the exact source
+  commit and XISO hash for a successful Release build, but do not promote that
+  into a runtime or performance claim until the exact artifact has completed
+  the required host cells.
+- Keep large screenshots, traces, runner packages, and raw logs out of source
+  branches. Put concise, reviewable evidence in PR discussion and durable
+  lessons here; keep bulky artifacts in the runner's evidence store.
 
 ## Durable development rules
 
