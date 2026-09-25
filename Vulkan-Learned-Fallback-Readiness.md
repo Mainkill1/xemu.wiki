@@ -1,0 +1,170 @@
+# Vulkan learned fallback readiness — findings and archived attacks
+
+This page preserves the reusable findings from the 2026 shader-stall investigation around [xemu #198](https://github.com/Mainkill1/xemu/issues/198) and umbrella PR [#203](https://github.com/Mainkill1/xemu/pull/203). It is a research/validation record, not a statement that every reported title hitch is fixed.
+
+The active focused implementation is draft PR [#228](https://github.com/Mainkill1/xemu/pull/228). Earlier stacked experiments are archived below so their lessons remain available without leaving them in the delivery queue.
+
+## What main already provided
+
+The recheck found that current `main` already had most of the accurate hybrid route:
+
+- complete cached-stage to binding to fallback-pipeline preparation;
+- a ready compatible fallback route while exact specialization is prepared;
+- specialized takeover only after a complete graphics pipeline is ready;
+- completion-woken family retry after matching module publication;
+- bounded family service after module completion, without requiring a successful flip.
+
+The missing behavior was narrower: learned prewarm consumed a history candidate when vertex, optional geometry, or fallback-fragment SPIR-V was absent. The stage request path was fragment-focused, and learned service could start too late behind flip/busy gating.
+
+## Focused repair
+
+PR #228 starts from `main` at `134de6616e1d8f5bfe9d919a4e98e0ff7da3c928` and selectively reuses the corrected stage ownership design from archived PR #210. It does not import the older demand-table, omission, blackout, tracker, scheduling, or cache-format chain.
+
+The candidate:
+
+1. Retains an exact learned family when a cached graphics stage is missing.
+2. Requests missing vertex, optional geometry, and fallback-fragment stages through the bounded compiler.
+3. Validates stage, generation, and ticket before renderer-thread publication.
+4. Wakes the retained family after matching publication.
+5. Starts one bounded learned service opportunity after Vulkan initialization and continues at existing service points.
+6. Uses the existing compatible fallback route, then the existing exact specialized takeover.
+
+Exact head `a2ab9eff6edf56c94c8591847eec07d3b433f803` passed 71 focused ASan/UBSan checks and both full GitHub workflow copies (`36109347787`, `36109352002`). The all-stage shutdown test makes V/G/F work active and queued in turn and proves none can publish after stop/join.
+
+## Synthetic mechanism evidence
+
+The visible three-family XISO from [xemu-perf-tests #44](https://github.com/Mainkill1/xemu-perf-tests/pull/44) deliberately removes one cached stage at a time. The accepted test artifact is `02189a5b3eba408505cdff5c045ba17b30a79cb7bbb963b23e4b4d4fdcd2fed0`; the three-family learned history is `1783dea1ad41feba2cee8bd35ce89faa7ea583fb3fef9d5fcd2955f21905a00d`.
+
+| Missing stage | Windows run | Missing artifacts | Fallback-family readiness lead | Observed route |
+| --- | --- | ---: | ---: | --- |
+| Vertex | `20260925-071059552-5e49c284c5a7404b9bed656a0e76bf1b` | 9 / 236,668 bytes | 2,607.632–2,611.966 ms | fallback draw 2, exact draw 8 |
+| Geometry | `20260925-071123155-8a91ab58c70e425cb81f607ed70f9305` | 5 / 37,288 bytes | 2,500.751–2,506.502 ms | fallback draw 2, exact draw 8 |
+| Fallback fragment | `20260925-071146666-d7fb5cf426784ff28fec494136d79b62` | 22 / 592,557 bytes | 2,586.824–2,590.257 ms | fallback draw 2, exact draw 14 |
+
+All cells retained complete evidence and the expected visible green/purple tile pairs. All nine family/stage combinations adopted the prepared fallback before first target demand.
+
+This is a causal mechanism test, not a gameplay speedup result. Vertex and geometry captures had operator/transfer activity and are comparison-ineligible. The fragment cell was comparison-eligible. The test includes an intentional two-second readiness lead and visible hold, so its total duration is not a frame-time metric.
+
+### Required negative control
+
+Empty-history runs on Windows (`20260925-070302758-ee4b3ddc43574044bae5951c88637822`) and Steam Deck (`20260925-070310149-5e32cc03889340fda449eae873cd0c43`) remained uncovered as designed: zero learned families were considered and first demand found neither a prepared fallback nor an exact pipeline.
+
+The durable limit is:
+
+> Learned preparation needs history and lead time. It cannot guarantee a hitch-free accurate draw for an unlearned first launch.
+
+## Failed or parked attacks
+
+### All-draw omission failed correctness
+
+Archived PR #213 treated both shader-miss sites as omission-safe. Native PGR2 testing produced persistent black gameplay because resource-producing draws were consumed and never replayed.
+
+- Windows: 1,837,016 omitted draws and 90,780 blackout framebuffer returns.
+- Steam Deck: 410,145 omitted draws and 15,394 blackout framebuffer returns.
+- Later valid framebuffer syncs occurred, but could not reconstruct content from the lost draws.
+- PR #225's conservative classifier produced zero omissions in its PGR2 run. That proved safe fallback to Wait, not a useful Continue performance path.
+
+Unknown color/depth/stencil/query/render-to-texture/alias effects must fail closed to the accurate Wait route. A short crossfade or presentation blackout cannot repair consumed guest work.
+
+### Blackout is a state machine, not a presentation toggle
+
+Review of archived PR #214 identified these blockers:
+
+- per-draw hot-path state publication;
+- incoherent snapshots spread across multiple atomics;
+- unrelated deferred/demand records contaminating blackout state;
+- recovery after any submitted draw rather than use of the affected executable;
+- permanent failure leaving output black indefinitely;
+- first-use GL allocation on the blackout frame;
+- “avoided” counters that did not prove work would otherwise occur.
+
+Any revival needs one coherent generation-tagged state transition, affected-executable ownership, explicit permanent-failure recovery, and preallocated presentation resources.
+
+### A compile-forbidden probe is not automatically nonblocking
+
+Archived PR #211 originally probed and immediately performed the normal blocking create, adding a second driver call. Sharing the application `VkPipelineCache` also allowed synchronization to block the probe.
+
+The repaired diagnostic used opt-in policy, `VK_NULL_HANDLE`, a `BUSY` outcome, and explicit unexpected-handle destruction. It remained diagnostic-only because idle/background/saturation/cache-state p50/p95/p99/max qualification was not completed.
+
+### General demand scheduling was unnecessary for the focused repair
+
+Archived PR #212 introduced a broader demand table, but review found:
+
+- fixed 16 ms retry delay after accepted module work;
+- `PIPELINE_PENDING` records consuming the small service budget;
+- fallback-covered specialization inserted as demand;
+- any pending demand globally blocking learned prewarm;
+- repeated scans/hashes at multiple service boundaries.
+
+Main's completion-woken family path did not require this table for the learned-stage gap, so #228 reused that path instead.
+
+### Readiness must remain typed and generation-safe
+
+Archived attribution/tracker work exposed several rules:
+
+- never use an untagged `readiness_classified` Boolean across generations;
+- tracker capacity must cover the declared corpus rather than silently dropping cases;
+- build failure/driver error is not `UNSUPPORTED`;
+- `TOO_LATE` prediction must cover source, module, binding, pipeline, publication, and first use;
+- queued promotion, already-demand, active match, and result-pending duplicate are different outcomes;
+- active speculative work remains a possible head-of-line blocker;
+- queue age and starvation must be visible.
+
+### Moving source generation can make warm hits slower
+
+Archived PR #219 created a two-phase queue (`generate -> renderer lookup -> compile requeue`), copied generated GLSL multiple times, and made warm persistent-cache hits wait for worker source generation. One worker also serialized generation behind long compilation.
+
+Any revival needs ownership transfer, urgency-preserving continuation, phase-specific queue delay, warm-hit comparison, byte/allocation metrics, and evidence that total process cost improves rather than merely moving work off the renderer thread.
+
+### Trace data needs a stable contract
+
+Archived PR #220 mixed stage IDs, hashes, tickets, and timings into generic columns and retained lifecycle events only on slow frames. That can censor one half of a request and mislead automation.
+
+Durable trace rules:
+
+- explicit stable event IDs and schema versions;
+- typed fields or event-specific records;
+- complete request-to-first-use lifecycle independent of slow-frame retention;
+- timestamps for demand, admission, worker start/finish, module publication, pipeline publication, and first submitted use;
+- injected-delay calibration and trace-overhead measurement.
+
+## Archived PR disposition
+
+The following branches remain available through immutable Git history and their PR discussions, but are not current delivery prerequisites:
+
+| PR | Archived role |
+| --- | --- |
+| [#209](https://github.com/Mainkill1/xemu/pull/209) | Typed draw lifecycle contract; not required by #228 |
+| [#210](https://github.com/Mainkill1/xemu/pull/210) | Selective donor for corrected stage ownership |
+| [#211](https://github.com/Mainkill1/xemu/pull/211) | Optional compile-probe diagnostics |
+| [#212](https://github.com/Mainkill1/xemu/pull/212) | General retained-demand table |
+| [#213](https://github.com/Mainkill1/xemu/pull/213) | Rejected all-draw omission experiment |
+| [#214](https://github.com/Mainkill1/xemu/pull/214) | Blocked blackout experiment |
+| [#215](https://github.com/Mainkill1/xemu/pull/215) | Fallback mapping/retained-work experiment |
+| [#216](https://github.com/Mainkill1/xemu/pull/216) | Readiness attribution experiment |
+| [#217](https://github.com/Mainkill1/xemu/pull/217) | Promotion/scheduling experiment |
+| [#219](https://github.com/Mainkill1/xemu/pull/219) | Worker-side source generation experiment |
+| [#220](https://github.com/Mainkill1/xemu/pull/220) | Shader lifecycle timing trace experiment |
+| [#222](https://github.com/Mainkill1/xemu/pull/222) | Split demand/background worker stack |
+| [#223](https://github.com/Mainkill1/xemu/pull/223) | Test-fixture stack repair, later carried where needed |
+| [#225](https://github.com/Mainkill1/xemu/pull/225) | Conservative omission repair experiment |
+| [#226](https://github.com/Mainkill1/xemu/pull/226) | Queued pipeline-priority experiment |
+| [#227](https://github.com/Mainkill1/xemu/pull/227) | Diagnostic timing-injection experiment |
+
+## Remaining evidence before a performance claim
+
+1. Restore stable Steam Deck runner reachability and rerun the exact three-family matrix ([runner #54](https://github.com/Mainkill1/Xemu-Test-Runner/issues/54)).
+2. Add a deterministic Batman or Azurik saved transition using the bounded snapshot/transient-disk flow ([runner #55](https://github.com/Mainkill1/Xemu-Test-Runner/issues/55)).
+3. Compare parent/candidate with identical cache seeds in both chronological orders on Windows.
+4. Report absolute shader-attributed stall time, hitch count, p88/p99/max, visible correctness, and initialization cost.
+5. Keep the empty-history control explicit; do not relabel fault-injected synthetic results as title performance.
+
+## Durable development rules
+
+- Use one focused main-based candidate after the source gap is identified; do not make research dependencies into a merge train.
+- Put reusable lessons and evidence summaries in this wiki. Keep PRs small and delivery-oriented.
+- Preserve failed experiments through immutable commits and links, then close them when they are no longer delivery candidates.
+- Distinguish “work moved off-thread” from “the user-visible stall improved.”
+- A ready module is not a ready binding, pipeline, published executable, or first use.
+- Do not omit guest work unless its side effects are proven absent or transactionally recoverable.
+- Keep synthetic mechanism proof, native relevance, and measured performance as separate claims.

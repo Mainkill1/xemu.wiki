@@ -25,6 +25,7 @@
     - [[Vulkan Renderer|Vulkan-Renderer]]
       - [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]]
       - [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]]
+        - [[Learned Fallback Readiness|Vulkan-Learned-Fallback-Readiness]]
       - [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]]
     - [[OpenGL vs Vulkan|Graphics-Backend-Comparison]]
 

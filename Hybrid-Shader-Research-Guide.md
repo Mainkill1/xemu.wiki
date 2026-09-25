@@ -2,7 +2,7 @@
 
 This page is a project-independent guide for adding a fallback shader or ubershader to an emulator, translation layer, or state-driven renderer without turning a rare cold miss into steady-state overhead.
 
-The xemu case study is [[Vulkan Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]]. The principles here are intended to transfer to other guest GPUs and host APIs.
+The xemu case study is [[Vulkan Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]]. The later [[learned fallback readiness record|Vulkan-Learned-Fallback-Readiness]] preserves the reduced repair, accepted synthetic evidence, rejected omission/blackout experiments, and scheduler/trace lessons. The principles here are intended to transfer to other guest GPUs and host APIs.
 
 ## When this architecture is appropriate
 
