@@ -31,6 +31,34 @@ The candidate:
 
 Exact head `a2ab9eff6edf56c94c8591847eec07d3b433f803` passed 71 focused ASan/UBSan checks and both full GitHub workflow copies (`36109347787`, `36109352002`). The all-stage shutdown test makes V/G/F work active and queued in turn and proves none can publish after stop/join.
 
+### September 25 review hardening
+
+The follow-up validation review found four lifecycle gaps that were not covered
+by the earlier green head. PR #228 head
+`c7ce0d38699cdf0062654ba5e59bc88b2f6cbf93` addresses them without adding a
+new scheduling system:
+
+1. A retained family now probes actual compiler admission after a full queue.
+   `QUEUE_FULL` is temporary and retries when capacity is released even if the
+   draw-selection epoch does not change. Byte-limit, stopped, invalid, and
+   failed work are terminal outcomes rather than infinite retry states.
+2. Prewarm origin is monotonic across exact-family deduplication, pipeline-work
+   deduplication, publication, and the first submitted use. Later demand cannot
+   erase an earlier prewarm origin.
+3. One source-deduplicated completion fans out through the production
+   publication path to every matching exact-key owner. Each owner receives an
+   independent `VkShaderModule`; failure for one alias does not prevent later
+   aliases from being visited.
+4. The supporting XISO oracle validates every pass, family, and combiner
+   variant against literal packed framebuffer values. Each pass renders into a
+   distinct region, so equal-but-wrong output and wrong-first/correct-last
+   output both fail. Framebuffer readback and the visible evidence hold remain
+   outside the timed guest-work region.
+
+The reusable rule is that readiness is a chain of typed ownership transitions,
+not a Boolean. Admission, completion, publication, provenance, and first use
+must each retain their own evidence and failure semantics.
+
 ## Synthetic mechanism evidence
 
 The visible three-family XISO from [xemu-perf-tests #44](https://github.com/Mainkill1/xemu-perf-tests/pull/44) deliberately removes one cached stage at a time. The accepted test artifact is `02189a5b3eba408505cdff5c045ba17b30a79cb7bbb963b23e4b4d4fdcd2fed0`; the three-family learned history is `1783dea1ad41feba2cee8bd35ce89faa7ea583fb3fef9d5fcd2955f21905a00d`.
@@ -56,6 +84,12 @@ build-only XISO SHA-256 is
 That hash records reproducibility, not new host-runtime evidence; the accepted
 Windows mechanism runs below still identify the earlier exact artifact. The
 readiness implementation itself is unchanged by the reduction.
+
+The literal per-pass oracle repair is carried by xemu-perf-tests #44 head
+`a4a3c7d9231a51e07df30d683b981006a5c6db8e`. Static contracts alone do not
+qualify its byte ordering or native render behavior; the exact generated XISO
+must pass the focused native route before this head replaces the accepted
+artifact listed above.
 
 | Missing stage | Windows run | Missing artifacts | Fallback-family readiness lead | Observed route |
 | --- | --- | ---: | ---: | --- |
