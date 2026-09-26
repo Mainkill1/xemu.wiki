@@ -4,6 +4,32 @@ This hub tracks open [xemu-project/xemu](https://github.com/xemu-project/xemu) p
 
 > **Audit snapshot:** 2026-09-21. Upstream had **104 open pull requests**. Fork `main` was `82d04d84bdb3de956f20c3537e1da2cece0e8da2`; reviewed upstream base was `f9b14039e5bb56ae2d8f028e31e7cc19f13f7e12`. This is source review and test-planning material, not proof that any branch merges cleanly or passes native qualification. Check each linked PR before posting.
 
+> **Code-priority refresh:** 2026-09-26. Fork `main` is [`9a58e261`](https://github.com/Mainkill1/xemu/commit/9a58e261c0934f756d0e880b35b5361dc6c0d854); upstream `master` is still [`f9b14039`](https://github.com/xemu-project/xemu/commit/f9b14039e5bb56ae2d8f028e31e7cc19f13f7e12). The upstream open-PR listing returned **112 PRs**. The overlapping PRs named in the first-submission list below were rechecked as open. The older index and dedicated comparison pages retain their September 21 review scope; this refresh is a prioritized port plan, not a new full source audit or a claim that patches apply cleanly.
+
+## Best fork code to take upstream
+
+Start with correctness repairs that can be reviewed as small changes and have a focused regression. Rank below weighs user-visible failure, applicability to upstream, and how much of the fork's implementation can be separated from fork-specific infrastructure. A merged fork PR is a source candidate, **not** an upstream-qualified patch. Where an upstream PR already exists, contribute a focused patch or test to that work after coordinating with its author; do not open a competing copy of the feature.
+
+| Order | Fork code | Why it matters | First upstream action and acceptance gate |
+| --- | --- | --- | --- |
+| **1 — prepare first** | [#10](https://github.com/Mainkill1/xemu/pull/10) + [#123](https://github.com/Mainkill1/xemu/pull/123): atomic PGRAPH array-packet preflight | An oversized packet must not partially mutate draw state, including when bulk processing is off or tracing chooses the scalar path. Narrow correctness rule with a production-linked test. | Coordinate a focused validation patch with [upstream #2930](https://github.com/xemu-project/xemu/pull/2930)'s author, keeping upstream's bulk implementation. Test `INLINE_ARRAY`, `ARRAY_ELEMENT16/32`, exact capacity and one word over capacity in bulk, scalar and traced modes. |
+| **2 — prepare first** | [#125](https://github.com/Mainkill1/xemu/pull/125): OpenGL GPU-surface reconciliation before vertex fetch | A draw can consume stale vertex bytes when a GPU-authored surface overlaps the actual fetch range and the quick-upload path skips the changed data. | Offer the checked fetch-span/readback and mirror-invalidation repair to [upstream #2984](https://github.com/xemu-project/xemu/pull/2984). Test zero stride, element size versus stride, exact overlap and the production-linked surface-to-vertex case. Upstream's native-scale policy remains separate. |
+| **3 — high-impact correctness** | [#119](https://github.com/Mainkill1/xemu/pull/119) + [#158](https://github.com/Mainkill1/xemu/pull/158): Vulkan surface authority | A stale cached-surface readback can overwrite newer guest writes and corrupt PGR2's menu texture. This is a user-visible data-authority failure. | Extract the smallest guest-write notification and stale-readback veto series with an overlap/replacement regression. Compare with [upstream #2965](https://github.com/xemu-project/xemu/pull/2965), which protects a different reuse boundary; do not call it a duplicate. |
+| **4 — reliability, split by subsystem** | [#50](https://github.com/Mainkill1/xemu/pull/50): paused NV2A snapshot cleanup; [#53](https://github.com/Mainkill1/xemu/pull/53): DSP quiescence before load | Failed or already-paused snapshot operations must release ownership correctly; restored DSP state must not race the running audio thread. | Compare the actual save/load hook ordering with [upstream #819](https://github.com/xemu-project/xemu/pull/819). Prepare separate graphics and audio patches, with paused save/failure cleanup and active-DSP load tests respectively. Do not treat #819 as equivalent without hook-level review. |
+| **5 — small correctness patch** | [#138](https://github.com/Mainkill1/xemu/pull/138): initialize unused bump-uniform entries | Reflected bytes that both renderers compare or copy must be deterministic even when the guest leaves stage zero unused. | Check current upstream source, then submit only the shared-producer initialization and sentinel regression. This complements [upstream #2998](https://github.com/xemu-project/xemu/pull/2998); its uniform-copy change did not create the pre-existing producer defect. |
+| **6 — focused Vulkan validation** | [#104](https://github.com/Mainkill1/xemu/pull/104): transfer-source usage and BC staging alignment | The depth scratch buffer lacked transfer-source usage, and a compressed-texture upload could start between BC blocks. The fork's validation removed those specific copy errors but did not resolve the investigated device loss. | [Upstream #2999](https://github.com/xemu-project/xemu/pull/2999) already addresses the transfer-source usage. Check current upstream source, then offer the distinct BC block-alignment fix and its focused copy test if still missing; run Vulkan validation on the upstream-based head. |
+
+### Important code that needs a narrower upstream route
+
+| Fork work | Recommended route |
+| --- | --- |
+| [#70](https://github.com/Mainkill1/xemu/pull/70), [#139](https://github.com/Mainkill1/xemu/pull/139), [#147](https://github.com/Mainkill1/xemu/pull/147): persistent SPIR-V and pipeline caches | High-value loading work, but [upstream #2993](https://github.com/xemu-project/xemu/pull/2993) already proposes the feature. Lead with cache-key, bounded-load, worker-quiescence and Vulkan-recreation tests; port only a missing lifecycle repair after reviewing upstream ownership. No broad FPS claim follows from cache hits alone. |
+| [#228](https://github.com/Mainkill1/xemu/pull/228): learned Vulkan fallback readiness | Important shader-stall work now merged in the fork. Separate the missing-stage request/retention and publication rules before proposing upstream patches. Its reported synchronous-work reduction had mixed frame tails, so qualify an upstream-based head before claiming game-performance benefit. |
+| [#75](https://github.com/Mainkill1/xemu/pull/75) + [#76](https://github.com/Mainkill1/xemu/pull/76): GPU identity and cross-adapter presentation | Potentially valuable multi-GPU compatibility work. First diff upstream's current device selection and presenter contracts, then test requested versus initialized GPU and incompatible-adapter host-copy fallback on suitable hosts. |
+| Shader Browser [#237](https://github.com/Mainkill1/xemu/pull/237), [#238](https://github.com/Mainkill1/xemu/pull/238), [#239](https://github.com/Mainkill1/xemu/pull/239) | Merged opt-in debugging features, but the UI, persistence, recipe and override contracts form a larger series. Seek upstream design interest and propose stages before porting. Preview [#241](https://github.com/Mainkill1/xemu/pull/241) and profiling [#242](https://github.com/Mainkill1/xemu/pull/242) remain open drafts, so exclude them from a main-based port. |
+
+An exact-match overlap such as [upstream #2994](https://github.com/xemu-project/xemu/pull/2994) should receive tests or review evidence instead of a duplicate fork patch. Keep unmerged APU experiments in the [[dated development snapshot|Development-Status-2026-09-26]] until their own merge and qualification decisions are made.
+
 ## How to use these pages
 
 Each upstream PR has a dedicated page containing:
@@ -56,7 +82,7 @@ No comment should be copied blindly. Refresh the upstream head, read new discuss
 | [#3051 — Guest-visible xemu identification and version](Upstream-PR-3051-Guest-Xemu-Identification) | Open | Useful for test identity; not a replacement for artifact hashes | Release/version identity workflow | Medium |
 | [#819 — Move snapshot surface download into savevm hook](Upstream-PR-819-Paused-Snapshot-Surface-Download) | Open | Older lifecycle overlap requiring hook-level comparison | #50, #53, #119, #158 | High |
 
-## Best first contributions
+## Best first review handoffs on existing upstream PRs
 
 1. **#2993:** cache lifecycle, identity, bounded loading, worker quiescence, and renderer-recreation coverage from #70/#139/#147.
 2. **#2998:** deterministic fragment-uniform construction from #138, while acknowledging upstream binding-switch handling; #148 remains a separate dirty-row optimization.
@@ -64,7 +90,7 @@ No comment should be copied blindly. Refresh the upstream head, read new discuss
 4. **#2930:** whole-packet validation before bulk/scalar/traced path selection from #10/#123.
 5. **#2988/#2956:** three-generation vertex lifetime and rollover coverage from #85/#89.
 
-These offer a narrow condition, a concrete regression, and implementation evidence. Exact matches such as #2994 should receive downstream validation rather than duplicate code. Partial overlaps such as #2984 and #2965 must name what the fork does not cover.
+These are focused review and test handoffs for existing PRs. The ranked code-submission plan above identifies what to extract from the fork first. Exact matches such as #2994 should receive downstream validation rather than duplicate code. Partial overlaps such as #2984 and #2965 must name what the fork does not cover.
 
 ## Downstream reference commits
 
