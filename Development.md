@@ -13,6 +13,8 @@ Architecture pages describe the code a developer should expect on `main`. Pull r
 
 **Status snapshot:** 2026-09-13. Always use the linked PR as the final source of truth for current head and merge state.
 
+The newer [[September 26, 2026 development status|Development-Status-2026-09-26]] reconciles merged [#228](https://github.com/Mainkill1/xemu/pull/228) and Shader Browser Stages [#237](https://github.com/Mainkill1/xemu/pull/237), [#238](https://github.com/Mainkill1/xemu/pull/238), and [#239](https://github.com/Mainkill1/xemu/pull/239) with the still-open [#241](https://github.com/Mainkill1/xemu/pull/241) preview and [#242](https://github.com/Mainkill1/xemu/pull/242) profiling drafts. The older snapshot below remains a historical record.
+
 ## Current merged foundations
 
 These changes are part of current `main` and may be referenced as current behavior in architecture pages.

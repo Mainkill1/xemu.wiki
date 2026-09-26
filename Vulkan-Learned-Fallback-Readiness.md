@@ -2,7 +2,7 @@
 
 This page preserves the reusable findings from the 2026 shader-stall investigation around [xemu #198](https://github.com/Mainkill1/xemu/issues/198) and umbrella PR [#203](https://github.com/Mainkill1/xemu/pull/203). It is a research/validation record, not a statement that every reported title hitch is fixed.
 
-The active focused implementation is draft PR [#228](https://github.com/Mainkill1/xemu/pull/228). Earlier stacked experiments are archived below so their lessons remain available without leaving them in the delivery queue.
+The focused implementation in [PR #228](https://github.com/Mainkill1/xemu/pull/228) merged on September 25, 2026. Earlier stacked experiments are archived below so their lessons remain available without leaving them in the delivery queue. See the [[September 26 development status|Development-Status-2026-09-26]] for its bounded result and remaining research.
 
 ## What main already provided
 
@@ -147,10 +147,11 @@ cold and 0.34% slower warm. Therefore the supported claim is fewer shader/PSO
 blocking intervals, not a general FPS or frame-tail win.
 
 A tester subsequently reported better shader performance but strange
-Morrowind behavior. Morrowind snapshot output is consequently a correctness
-gate before #228 leaves draft. The current runner deployment does not yet
-catalog the legacy snapshot carrier; the safe migration and reusable
-private-overlay configuration are tracked in
+Morrowind behavior. The reported 12–14 FPS behavior also reproduced in older
+builds; the tester found a persisted disabled Hard FPU setting, and restoring
+it restored expected performance. This resolves that specific report, not
+every Morrowind or shader-loading stall. The draft-era snapshot-carrier
+migration is tracked in
 [Xemu-Test-Runner #61](https://github.com/Mainkill1/Xemu-Test-Runner/issues/61).
 
 ## Failed or parked attacks
@@ -251,13 +252,15 @@ The following branches remain available through immutable Git history and their 
 | [#226](https://github.com/Mainkill1/xemu/pull/226) | Queued pipeline-priority experiment |
 | [#227](https://github.com/Mainkill1/xemu/pull/227) | Diagnostic timing-injection experiment |
 
-## Remaining evidence before a performance claim
+## Historical pre-merge evidence gates
+
+The following list records the gates identified during the draft review. PR #228 has since merged; read its final discussion and the [[dated development status|Development-Status-2026-09-26]] before treating an item below as still pending. The targeted reduction in synchronous pipeline work did not establish a general frame-time or stutter improvement.
 
 1. Restore stable Steam Deck runner reachability and rerun the exact three-family matrix ([runner #54](https://github.com/Mainkill1/Xemu-Test-Runner/issues/54)).
 2. Add a deterministic Batman or Azurik saved transition using the bounded snapshot/transient-disk flow ([runner #55](https://github.com/Mainkill1/Xemu-Test-Runner/issues/55)).
 3. Run the Morrowind snapshot guard after its immutable carrier is registered
-   in the runner, and investigate any visual difference before taking #228 out
-   of draft.
+   in the runner, and investigate any visual difference before accepting the
+   draft.
 4. Keep the empty-history control explicit; do not relabel fault-injected synthetic results as title performance.
 
 ## Test-runner lessons

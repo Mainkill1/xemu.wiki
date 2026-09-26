@@ -46,6 +46,7 @@
 - [[Upstream Work|Upstream-Work]]
 - [[Pull Request Lessons|Pull-Request-Lessons]]
 - [[Development]]
+- [[Development status — September 26, 2026|Development-Status-2026-09-26]]
 
 ---
 
