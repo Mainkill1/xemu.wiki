@@ -78,6 +78,21 @@ After the platform-specific final 10-second settle:
 
 The route was revalidated on Steam Deck with exact xemu main `084de1db6e`, Xemu Test Runner `f82004c37c`, Vulkan/RADV and a fresh HDD seed. Run `20260922-192045257-c8f9251648cb440784deba461cd154c2` reached a visible live race after about 57 seconds and completed the 30-second throttle segment. The older 130-second title wait remains a fallback diagnostic route, not the canonical performance route.
 
+### Steam Deck X11 binding check — September 27, 2026
+
+The later Deck runner at `1ba4c530` did not deliver its configured host `a` key during scripted jobs. Controlled X11 key-state monitoring recorded the other scripted keys, but no `a` transition. A crossover job mapped logical Xbox A to host `q` and logical Xbox B to host `a`: A advanced PGR2's menu and B did not. The crossover had zero operator inputs. This isolates the failure to the Deck host `a` input path in that session; it does not establish a general xemu or runner-source regression.
+
+For this Deck installation, the runner's `XemuControl.ButtonKeys.A` is `q`. Every matching PGR2 job must also set Xbox A to SDL scancode 20 in its portable xemu config:
+
+```toml
+[input.keyboard_controller_scancode_map]
+a = 20
+```
+
+Keep the runner host key and xemu scancode paired. Block manual input during controlled jobs and check `operator-events.jsonl` after each run. The 13-second first A skips the startup video; the 130-second route can leave the intro visible for two minutes and must retain its separate diagnostic identity. With this binding, parent and candidate full-start proof jobs reached the race HUD and a moving car through the runner's scripted inputs. Their corrected evidence results are `20260927-023605736-598377ff122646f29b27fcc7cf4e939a` and `20260927-024110718-a819d326826e457598922dc978deec51`.
+
+For the Deck's 1280×718 runner screenshots, a race speedometer check was calibrated against captured title, pre-race and loading negatives. Both `race-entry.png` and `steady-race.png` use normalized region `(X=0.72, Y=0.70, Width=0.12, Height=0.15)`, RGB threshold `160`, and minimum non-black ratio `0.015`. The sampled negative frames measured zero in that region; sampled race frames measured `0.032–0.049`. This is a Deck-specific route gate. Continue visual inspection of every accepted run, since a bright region alone cannot prove comparable gameplay or audio behavior.
+
 ## Evidence gates
 
 For 1296x999 Windows external-window captures of the 1280x960 game window, the validated race-HUD gate is:
