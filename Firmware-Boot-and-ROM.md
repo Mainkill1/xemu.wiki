@@ -201,6 +201,8 @@ Likewise, host pointers into RAM/ROM or cached translated code are derived runti
 
 ## Related pages
 
+- [[MCPX overlay and a retracted boot theory|Hardware-Oddity-MCPX-Boot-Overlay]] — the external flash image was not necessarily the code fetched at reset.
+- [[Xyclops serial freeze and chip variants|Hardware-Oddity-Xyclops-Serial]] — flashing behavior is chip-specific.
 - [[System Architecture|System-Architecture]]
 - [[Memory & DMA|Memory-and-DMA]]
 - [[Platform & I/O|Platform-and-I-O]]

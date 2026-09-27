@@ -29,6 +29,28 @@
       - [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]]
     - [[OpenGL vs Vulkan|Graphics-Backend-Comparison]]
 
+## Hardware Oddities
+
+- [[Hardware Oddities|Hardware-Oddities]]
+  - **Memory & resource views**
+    - [[DRAM geometry and expansion|Hardware-Oddity-DRAM-Geometry]]
+    - [[GPU address domains above 64 MiB|Hardware-Oddity-Address-Domains]]
+    - [[Halo 2 resource aliasing|Hardware-Oddity-Resource-Aliasing]]
+  - **Shaders & graphics dataflow**
+    - [[Shrek's HILO_1 path|Hardware-Oddity-Shrek-HILO1]]
+    - [[Combiner-dependent bit packing|Hardware-Oddity-Combiner-Packing]]
+    - [[Texture-stage dependencies|Hardware-Oddity-Texture-Stage-Dependencies]]
+    - [[XF context writes and STPOS|Hardware-Oddity-XF-State-and-STPOS]]
+    - [[RCC boundary values|Hardware-Oddity-RCC-Boundaries]]
+    - [[Formerly illegal combiner mode|Hardware-Oddity-Combiner-Legalization]]
+  - **Commands & devices**
+    - [[PFIFO calls and endpoints|Hardware-Oddity-PFIFO-Calls-and-Limits]]
+    - [[Semaphore DMA object quirk|Hardware-Oddity-Semaphore-DMA-Objects]]
+    - [[TV scanout alongside CRTC|Hardware-Oddity-TV-Scanout]]
+    - [[Xyclops serial freeze|Hardware-Oddity-Xyclops-Serial]]
+    - [[NVNet receive status|Hardware-Oddity-NVNet-Receive-Status]]
+    - [[MCPX boot overlay|Hardware-Oddity-MCPX-Boot-Overlay]]
+
 ## Performance
 
 - [[Performance]]

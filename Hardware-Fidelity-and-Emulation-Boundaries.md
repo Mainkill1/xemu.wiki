@@ -445,6 +445,7 @@ A low-cost emulated device can be cheap because xemu skips physical behavior. A 
 
 ## Related pages
 
+- [[Hardware Oddities|Hardware-Oddities]] — sourced hardware observations, family-level leads, and unexecuted test proposals with explicit evidence labels.
 - [[Architecture]]
 - [[System Architecture|System-Architecture]]
 - [[Platform & I/O|Platform-and-I-O]]

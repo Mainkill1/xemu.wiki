@@ -260,6 +260,7 @@ Do not optimize `pci_dma_read()` away without proving the target address is alwa
 
 ## Related pages
 
+- [[NVNet receive-status combinations|Hardware-Oddity-NVNet-Receive-Status]] — framing-only versus combined hard-error driver policy.
 - [[Platform & I/O|Platform-and-I-O]]
 - [[Memory & DMA|Memory-and-DMA]]
 - [[Clocks & Timers|Timing-Clocks-and-Timers]]

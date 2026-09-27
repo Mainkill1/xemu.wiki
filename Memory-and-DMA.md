@@ -445,3 +445,10 @@ flowchart LR
 
 These rules express one principle: **numerical address, guest handle, and current byte authority are separate identities**.
 <!-- RECENT_PR_MEMORY_DMA_END -->
+
+## Related hardware oddities
+
+- [[DRAM geometry and expansion|Hardware-Oddity-DRAM-Geometry]] — revision-1.6 128 MiB correction and the 256 MiB A8/A9 auto-precharge conflict.
+- [[GPU address domains above 64 MiB|Hardware-Oddity-Address-Domains]] — software masks, DMA aperture, and installed-memory decoding must remain separate.
+- [[Halo 2 resource aliasing and tiled pitch|Hardware-Oddity-Resource-Aliasing]] — multiple interpretations and producers over shared bytes.
+- [[PFIFO calls, payloads, and endpoints|Hardware-Oddity-PFIFO-Calls-and-Limits]] and [[semaphore DMA object quirk|Hardware-Oddity-Semaphore-DMA-Objects]] — generation-level leads requiring Xbox tests.

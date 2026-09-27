@@ -8,6 +8,7 @@ Architecture-focused documentation for how xemu works internally.
 | CPU | [[CPU-and-vCPU-Execution]] |
 | Timing | [[Timing-Clocks-and-Timers]] |
 | Graphics | [[NV2A-Graphics-Architecture]] |
+| Hardware oddities | [[Hardware-Oddities]] |
 | Performance | [[Performance]] |
 | Development | [[Development]] |
 | Development status (September 26, 2026) | [[Development-Status-2026-09-26]] |
@@ -17,7 +18,7 @@ The detailed subsystem tree is in the sidebar. Architecture pages describe the c
 
 For the dated inventory of merged work, open drafts, and tracked issues, see [[Development status — September 26, 2026|Development-Status-2026-09-26]].
 
-For places where xemu intentionally abstracts, shortcuts, or only partially models the physical console, start with [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]].
+For places where xemu intentionally abstracts, shortcuts, or only partially models the physical console, start with [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]]. For sourced Xbox hardware observations, NVIDIA-family leads, and tests that distinguish them, start with [[Hardware Oddities|Hardware-Oddities]].
 
 <!-- advanced-shortcut-planned-testing:start -->
 ## Advanced shortcut planning

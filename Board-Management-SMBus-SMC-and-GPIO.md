@@ -271,6 +271,8 @@ When board-management behavior is wrong, identify the boundary before changing t
 
 ## Related pages
 
+- [[Xyclops serial freeze and chip variants|Hardware-Oddity-Xyclops-Serial]] — A-A02/A-B01 flashing distinction and debug-mode board-management state.
+- [[TV scanout alongside CRTC|Hardware-Oddity-TV-Scanout]] — reported display-generation path requiring register-level reproduction.
 - [[Platform & I/O|Platform-and-I-O]]
 - [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]]
 - [[Clocks & Timers|Timing-Clocks-and-Timers]]

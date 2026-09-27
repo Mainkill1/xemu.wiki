@@ -211,6 +211,7 @@ A profile should first identify which boundary owns the time before changing cod
 
 ## Related pages
 
+- [[Hardware Oddities|Hardware-Oddities]] — a separate research index cross-referenced from the affected subsystems.
 - [[CPU & vCPU Execution|CPU-and-vCPU-Execution]]
 - [[Clocks & Timers|Timing-Clocks-and-Timers]]
 - [[NV2A Graphics Architecture|NV2A-Graphics-Architecture]]

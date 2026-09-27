@@ -321,6 +321,7 @@ For the Release + DWARF workflow used to resolve TCG dispatcher/lookup hot paths
 - [[Clocks & Timers|Timing-Clocks-and-Timers]]
 - [[NV2A Graphics Architecture|NV2A-Graphics-Architecture]]
 - [[Performance Methodology|Performance-Methodology]]
+- [[MCPX overlay and a retracted boot theory|Hardware-Oddity-MCPX-Boot-Overlay]] — a reset-vector mapping experiment, not a claim about host CPU execution.
 
 <!-- VCPU_SHORTCUT_XLINK_START -->
 ## vCPU instruction-expansion research

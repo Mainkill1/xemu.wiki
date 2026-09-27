@@ -289,6 +289,7 @@ See [[Development]] for current status.
 
 ## Related pages
 
+- [[Hardware Oddities|Hardware-Oddities]] — GPU address domains, resource aliasing, raw shader state, precision, PFIFO, semaphores, and display scanout. The linked pages label Xbox observations separately from NVIDIA-family test targets.
 - [[OpenGL Renderer|OpenGL-Renderer]]
 - [[Vulkan Renderer|Vulkan-Renderer]]
 - [[OpenGL vs Vulkan|Graphics-Backend-Comparison]]
