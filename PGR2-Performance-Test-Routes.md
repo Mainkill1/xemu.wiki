@@ -93,6 +93,8 @@ Keep the runner host key and xemu scancode paired. Block manual input during con
 
 For the Deck's 1280×718 runner screenshots, a race speedometer check was calibrated against captured title, pre-race and loading negatives. Both `race-entry.png` and `steady-race.png` use normalized region `(X=0.72, Y=0.70, Width=0.12, Height=0.15)`, RGB threshold `160`, and minimum non-black ratio `0.015`. The sampled negative frames measured zero in that region; sampled race frames measured `0.032–0.049`. This is a Deck-specific route gate. Continue visual inspection of every accepted run, since a bright region alone cannot prove comparable gameplay or audio behavior.
 
+The HUD gate also accepts the starting grid at `000 MPH`. For a sustained-gameplay claim, retain `guest-flips.log` as a separate evidence requirement and check that it contains multiple nonzero frame-count intervals. A 500-byte minimum admitted 19 intervals in the controlled 30-second-throttle Deck run `20260927-035331924-48385eaab028424fa393a41c9fc9b2fc`; a 1,000-byte minimum falsely rejected the same log format. Inspect both race captures and require a visibly progressed scene and nonzero speed after throttle (that run moved from 000 to 078 MPH). The log proves rendering progression, while the captures establish movement in PGR2. A fixed-time input plan can still diverge at a loading screen or the transmission menu, so plan completion and a clean operator log cannot replace these checks.
+
 ## Evidence gates
 
 For 1296x999 Windows external-window captures of the 1280x960 game window, the validated race-HUD gate is:
@@ -115,11 +117,13 @@ The retained `Select Transmission` negative controls measured 0% qualifying pixe
 A successful process exit is not sufficient. A full-start cell must retain:
 
 - exact xemu source and executable identities;
+- for GitHub pull-request CI artifacts, the PR head, workflow event, and embedded test-merge commit as distinct identities (the AppImage can contain a synthetic merge rather than the standalone head);
 - exact runner identity;
 - fresh HDD seed identity and isolated runtime copy;
 - renderer, resolution, cache and worker settings;
 - the input plan and measurement-segment boundaries;
 - visible race-entry and steady-race captures with non-black-pixel assertions;
+- visual movement/frame-progression checks for a sustained-gameplay claim;
 - guest frame/progress output and enough telemetry samples for the declared window;
 - a runner assessment with correctness passed, evidence complete and comparison eligible.
 
