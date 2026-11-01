@@ -5,7 +5,11 @@
   "inventory": {
     "endpoint": "https://api.github.com/repos/Mainkill1/xemu/pulls?state=all&per_page=50&sort=created&direction=desc",
     "nonempty_pages": 5,
-    "end_confirmed_by_empty_pages": [6, 7, 8],
+    "end_confirmed_by_empty_pages": [
+      6,
+      7,
+      8
+    ],
     "total": 239,
     "merged": 113,
     "open": 34,
@@ -18,8 +22,27 @@
     "lower_priority_or_historical": 5,
     "open_watchlist": 3
   },
-  "added_merged_or_historical_prs": [2, 11, 47, 76, 101, 121, 124, 127, 132, 201, 256, 283, 298],
-  "watchlist_prs": [362, 363, 367, 377],
+  "added_merged_or_historical_prs": [
+    2,
+    11,
+    47,
+    76,
+    101,
+    121,
+    124,
+    127,
+    132,
+    201,
+    256,
+    283,
+    298
+  ],
+  "watchlist_prs": [
+    362,
+    363,
+    367,
+    377
+  ],
   "targeted_source_findings": [
     "Upstream glo_context_destroy lacks the fork's SDL GL context/window destruction calls.",
     "Upstream voice_worker_thread lacks the fork's dispatch-mutex unlock on exit.",
@@ -35,5 +58,23 @@
     "issue3126": "closed completed: unsigned R6G5B5 defect"
   },
   "exclusions": "Superseded/retired experiments, docs/build/CI housekeeping, removed Shader Browser, incomplete HLE/neural scaffolds, failed ARM semantics, unqualified larger ownership rewrites. Existing trackers retain their dispositions.",
-  "new_runtime_measurements": "None; retained numbers remain bound to their owning PR's tested heads and settings."
+  "new_runtime_measurements": "None; retained numbers remain bound to their owning PR's tested heads and settings.",
+  "presentation": {
+    "compact_page": "Upstream-Contribution-Candidates",
+    "evidence_page": "Upstream-Contribution-Evidence",
+    "original_main_words": 3762,
+    "compact_main_words": 1362,
+    "counter_rows": 17,
+    "auto_four_counter_rows": 6,
+    "raw_counter_columns": [
+      "process CPU core-percent",
+      "whole-device GPU percent",
+      "source-reported FPS",
+      "guest event cadence/s",
+      "p99 ms"
+    ],
+    "missing_value": "dash, never zero",
+    "numeric_source_check": "Every displayed raw counter value verified against its owning retained PR description; report heads and body hashes retained in upstream-metrics.json.",
+    "new_benchmarks": false
+  }
 }

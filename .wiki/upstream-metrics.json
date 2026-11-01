@@ -1,0 +1,519 @@
+{
+  "reviewed": "2026-11-01",
+  "fork_source": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+  "units": {
+    "cpu_core_percent": "process utilization; 100 percent = one logical CPU",
+    "gpu_device_percent": "whole-device utilization; not process GPU time",
+    "reported_fps": "source-labeled FPS; host presentation not independently verified",
+    "guest_events_per_second": "guest progress/cadence, not FPS",
+    "p99_ms": "campaign-specific per-run interval statistic"
+  },
+  "missing": "null means unreported, not zero",
+  "records": [
+    {
+      "pr": 335,
+      "workload": "Deck / PGR2",
+      "cpu_core_percent": [
+        380.947,
+        363.672
+      ],
+      "gpu_device_percent": [
+        51.43,
+        57.67
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        7.388,
+        9.001
+      ],
+      "p99_ms": [
+        346.647,
+        221.125
+      ],
+      "scope": "Vulkan ABBA/BAAB route; texture-control tail +2.40%; not equal simulation-work proof",
+      "evidence_candidate": null,
+      "pr_report_head": "ecd776d45227c7110e570261daec3c525a4c1724",
+      "pr_body_sha256": "37eb124cc876b301c72fbb6f0bcc3d3c2da7dc3c1ae43e51433035d4d93f79c6"
+    },
+    {
+      "pr": 336,
+      "workload": "Deck / PGR2",
+      "cpu_core_percent": [
+        364.131,
+        276.695
+      ],
+      "gpu_device_percent": [
+        58.34,
+        59.53
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        9.505,
+        14.974
+      ],
+      "p99_ms": [
+        199.448,
+        102.395
+      ],
+      "scope": "Vulkan ABBA/BAAB route; separate seeded-history black/stopped-flip failure unresolved",
+      "evidence_candidate": null,
+      "pr_report_head": "458e000d1e0fd05ca35aded015286540ef381a05",
+      "pr_body_sha256": "6e56356bbb35e28dd8f86090acc4906296e26e9194e65b4db49331956b899a7d"
+    },
+    {
+      "pr": 296,
+      "workload": "Deck / PGR2",
+      "cpu_core_percent": [
+        251.5653,
+        251.4226
+      ],
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        18.1705,
+        18.0346
+      ],
+      "p99_ms": [
+        77.2801,
+        78.2095
+      ],
+      "scope": "Vulkan current campaign; whole-window guest cadence; disclosed isolated stalls",
+      "evidence_candidate": null,
+      "pr_report_head": "0bfa34ff81893a3f94a3f722715dea4d7070cefe",
+      "pr_body_sha256": "200806354ab305dc9983be49a4efbca7088b8e92795af11fedd9646612423ada"
+    },
+    {
+      "pr": 191,
+      "workload": "Deck / PGR2",
+      "cpu_core_percent": [
+        252.845,
+        250.937
+      ],
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        17.623,
+        17.739
+      ],
+      "p99_ms": [
+        79.532,
+        77.919
+      ],
+      "scope": "Vulkan parked scene; order-dependent cadence, no robust FPS gain",
+      "evidence_candidate": null,
+      "pr_report_head": "afc29e160067617a987a57d0fc89f509f25e1551",
+      "pr_body_sha256": "5f4c807a3e370d01df6951c4fba35719b505696349267994a4e53ea0594fc849"
+    },
+    {
+      "pr": 283,
+      "workload": "Deck / Morrowind \u2020",
+      "cpu_core_percent": [
+        222.318,
+        221.828
+      ],
+      "gpu_device_percent": [
+        70.34,
+        75.76
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        12.765,
+        13.045
+      ],
+      "p99_ms": [
+        110.005,
+        114.591
+      ],
+      "scope": "Historical Vulkan game campaign, not final upload-head qualification; p99 worsened",
+      "evidence_candidate": "48132edc68bf",
+      "pr_report_head": "4248253d7aec9fd36aab0fee986e06f0e30683d7",
+      "pr_body_sha256": "afd828297cc9a7fef4869f9eae8bc5a0693a49779a3eb02ec95481d05925d9b3"
+    },
+    {
+      "pr": 187,
+      "workload": "Deck / PGR2 \u2021",
+      "cpu_core_percent": [
+        324.401,
+        322.967
+      ],
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        18.585,
+        18.62
+      ],
+      "p99_ms": null,
+      "scope": "All six runs per arm; CPU/cadence near-flat, p99 +1.716% worse, max +14.939% worse",
+      "evidence_candidate": null,
+      "pr_report_head": "5b9f14b12189b69c2ae96c8666a6e031b5980a10",
+      "pr_body_sha256": "f085ce28a7568c9af7f624a714f1a61c22e9124e158e6ec68d6ea8e1b95395b7"
+    },
+    {
+      "pr": 187,
+      "workload": "Windows / Conker \u2021",
+      "cpu_core_percent": [
+        247.732,
+        247.661
+      ],
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        30,
+        30
+      ],
+      "p99_ms": null,
+      "scope": "All six runs per arm; blocked/alternating CPU directions reverse; no stable gain",
+      "evidence_candidate": null,
+      "pr_report_head": "5b9f14b12189b69c2ae96c8666a6e031b5980a10",
+      "pr_body_sha256": "f085ce28a7568c9af7f624a714f1a61c22e9124e158e6ec68d6ea8e1b95395b7"
+    },
+    {
+      "pr": 190,
+      "workload": "Windows / Conker \u2020",
+      "cpu_core_percent": [
+        250.915,
+        241.573
+      ],
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        30,
+        30
+      ],
+      "p99_ms": null,
+      "scope": "Historical standalone mapping campaign; separate stacked Morrowind regression remains",
+      "evidence_candidate": null,
+      "pr_report_head": "8e9966415808f51feae2c566015b89da689a67d2",
+      "pr_body_sha256": "393db2f4fa032d47ba3e6295204d26d94601062b8b54d7f387156c2d5da17a4b"
+    },
+    {
+      "pr": 190,
+      "workload": "Deck / Morrowind \u2020",
+      "cpu_core_percent": null,
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        13.192,
+        13.207
+      ],
+      "p99_ms": null,
+      "scope": "Historical standalone campaign; p95 +8.52% and p99 +4.54% worse",
+      "evidence_candidate": null,
+      "pr_report_head": "8e9966415808f51feae2c566015b89da689a67d2",
+      "pr_body_sha256": "393db2f4fa032d47ba3e6295204d26d94601062b8b54d7f387156c2d5da17a4b"
+    },
+    {
+      "pr": 190,
+      "workload": "Deck / Conker \u2020",
+      "cpu_core_percent": null,
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        8.348,
+        8.325
+      ],
+      "p99_ms": null,
+      "scope": "Historical standalone campaign; CPU reduction reported as 0.51%, absolute CPU not in summary",
+      "evidence_candidate": null,
+      "pr_report_head": "8e9966415808f51feae2c566015b89da689a67d2",
+      "pr_body_sha256": "393db2f4fa032d47ba3e6295204d26d94601062b8b54d7f387156c2d5da17a4b"
+    },
+    {
+      "pr": 275,
+      "workload": "Deck / Morrowind \u2021",
+      "cpu_core_percent": [
+        221.962,
+        219.785
+      ],
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        13.01,
+        12.676
+      ],
+      "p99_ms": [
+        100.145,
+        116.647
+      ],
+      "scope": "Stack #190\u2192#275 vs reused main reference; incomplete campaign, retained cadence/tail regression",
+      "evidence_candidate": null,
+      "pr_report_head": "7dcdcb0dcdfae81ddd0795b0782e63aa0ea3caa3",
+      "pr_body_sha256": "99c17e1fe51caf2f3d14f5c365c8a69424670a1dbce41eaa4f75fe2e3f698bdd"
+    },
+    {
+      "pr": 158,
+      "workload": "Windows / PGR2 \u2020",
+      "cpu_core_percent": null,
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        30.00017,
+        30.00059
+      ],
+      "p99_ms": [
+        34.28,
+        35.223
+      ],
+      "scope": "Single Vulkan full-start pair, not repeatability proof; p99 +2.75% worse",
+      "evidence_candidate": null,
+      "pr_report_head": "46b101359ef38c4c110ce9ce6c7e0f696c8b1a1f",
+      "pr_body_sha256": "dda5bb16195c0416272a4fb76a2672a3569bcfa532173d73a1e090a017c6a8b8"
+    },
+    {
+      "pr": 158,
+      "workload": "Windows / Morrowind \u2020",
+      "cpu_core_percent": null,
+      "gpu_device_percent": null,
+      "reported_fps": null,
+      "guest_events_per_second": [
+        29.213,
+        29.135
+      ],
+      "p99_ms": [
+        50.01,
+        50.03
+      ],
+      "scope": "Vulkan two-run means; visible content/order variation",
+      "evidence_candidate": null,
+      "pr_report_head": "46b101359ef38c4c110ce9ce6c7e0f696c8b1a1f",
+      "pr_body_sha256": "dda5bb16195c0416272a4fb76a2672a3569bcfa532173d73a1e090a017c6a8b8"
+    },
+    {
+      "pr": 76,
+      "workload": "Windows / PGR2 shared \u2020",
+      "cpu_core_percent": null,
+      "gpu_device_percent": null,
+      "reported_fps": [
+        29.408,
+        29.536
+      ],
+      "guest_events_per_second": null,
+      "p99_ms": [
+        43.144,
+        43.917
+      ],
+      "scope": "Same NVIDIA shared path, prior-main vs candidate; source reports FPS",
+      "evidence_candidate": null,
+      "pr_report_head": "a08c4d92916554f55f09231f525cda1f93b55129",
+      "pr_body_sha256": "9c3a85f2ffa2deacaa9030081de3b61bf540753954b9605ab70ef688b3438fe1"
+    },
+    {
+      "pr": 76,
+      "workload": "Windows / PGR2 cross-GPU \u00a7",
+      "cpu_core_percent": null,
+      "gpu_device_percent": null,
+      "reported_fps": [
+        29.536,
+        25.39
+      ],
+      "guest_events_per_second": null,
+      "p99_ms": [
+        43.917,
+        56.18
+      ],
+      "scope": "NVIDIA shared vs AMD host-copy on different GPUs; not an isolated patch comparison",
+      "evidence_candidate": null,
+      "pr_report_head": "a08c4d92916554f55f09231f525cda1f93b55129",
+      "pr_body_sha256": "9c3a85f2ffa2deacaa9030081de3b61bf540753954b9605ab70ef688b3438fe1"
+    },
+    {
+      "pr": 104,
+      "workload": "Windows / PGR2 \u2020",
+      "cpu_core_percent": null,
+      "gpu_device_percent": null,
+      "reported_fps": [
+        29.412,
+        29.665
+      ],
+      "guest_events_per_second": null,
+      "p99_ms": [
+        43.558,
+        42.184
+      ],
+      "scope": "Two-run snapshot means with drifting controls; fresh-start device loss retained; no speedup proof",
+      "evidence_candidate": null,
+      "pr_report_head": "d89cbb3d54eb168f0e005b8cb4e35e36f864babf",
+      "pr_body_sha256": "d0b58bedb4170e2b00532684b46601a6e3f34dea2692eedfd0f9d3504a400a30"
+    },
+    {
+      "pr": 104,
+      "workload": "Windows / Morrowind \u2020",
+      "cpu_core_percent": null,
+      "gpu_device_percent": null,
+      "reported_fps": [
+        28.312,
+        28.963
+      ],
+      "guest_events_per_second": null,
+      "p99_ms": [
+        50.046,
+        50.034
+      ],
+      "scope": "Two-run snapshot means; descriptive, not accepted speedup proof",
+      "evidence_candidate": null,
+      "pr_report_head": "d89cbb3d54eb168f0e005b8cb4e35e36f864babf",
+      "pr_body_sha256": "d0b58bedb4170e2b00532684b46601a6e3f34dea2692eedfd0f9d3504a400a30"
+    }
+  ],
+  "auto_four_records": [
+    {
+      "pr": 200,
+      "workload": "Deck / Morrowind",
+      "cpu_core_percent": [
+        180.33,
+        163.48
+      ],
+      "gpu_device_percent": [
+        70.6,
+        68.7
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        6.79,
+        7.19
+      ],
+      "p99_ms": [
+        226.03,
+        217.0
+      ],
+      "scope": "Separate clean-upstream compiled worker study, 48 runs; scene/progress equality unresolved",
+      "evidence_candidate": null,
+      "pr_report_head": "197654b3c09d1b7530689a23d24de9e849fedb9f",
+      "pr_body_sha256": "abde0374f2bf36ea9abe668517a2c14a272a7631aa1261015d32ba2922c280b6"
+    },
+    {
+      "pr": 200,
+      "workload": "Deck / Conker",
+      "cpu_core_percent": [
+        217.85,
+        199.26
+      ],
+      "gpu_device_percent": [
+        25.56,
+        26.13
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        7.86,
+        7.9
+      ],
+      "p99_ms": [
+        158.12,
+        172.83
+      ],
+      "scope": "Separate clean-upstream compiled worker study, 48 runs; scene/progress equality unresolved",
+      "evidence_candidate": null,
+      "pr_report_head": "197654b3c09d1b7530689a23d24de9e849fedb9f",
+      "pr_body_sha256": "abde0374f2bf36ea9abe668517a2c14a272a7631aa1261015d32ba2922c280b6"
+    },
+    {
+      "pr": 200,
+      "workload": "Deck / PGR2",
+      "cpu_core_percent": [
+        293.12,
+        268.97
+      ],
+      "gpu_device_percent": [
+        38.17,
+        34.26
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        8.32,
+        8.39
+      ],
+      "p99_ms": [
+        210.24,
+        208.08
+      ],
+      "scope": "Separate clean-upstream compiled worker study, 48 runs; scene/progress equality unresolved",
+      "evidence_candidate": null,
+      "pr_report_head": "197654b3c09d1b7530689a23d24de9e849fedb9f",
+      "pr_body_sha256": "abde0374f2bf36ea9abe668517a2c14a272a7631aa1261015d32ba2922c280b6"
+    },
+    {
+      "pr": 200,
+      "workload": "Windows / Morrowind",
+      "cpu_core_percent": [
+        250.49,
+        244.66
+      ],
+      "gpu_device_percent": [
+        38.45,
+        38.84
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        24.98,
+        25.62
+      ],
+      "p99_ms": [
+        50.41,
+        50.23
+      ],
+      "scope": "Separate clean-upstream compiled worker study, 48 runs; scene/progress equality unresolved",
+      "evidence_candidate": null,
+      "pr_report_head": "197654b3c09d1b7530689a23d24de9e849fedb9f",
+      "pr_body_sha256": "abde0374f2bf36ea9abe668517a2c14a272a7631aa1261015d32ba2922c280b6"
+    },
+    {
+      "pr": 200,
+      "workload": "Windows / Conker",
+      "cpu_core_percent": [
+        254.38,
+        247.21
+      ],
+      "gpu_device_percent": [
+        53.09,
+        53.74
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        29.17,
+        29.56
+      ],
+      "p99_ms": [
+        50.09,
+        50.04
+      ],
+      "scope": "Separate clean-upstream compiled worker study, 48 runs; scene/progress equality unresolved",
+      "evidence_candidate": null,
+      "pr_report_head": "197654b3c09d1b7530689a23d24de9e849fedb9f",
+      "pr_body_sha256": "abde0374f2bf36ea9abe668517a2c14a272a7631aa1261015d32ba2922c280b6"
+    },
+    {
+      "pr": 200,
+      "workload": "Windows / PGR2",
+      "cpu_core_percent": [
+        292.12,
+        256.65
+      ],
+      "gpu_device_percent": [
+        35.2,
+        35.83
+      ],
+      "reported_fps": null,
+      "guest_events_per_second": [
+        24.17,
+        24.65
+      ],
+      "p99_ms": [
+        52.05,
+        51.87
+      ],
+      "scope": "Separate clean-upstream compiled worker study, 48 runs; scene/progress equality unresolved",
+      "evidence_candidate": null,
+      "pr_report_head": "197654b3c09d1b7530689a23d24de9e849fedb9f",
+      "pr_body_sha256": "abde0374f2bf36ea9abe668517a2c14a272a7631aa1261015d32ba2922c280b6"
+    }
+  ],
+  "auto_four_cpu_improvement_percent": [
+    9.35,
+    8.53,
+    8.24,
+    2.33,
+    2.82,
+    12.14
+  ],
+  "new_benchmark_campaign": false
+}
