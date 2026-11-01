@@ -1,7 +1,7 @@
 # Upstream Work
 <!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-This hub tracks upstream overlap and current handoff decisions. On November 1 the **26-page September review set contains 23 open PRs, two closed without merge, and one merged PR**. That count describes this review set, not all upstream work.
+For **fork changes worth offering upstream**, use the dedicated [contribution shortlist](Upstream-Contribution-Candidates): PR, summary, improvement metrics/correctness outcome, upstream overlap and remaining work. This hub tracks existing upstream PRs and overlap. On November 1 the **26-page September review set contains 23 open PRs, two closed without merge, and one merged PR**. That count describes this review set, not all upstream work.
 
 > **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
 

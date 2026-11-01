@@ -33,6 +33,12 @@
 - [Upstream shortlist](Upstream-Work-In-Need)
 - [Wiki maintenance](Wiki-Maintenance)
 
+## Contribute upstream
+
+- [Fork changes worth contributing](Upstream-Contribution-Candidates)
+- [Existing upstream PRs and overlap](Upstream-Work)
+- [Research needing qualification](Upstream-Work-In-Need)
+
 ## Research and history
 
 - [Research / retired work](Research-and-Retired-Work)

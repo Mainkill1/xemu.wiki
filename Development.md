@@ -11,6 +11,8 @@ Hybrid#71, vertex freshness#85/#125, bounded vertex versions#89, three Vulkan ca
 
 ## Work that remains
 
+[Fork changes worth contributing upstream](Upstream-Contribution-Candidates) is the outgoing shortlist, with per-PR summaries, measured benefits/correctness outcomes, overlaps and qualification gaps. It is separate from the existing upstream PR tracker.
+
 [Research and retired work](Research-and-Retired-Work) separates GitHub state from recommendation and availability. Examples include GL recycling#319 stale traces, original precise-store reproducer#317, ARM ordering#320 native coverage, ARM hard-FPU#321 semantic repair and X3#351 qualification. Do not repeat stopped benchmark campaigns without a concrete new mechanism. [Upstream shortlist](Upstream-Work-In-Need) preserves the September review and adds current states/head comparisons.
 
 ## Evidence and contribution
