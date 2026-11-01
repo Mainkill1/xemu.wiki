@@ -2,10 +2,10 @@
   "published_date": "2026-11-01",
   "implementation_source": "b71408480a3a979a9c584663e1d1f400904c8bb7",
   "stable_release": "v0.8.136-0-g458730bf5373",
-  "reviewed_content_commit": "b8cccce69359f746cb9dd68078a9dacf81b1438b",
+  "reviewed_content_commit": "4e52778f51ac10ba53ecd34194557eee016d51fe",
   "publication_commit": "Use the wiki Git HEAD containing this record; self-reference is intentionally avoided.",
   "canonical_source": "https://github.com/Mainkill1/xemu.wiki.git",
-  "validation": "12 checker tests; 287 Markdown files; 43 change records; outgoing contribution shortlist with20 rows; local Chromium tables at1440/390px. Read-only live checks retained in session receipt.",
+  "validation": "12 checker tests; 287 Markdown files; 43 change records; 31 outgoing candidate areas plus 3 open-work watchlist entries screened from 239 PRs; local Chromium tables at 1440/390px. Earlier audit live-render receipts retained in session; this section is verified live after push.",
   "runtime_performance": "N/A - documentation and publication tooling only; no new emulator benchmark campaign",
   "upstream_reference": "dc10b4cea96e403d30c17ed53551fdaf023bc17f"
 }
