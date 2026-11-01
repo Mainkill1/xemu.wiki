@@ -1,0 +1,39 @@
+{
+  "reviewed": "2026-11-01",
+  "fork_source": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+  "upstream_reference": "dc10b4cea96e403d30c17ed53551fdaf023bc17f",
+  "inventory": {
+    "endpoint": "https://api.github.com/repos/Mainkill1/xemu/pulls?state=all&per_page=50&sort=created&direction=desc",
+    "nonempty_pages": 5,
+    "end_confirmed_by_empty_pages": [6, 7, 8],
+    "total": 239,
+    "merged": 113,
+    "open": 34,
+    "closed_unmerged": 92,
+    "screening": "All titles/statuses; selected current PR bodies, retained evidence reviews and targeted source checks. Not a new code review or benchmark campaign of every branch."
+  },
+  "candidate_rows": {
+    "correctness": 18,
+    "performance": 8,
+    "lower_priority_or_historical": 5,
+    "open_watchlist": 3
+  },
+  "added_merged_or_historical_prs": [2, 11, 47, 76, 101, 121, 124, 127, 132, 201, 256, 283, 298],
+  "watchlist_prs": [362, 363, 367, 377],
+  "targeted_source_findings": [
+    "Upstream glo_context_destroy lacks the fork's SDL GL context/window destruction calls.",
+    "Upstream voice_worker_thread lacks the fork's dispatch-mutex unlock on exit.",
+    "Fork lru_try_get_one_free and upstream lru_get_one_free still scan unconditionally; PR47 is historical, not current-main behavior.",
+    "Upstream already expands R6G5B5 into unsigned RGBA8 and maps GL/Vulkan to unsigned RGBA formats. Do not resubmit this basic conversion."
+  ],
+  "upstream_metadata": {
+    "2280": "merged: dynamic voice count, distinct from Auto-four policy and worker-exit repair",
+    "2994": "open: active LRU traversal, distinct from historical saturated free scan",
+    "3019": "closed unmerged: dirty bound texture memory, distinct from resolved source relocation",
+    "3081": "closed unmerged: four-component R6G5B5",
+    "3125": "merged: current unsigned RGBA conversion present",
+    "issue3126": "closed completed: unsigned R6G5B5 defect"
+  },
+  "exclusions": "Superseded/retired experiments, docs/build/CI housekeeping, removed Shader Browser, incomplete HLE/neural scaffolds, failed ARM semantics, unqualified larger ownership rewrites. Existing trackers retain their dispositions.",
+  "new_runtime_measurements": "None; retained numbers remain bound to their owning PR's tested heads and settings."
+}
