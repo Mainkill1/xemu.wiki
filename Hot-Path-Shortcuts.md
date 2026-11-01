@@ -1,4 +1,9 @@
 # Hot-Path Shortcuts
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> Reviewed: **2026-11-01** · Source: [b7140848](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) · Availability: current main; stable/main boundaries are stated below.
+
+Current implementation/defaults and stable/main availability are maintained in [Current status](Current-Status), [Current register](Current-Change-Register) and [Controls](Using-Performance-Controls). Dated observations below retain their own source and evidence boundary. Current **Avoid ordered vertex copies** is delivered by#89: unread-page direct writes and bounded immutable private versions preserve ordered fallback; live Vulkan permission defaults On. [Vertex lifetime](Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime).
 
 <!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
 > **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
@@ -48,12 +53,12 @@ The following are performance work, but they are classified elsewhere:
 
 | Mechanism | Correct classification | Example |
 | --- | --- | --- |
-| Better allocation and lifetime management | Resource-management policy | [[Transient-Buffer Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]] |
-| Copy only required data | Structural optimization | [[Bounded Vertex Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]] |
-| Reuse an exact keyed result | Cache/prepared work | [[Shader Caching|Hot-Path-Vulkan-Shader-Caching]] |
-| Move fixed computation to initialization/build | Precomputation | [[Audio Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]] |
-| Maintain an index instead of rescanning | Prepared metadata | [[Surface Coverage Index|Hot-Path-Vulkan-Surface-Coverage-Index]] |
-| Use another complete semantic implementation | Alternate execution/fallback | [[Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]] |
+| Better allocation and lifetime management | Resource-management policy | [Transient-Buffer Growth](Hot-Path-Vulkan-Transient-Buffer-Growth) |
+| Copy only required data | Structural optimization | [Bounded Vertex Uploads](Hot-Path-Vulkan-Bounded-Vertex-Uploads) |
+| Reuse an exact keyed result | Cache/prepared work | [Shader Caching](Hot-Path-Vulkan-Shader-Caching) |
+| Move fixed computation to initialization/build | Precomputation | [Audio Attenuation Lookup](Hot-Path-Audio-Attenuation-Lookup) |
+| Maintain an index instead of rescanning | Prepared metadata | [Surface Coverage Index](Hot-Path-Vulkan-Surface-Coverage-Index) |
+| Use another complete semantic implementation | Alternate execution/fallback | [Hybrid Ubershader](Hot-Path-Vulkan-Hybrid-Ubershader) |
 
 A switch in Advanced settings does not change any of those classifications. The switch exists for isolation and regression recovery.
 
@@ -63,31 +68,31 @@ A switch in Advanced settings does not change any of those classifications. The 
 
 | Shortcut | General route | Bypassed work | Guard / special case | Primary failure if wrong |
 | --- | --- | --- | --- | --- |
-| [[Bulk Packet Processing|Hot-Path-PGRAPH-Bulk-Packet-Processing]] | Scalar per-word method dispatch | Repeated packet dispatch/bookkeeping | Supported packet form plus whole-packet preflight | Partial mutation, wrong method order or malformed-packet handling |
-| [[Fast Fence Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]] | Locked PGRAPH MMIO read | `pgraph.lock` acquisition for every poll | Exact fence register and exact 32-bit access | Stale/unordered fence publication |
+| [Bulk Packet Processing](Hot-Path-PGRAPH-Bulk-Packet-Processing) | Scalar per-word method dispatch | Repeated packet dispatch/bookkeeping | Supported packet form plus whole-packet preflight | Partial mutation, wrong method order or malformed-packet handling |
+| [Fast Fence Polling](Hot-Path-PGRAPH-Fast-Fence-Polling) | Locked PGRAPH MMIO read | `pgraph.lock` acquisition for every poll | Exact fence register and exact 32-bit access | Stale/unordered fence publication |
 
 ## Vulkan renderer shortcuts
 
 | Shortcut | General route | Bypassed work | Guard / special case | Primary failure if wrong |
 | --- | --- | --- | --- | --- |
-| [[Skip Unchanged Shader Work|Hot-Path-Vulkan-Unchanged-Shader-Work]] | Full shader/pipeline route evaluation | Repeated route/key/pipeline preparation | No relevant register/program/non-register/selection change; complete executable remains valid | Wrong shader or pipeline stays bound |
-| [[Color-Download Folding|Hot-Path-Vulkan-Color-Download-Folding]] | Separate download submission and wait | Extra command-buffer boundary and wait | Eligible color download already ordered after its producer | CPU sees incomplete or wrongly ordered surface data |
-| [[Clean Texture Stages|Hot-Path-Vulkan-Clean-Texture-Stages]] | Normal per-stage create/update/bind work | Reprocessing a clean stage after another stage caused slow binding | Binding/source/dirty/overlap/DMA-address checks | Stale texture, palette or surface source |
-| [[Unchanged Scanout|Hot-Path-Vulkan-Unchanged-Scanout]] | Fresh `render_display()` conversion/submission | Complete display conversion and submission | Full completed-output key plus lifetime and upload guards | Stale or incomplete presented image |
+| [Skip Unchanged Shader Work](Hot-Path-Vulkan-Unchanged-Shader-Work) | Full shader/pipeline route evaluation | Repeated route/key/pipeline preparation | No relevant register/program/non-register/selection change; complete executable remains valid | Wrong shader or pipeline stays bound |
+| [Color-Download Folding](Hot-Path-Vulkan-Color-Download-Folding) | Separate download submission and wait | Extra command-buffer boundary and wait | Eligible color download already ordered after its producer | CPU sees incomplete or wrongly ordered surface data |
+| [Clean Texture Stages](Hot-Path-Vulkan-Clean-Texture-Stages) | Normal per-stage create/update/bind work | Reprocessing a clean stage after another stage caused slow binding | Binding/source/dirty/overlap/DMA-address checks | Stale texture, palette or surface source |
+| [Unchanged Scanout](Hot-Path-Vulkan-Unchanged-Scanout) | Fresh `render_display()` conversion/submission | Complete display conversion and submission | Full completed-output key plus lifetime and upload guards | Stale or incomplete presented image |
 
 ## Host and representation shortcuts
 
 | Shortcut | General route | Bypassed work | Guard / special case | Primary failure if wrong |
 | --- | --- | --- | --- | --- |
-| [[Windows Short Waits|Hot-Path-Windows-Short-Waits]] | Busy-spin short-wait compatibility route | Active CPU spinning | Windows, eligible timeout range, policy, timer creation/arm state | Missed event readiness or worse wake tails |
-| [[Windows QPC Conversion|Hot-Path-Windows-QPC-Conversion]] | Generic `muldiv64()` | General multiply/divide conversion | Startup frequency divides one second exactly | Incorrect or non-monotonic host time |
-| [[Native S3TC Upload|Hot-Path-OpenGL-Native-S3TC]] | CPU decode followed by uncompressed upload | CPU decompression and expanded upload | Compatible format/layout/extension path | Wrong compressed layout or sampling output |
+| [Windows Short Waits](Hot-Path-Windows-Short-Waits) | Busy-spin short-wait compatibility route | Active CPU spinning | Windows, eligible timeout range, policy, timer creation/arm state | Missed event readiness or worse wake tails |
+| [Windows QPC Conversion](Hot-Path-Windows-QPC-Conversion) | Generic `muldiv64()` | General multiply/divide conversion | Startup frequency divides one second exactly | Incorrect or non-monotonic host time |
+| [Native S3TC Upload](Hot-Path-OpenGL-Native-S3TC) | CPU decode followed by uncompressed upload | CPU decompression and expanded upload | Compatible format/layout/extension path | Wrong compressed layout or sampling output |
 
 # Candidate shortcuts
 
 | Candidate | Proposed bypass | Assumption class | Status |
 | --- | --- | --- | --- |
-| [[PFIFO Constant Status Read|Hot-Path-PFIFO-Constant-Status-Read]] | Return one modeled constant before acquiring the PFIFO mutex | Current-model constant plus exact register/size | Measure first; not implemented |
+| [PFIFO Constant Status Read](Hot-Path-PFIFO-Constant-Status-Read) | Return one modeled constant before acquiring the PFIFO mutex | Current-model constant plus exact register/size | Measure first; not implemented |
 
 [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]] may eventually become a guarded specialization, but it is currently classified as alternate specialized execution. Until channel transitions, persistent resampler state and snapshot semantics are proven, it should not be documented as a qualified shortcut.
 

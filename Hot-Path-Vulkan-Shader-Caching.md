@@ -1,242 +1,97 @@
 # Vulkan Shader Caching
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> **Reviewed:** November 1, 2026 · **Source:** [main `b7140848`](https://github.com/Mainkill1/xemu/commit/b71408480a3a979a9c584663e1d1f400904c8bb7).
+> **Release availability:** Exact-source SPIR-V #70, family history/prewarm #143/#144 and driver pipeline persistence #147 are included in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026). The #335/#336 scheduling refinements are reviewed-main only.
 
 <!-- PERFORMANCE_LIFECYCLE_START -->
-> **Lifecycle:** [[Performance - Implemented|Performance-Implemented]] · **Type:** Cache  
-> **State:** Present in current `main`.
+> **Lifecycle:** [Performance — Implemented](Performance-Implemented) · **Type:** Cache
+> **State:** Present in reviewed main; benefit depends on the cache layer, workload and cache condition.
 <!-- PERFORMANCE_LIFECYCLE_END -->
 
+“Shader cache” covers different objects. A cached recipe is not executable code, SPIR-V is not a `VkShaderModule`, and a module is not a complete graphics pipeline.
 
-## Status
+## Three persistent layers
 
-| Field | State at reviewed `main` |
+| Layer | Retains | Work still required / limits |
+| --- | --- | --- |
+| Exact-source SPIR-V, [#70](https://github.com/Mainkill1/xemu/pull/70) | Compiled stage bytes keyed by exact generated source, stage, generator ABI, target and compiler policy | Source generation, validation/reflection, module creation and possibly pipeline construction remain. Invalid/missing records compile normally. |
+| Learned fallback history, [#143](https://github.com/Mainkill1/xemu/pull/143) / [#144](https://github.com/Mainkill1/xemu/pull/144) | Recipes for previously useful fallback families | Recipes must be decoded, admitted and turned into live stages/bindings/pipelines. Bounded to 1,024 records / 8 MiB; at most 32 launch candidates and a prewarm inflight ceiling of four. |
+| Vulkan driver pipeline data, [#147](https://github.com/Mainkill1/xemu/pull/147) | Device-compatible `VkPipelineCache` bytes | Does not guarantee every pipeline hits or avoid every driver construction cost. Restore is capped at 64 MiB and checks vendor, device and pipeline-cache UUID. |
+
+OpenGL program-binary caching is a separate backend mechanism. Deleting one Vulkan file does not reset the other two layers or an ambient driver cache. Compare cold/warm runs using explicit identities for every layer.
+
+## Process-local reuse
+
+The current binding, stage-module caches, pipeline LRU and retained hybrid results are process-owned reuse layers. An already-live module or pipeline can bypass the persistent store entirely. Zero persistent lookups in a warm process do not prove that persistence failed.
+
+## Current flow
+
+```mermaid
+flowchart TD
+    A[Stage requested] --> B{Process module hit?}
+    B -->|Yes| H[Reuse live module]
+    B -->|No| C[Generate exact GLSL]
+    C --> D{Eligible valid SPIR-V artifact?}
+    D -->|Yes| E[Validate and create runtime module]
+    D -->|No| F[Compile and validate; retain eligible artifact]
+    E -->|Construction rejected| F
+    E --> H
+    F --> H
+    H --> I[Complete pipeline lookup or construction]
+    J[Compatible driver cache loaded at init] --> I
+    I --> K[Draw]
+    L[Family recipes loaded at launch] --> M[Bounded async stage and fallback-pipeline preparation]
+    M --> I
+```
+
+The normal source/compiler route remains required for new, rejected, corrupt, incompatible, disabled or unavailable artifacts. Cache reuse must preserve guest shader semantics and effective host target; it is an optional optimization, not a correctness dependency.
+
+[#228](https://github.com/Mainkill1/xemu/pull/228) retains learned families and asynchronously prepares missing vertex, optional geometry and fallback-fragment stages. Missing prewarm artifacts are no longer simply skipped. [#335](https://github.com/Mainkill1/xemu/pull/335) waits for pending pipeline completions rather than polling them. [#336](https://github.com/Mainkill1/xemu/pull/336) restricts speculative admission to history loaded at launch; new families are saved for future launches rather than triggering optional live builds after already-served specialized draws. Actual demand and Always behavior retain separate routes. See [Learned Fallback Readiness](Vulkan-Learned-Fallback-Readiness).
+
+## User control and lifecycle
+
+**Cache shaders** is enabled by default in [`config_spec.yml`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/config_spec.yml). It is the current Boolean UI control, not the proposed `Off / Process only / Persistent exact SPIR-V` selector. The [typed policy foundation #257](https://github.com/Mainkill1/xemu/pull/257) does not by itself deliver all proposed cache modes.
+
+Vulkan initialization latches persistent-session eligibility. A later disable can suppress future optional lookup/publication; re-enabling after an ineligible startup may need Vulkan recreation or a full restart to initialize storage. Do not equate requested, effective and loaded cache state. Hybrid mode is separately **process-startup latched**, with Prewarm the fresh default.
+
+Persistent files are loaded at controlled initialization boundaries, not read from disk for each draw. Writeback must quiesce producers before serialization. Driver cache save runs in normal GUI pre-shutdown writeback after joining the pipeline worker, and retains finalization support for backend switching. Malformed, incompatible or driver-rejected pipeline data falls back to an empty cache. A cache failure must not prevent the reference compile/build route.
+
+## Dated evidence
+
+**#68 diagnostic:** 141 stage-module misses included 121 first-seen source identities and 20 different-key/same-source repeats. Aggregate glslang work was 463.419 ms, including 68.200 ms on those repeats. These are attributed compiler costs on that diagnostic head, not an FPS prediction.
+
+**#70 qualification, September:** 1,589 persisted artifacts were served across warm retail cells; a warm XISO recorded 71 hits and zero misses. Incremental results improved some tails against previous main but retained a separate cumulative Morrowind p99 gap. These historical observations do not establish a universal current-head gain.
+
+**#147 exact candidate `a6a1b9d677`, September 19:** one Windows RTX 3070 Ti Laptop PGR2 pair restored the same frozen SPIR-V/family history and differed in driver-cache presence. Both completed 12 worker pipelines and 12 later demand hits:
+
+| Role | Restored driver bytes | Worker pipeline total / max | Startup-through-input p95 / p99 |
+| --- | ---: | ---: | ---: |
+| Restored | 16,611,034 | 4.740 / 0.674 ms | 33.407 / 35.479 ms |
+| Absent | 0 | 44.941 / 5.796 ms | 33.374 / 40.232 ms |
+
+The restored role ran first, so later ambient driver warming favored the absent-cache control. This pair demonstrates lower pipeline-worker construction time, not a balanced game-FPS result. Separate normal-GUI-exit smoke proved save/restore of 5,332,329 identical compatible bytes across two launches. A full candidate Vulkan XISO correctness/validation run passed, but lacked a matched parent timing control and scheduled no cold-history prewarm jobs; its suite duration is not a #147 speedup. See [#147](https://github.com/Mainkill1/xemu/pull/147) for exact executable, release and retained evidence access limits.
+
+The later #335 texture-tail tradeoff and #336 unresolved seeded-history black/stopped-flip result remain in [Hybrid Specialization](Vulkan-Ubershader-and-Hybrid-Specialization). Cache presence or a successful later replay does not erase a failed observation.
+
+## Correctness and measurement invariants
+
+- Key the exact source, stage, generator ABI, compiler policy and target; validate record structure, checksum and bounds before use.
+- Validate module/reflection construction after a disk hit; rejection must return to normal compilation.
+- Preserve generation/ticket ownership, worker shutdown order and renderer-thread publication.
+- Record source/executable, GPU/driver, cache input/output hashes, hybrid mode and run order. Separate compiler, module, pipeline-worker and game measurements.
+- Keep per-test timings, correctness, controls and adverse results. A hit count or aggregate suite time cannot establish a game speedup.
+
+## Current source map
+
+| File | Role |
 | --- | --- |
-| Runtime shader/module/pipeline caches | **Implemented** |
-| Persistent exact-source SPIR-V store | **Implemented**, merged PR #70 |
-| Current user control | `Cache shaders` boolean |
-| Planned control | #97: `Off / Process only / Persistent exact SPIR-V` |
-| Apply boundary | Current persistent eligibility partly startup-latched; planned mode has live downgrades/restart upgrades |
-| Reference route | Normal exact source generation and glslang compilation |
-| Evidence counters | PR-specific cache counters exist; shared #94 artifact absent |
-| Qualification | PR #70 incremental gate passed; residual cycle-baseline gap remains separate |
-| Reviewed source | `322986f4c5502b3fa887a9605ac8cd88e9b2c579`, 2026-09-14 |
+| [`vk/shaders.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/shaders.c) | Exact source, module caches, SPIR-V lookup/fallback and module adoption |
+| [`vk/spirv-prewarm.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/spirv-prewarm.c) | Persistent SPIR-V parsing, validation, bounded retention and publication |
+| [`vk/hybrid-family-history.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/hybrid-family-history.c) / [`hybrid-family-history.h`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/hybrid-family-history.h) | Bounded family recipes and loaded-history eligibility |
+| [`vk/hybrid-prewarm.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/hybrid-prewarm.c) | Launch/service budgets and family preparation |
+| [`vk/draw.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/draw.c) | Pipeline LRU, driver cache restore/save and worker adoption |
+| [`vk/pipeline-cache-data.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/pipeline-cache-data.c) | Driver header/device/UUID validation |
+| [`vk/renderer.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/renderer.c) | Init, pre-save/pre-shutdown and producer quiescence |
 
-## Summary
-
-“Shader cache” is not one cache. xemu's Vulkan renderer can reuse work at several layers:
-
-1. the complete current shader/pipeline binding;
-2. process-local shader module entries keyed by generated state;
-3. exact generated GLSL/source identity;
-4. a persistent, validated SPIR-V artifact keyed by stage/source/environment/policy;
-5. Vulkan shader modules;
-6. graphics pipelines and the driver's `VkPipelineCache`;
-7. hybrid worker results from PR #71.
-
-PR #70 adds cross-launch reuse for exact generated sources. On a persistent hit, xemu skips glslang but still materializes/validates the runtime module and may still create a graphics pipeline. A miss or rejected artifact always falls back to normal compilation.
-
-Issue #97 plans to replace the ambiguous boolean with explicit modes. That policy is not present in the reviewed main.
-
-## Why It May Help
-
-PR #68 measured 463.419 ms of aggregate glslang work across 141 stage-module misses in a PGR2 diagnostic. Twenty different state keys generated source already seen in the same process, accounting for 68.200 ms of compiler work.
-
-Persistent reuse targets:
-
-```text
-process-first request for an exact source compiled in an earlier run
-    -> avoid glslang preprocessing, parsing, linking and SPIR-V generation
-```
-
-Process-local caches target repeated requests within one run. Pipeline caches target a later and potentially driver-heavy stage.
-
-The benefit is largest in cold or newly reached scenes with known shader sources. It is negligible when the required module and pipeline are already live, when every source is genuinely new, or when pipeline creation dominates after glslang is removed.
-
-## Observed in xemu
-
-PR #70's qualification recorded 1,589 persisted artifacts served across warm retail cells, four newly reached shaders, and a warm XISO run with 71 hits and zero misses. PGR2 and Morrowind tail metrics improved incrementally against previous main in several cells. No candidate Vulkan metric regressed more than 2% against immediately previous main.
-
-The cumulative cycle retained one Morrowind p99 gap versus the older fixed baseline. PR #70 recovered much of the previous-main deficit but did not establish that all shader-related tails were solved.
-
-PR #68 also established a crucial distinction: state-key misses, generated-source misses, glslang calls, module creation, and pipeline misses are different events. A high “shader miss” count without the layer is not actionable.
-
-## External Precedent
-
-**Direct emulator analogue:** Dolphin's `ShaderCache` retains process and disk representations and creates host shaders/pipelines from serialized identities: [Dolphin `ShaderCache.cpp`](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/VideoCommon/ShaderCache.cpp).
-
-**Direct Vulkan precedent:** Vulkan exposes `VkPipelineCache` as implementation-managed pipeline data that can be reused when creating pipelines: [Khronos `VkPipelineCache`](https://registry.khronos.org/vulkan/specs/latest/man/html/VkPipelineCache.html).
-
-xemu's persistent SPIR-V store is not identical to a Vulkan pipeline cache. It owns exact generated source/SPIR-V records and validates its own ABI, target, compiler policy, structure, and checksum before asking Vulkan to create runtime objects.
-
-## Emulation Boundary
-
-```text
-NV2A shader/program state
-    ↓
-xemu generated GLSL and uniform layout
-    ↓
-SPIR-V compilation or validated artifact reuse
-    ↓
-VkShaderModule + pipeline layout + VkPipeline
-    ↓
-required NV2A shader result
-```
-
-Disk artifacts, glslang, SPIR-V, modules, and pipelines are host implementation layers. Cache reuse is correct only if the full key preserves the guest semantics and host target that produced the artifact.
-
-## Code and Ownership Map
-
-| Location | Role | Owner |
-| --- | --- | --- |
-| `vk/shaders.c` | Module keys, generated source, process cache, persistent lookup/fallback, module creation | Renderer + compiler workers |
-| `vk/spirv-prewarm.c/.h` | Persistent file parsing, validation, lookup, bounded retention, publication | Renderer startup/shutdown and controlled producers |
-| `vk/draw.c` | Pipeline keys, Vulkan pipeline cache/LRU, hybrid specialization | Renderer + pipeline builder |
-| GLSL generator files | Exact source and reflected layout semantics | Renderer/compiler input |
-| `ui/xui/main-menu.cc` | Current `Cache shaders` boolean | UI |
-| issue #97 / #93 | Planned typed mode and truthful effective state | Not implemented at reviewed main |
-
-## Actual Current Flow
-
-```mermaid
-flowchart TD
-    A[Shader module requested] --> B{Process module-key cache hit?}
-    B -->|Yes| C[Reference existing ShaderModuleInfo]
-    B -->|No| D[Generate exact GLSL and layout inputs]
-    D --> E{Persistent session initialized, eligible and currently active?}
-    E -->|No| H[Compile GLSL with glslang]
-    E -->|Yes| F[Lookup stage + exact source + target/policy identity]
-    F -->|Valid hit| G[Create runtime module from cached SPIR-V]
-    F -->|Miss/rejection| H
-    G --> I{Module/reflection construction valid?}
-    I -->|No| J[Reject artifact and compile normally]
-    I -->|Yes| K[Insert/reference process module entry]
-    H --> L[Create SPIR-V and runtime module]
-    J --> L
-    L --> M{Artifact eligible for publication?}
-    M -->|Yes| N[Queue bounded persistent record]
-    M -->|No| K
-    N --> K
-    K --> O[Pipeline key lookup/create]
-    C --> O
-    O --> P[Draw]
-```
-
-Persistent file I/O is not performed on every module miss. The store is loaded at initialization and dirty records are published at a controlled quiescent boundary.
-
-## Maintained Reference Flow
-
-```mermaid
-flowchart TD
-    A[Process module miss] --> B[Generate exact GLSL]
-    B --> C[Run glslang synchronously]
-    C --> D[Validate SPIR-V and create VkShaderModule]
-    D --> E[Reflect uniforms/layout]
-    E --> F[Insert process module]
-    F --> G[Lookup/create graphics pipeline]
-    G --> H[Draw]
-```
-
-This compiler route remains mandatory for new, rejected, incompatible, corrupt, disabled, or unavailable persistent records.
-
-Planned #97 `Process only` retains in-process reuse while preventing disk lookup/publication. Planned `Off` must not destroy mandatory live modules every draw; it disables optional cache admission/reuse according to the eventual implementation contract.
-
-## Eligibility and Protected Invariants
-
-| Invariant | Why required | Failure if weakened |
-| --- | --- | --- |
-| Exact generated source in key | Different state keys can generate same source; different source must never collide | Wrong shader semantics |
-| Stage identity | Vertex/fragment/geometry SPIR-V is not interchangeable | Invalid module/pipeline |
-| Cache generator ABI | Generator/layout changes invalidate old records | Stale artifact |
-| Vulkan/SPIR-V target environment | Device/API targets differ | Invalid or suboptimal code |
-| Effective compiler policy | Debug/optimization/options affect artifact | Incompatible record |
-| Record structure/checksum/bounds | File is untrusted persistent input | Corruption, overflow, crash |
-| Module/reflection validation | SPIR-V bytes alone are not enough | Bad descriptors/layout |
-| Compile fallback always available | Cache is an optimization, not correctness dependency | Missing shader/render failure |
-| Bounded retention/LRU | Store cannot grow without limit | Disk/RAM growth |
-| Atomic/quiesced publication | Readers must never see partial file | Corrupt next launch |
-
-## State, Lifetime, Invalidation, and Fallback
-
-Current main latches `spirv_cache_session_eligible` during Vulkan initialization from the current boolean. Later activity also checks whether caching remains enabled. Therefore a live disable can stop future persistent use/publication, while enabling after an ineligible startup cannot retroactively load the store safely without renderer recreation.
-
-Persistent records survive process lifetime; process module/pipeline entries do not. Driver pipeline-cache state is another independent layer.
-
-Invalidators include generator ABI, exact source, stage, target environment, compiler policy, checksum/structure, incompatible descriptors/layout, and cache-file identity. Rejected hits are removed/rejected and the normal compiler path runs.
-
-## Expected Profile Signature
-
-### Cold, empty store
-
-```text
-persistent lookup misses
-    + glslang calls
-    + publications
-```
-
-### Warm, approved store
-
-```text
-same exact source requests
-    + persistent hits
-    + fewer glslang calls/time
-    + module/pipeline materialization still present
-```
-
-### Already warm process
-
-```text
-process module/pipeline hits
-    + persistent_lookup_attempts may be zero
-```
-
-A warm process result cannot prove the persistent layer mattered unless its counters were reached.
-
-The next bottleneck after successful persistent hits may be GLSL generation, hashing, reflection, `VkShaderModule` creation, pipeline layout, or `vkCreateGraphicsPipelines`.
-
-## Counters and Evidence
-
-| Counter | Unit | Meaning |
-| --- | ---: | --- |
-| `vk.shader.requests` | requests | All materialization requests |
-| `runtime_module_hits` | requests | Process module already exists |
-| `generated_source_requests` | sources | Exact source produced |
-| `persistent_lookup_attempts` | sources | Persistent layer queried |
-| `persistent_hits` | sources | Valid artifact supplied |
-| `persistent_misses` | sources | No matching record |
-| `persistent_rejected_*` | records | Checksum/structure/ABI/target/policy/module rejection |
-| `glslang_calls` | compiles | Compiler invoked |
-| `glslang_cpu_ns` | ns | Compiler CPU/wall region as defined |
-| `persistent_publications/bytes/evictions` | records/bytes | Store mutation |
-| `pipeline_hits/misses/create_ns` | pipelines/ns | Downstream layer |
-
-Definitions must state whether rejected records are also counted as misses. Cache directories, initial/final hashes, cold/warm state, and process identity belong in evidence.
-
-## Risks and Known Bugs
-
-- An incomplete key can silently reuse semantically different code.
-- Corrupt or maliciously large records require strict bounds before allocation.
-- Persistent hits can move the stall to module or pipeline construction rather than remove it.
-- A live module hit can make persistent counters zero, producing a false “no effect” result.
-- One run can warm the next; ordinary ABBA without isolated cache directories is contaminated.
-- Driver pipeline cache behavior varies by GPU/driver and is separate from xemu's SPIR-V store.
-- Debug and normal artifacts must not share identity.
-- Publication during active producer mutation can lose or corrupt records.
-- PR #70's favorable incremental result does not clear every cumulative cycle regression.
-
-See [[PR #70|PR-0070-Vulkan-reuse-validated-SPIR-V-across-warm-runs]], PR #68, [[Vulkan Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]], and [[Pull Request Lessons|Pull-Request-Lessons]].
-
-## Qualification
-
-1. Exact key/ABI/target/compiler-policy tests.
-2. File truncation, checksum, structure, oversized-record, duplicate, and eviction tests.
-3. Artifact hit followed by module/reflection validation failure and compile fallback.
-4. Cold empty-store, cold seeded-store, and warm process tests with isolated directories.
-5. Publication atomicity, shutdown quiescence, and repeated lifecycle/leak tests.
-6. Current boolean enable/disable behavior and startup eligibility.
-7. Planned #97 migration: old `true -> persistent`, `false -> off`, new key wins.
-8. Process-only mode proving no disk read/write but normal in-process reuse.
-9. PGR2/Morrowind cold/warm cells with hits, compiles, pipeline creation, p95/p99/max.
-10. Full Vulkan XISO hashes and zero new validation errors.
-11. Cache size, RAM, startup I/O, and writeback cost.
-12. Hybrid On/Off treated as an independent variable.
-
-A default-policy decision must report each cache layer separately and prove the intended layer was reached.
+See [Vulkan Renderer](Vulkan-Renderer), [Hybrid Ubershader](Hot-Path-Vulkan-Hybrid-Ubershader) and [#70 historical record](PR-0070-Vulkan-reuse-validated-SPIR-V-across-warm-runs).

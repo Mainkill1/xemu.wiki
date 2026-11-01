@@ -1,4 +1,32 @@
 # Upstream PR #3058 — TCG plugin and monitor interaction
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+[Upstream work](Upstream-Work) · [Actionable research](Upstream-Work-In-Need) · [Research and retired work](Research-and-Retired-Work)
+
+## Current disposition — November 1, 2026
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+| Current field | November 1, 2026 observation |
+| --- | --- |
+| GitHub source | [Upstream #3058](https://github.com/xemu-project/xemu/pull/3058) |
+| GitHub state / draft | Open / No |
+| Current head | `885319c94a4aa47783d7b85973314b32d551d5ea` |
+| Originally reviewed head | `c59a5f59999303b450f6de806e8d028050889b2b` |
+| Last metadata update (UTC) | 2026-10-20T21:11:48Z |
+| Head versus original review | Changed head and verified proposal-source changes; historical review needs the update described below. |
+| Current action | Re-review new locking, callback context and unload sequence. |
+| Fork/release availability | This upstream proposal’s GitHub state does not establish full fork/release inclusion. The historical overlap below is scoped to its recorded fork baseline; use the [current feature register](Current-Change-Register) for delivered fork behavior. |
+
+The head changed from `c59a5f59999303b450f6de806e8d028050889b2b` to `885319c94a4aa47783d7b85973314b32d551d5ea` (October 20). New commits add plugin locking, unregister commands before unload, dispatch asynchronously in safe vCPU context, release `plugin.lock` before invoking the callback, and allow register reads during callback execution. A successful monitor dispatch still does not prove the callback ran or the guest reached its measurement phase; reset/uninstall and queued-command lifetimes require review at this head.
+
+Source-change record: [original-to-current comparison](https://github.com/xemu-project/xemu/compare/c59a5f59999303b450f6de806e8d028050889b2b...885319c94a4aa47783d7b85973314b32d551d5ea). The branch diverged/rebased; comparison-wide unrelated upstream changes are not all proposal changes.
+
+This refresh checked GitHub identity/state and the specific source boundaries named above. It did not rerun native games, XISO timings or integration qualification. Historical performance claims remain attached to their original heads.
+
+## Historical review — September 21, 2026
+
+The review below is preserved as written, including its original state, head, fork baseline and proposed handoff. Its present-tense statements apply to that dated review; the current disposition above governs today’s action.
 
 [[← Upstream Work|Upstream-Work]]
 

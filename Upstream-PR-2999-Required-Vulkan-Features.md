@@ -1,4 +1,30 @@
 # Upstream PR #2999 — Enable required Vulkan features and buffer usage
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+[Upstream work](Upstream-Work) · [Actionable research](Upstream-Work-In-Need) · [Research and retired work](Research-and-Retired-Work)
+
+## Current disposition — November 1, 2026
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+| Current field | November 1, 2026 observation |
+| --- | --- |
+| GitHub source | [Upstream #2999](https://github.com/xemu-project/xemu/pull/2999) |
+| GitHub state / draft | Open / No |
+| Current head | `bf3f610d0518dccbc6f9ad158c5d71f826dd3bcb` |
+| Originally reviewed head | `bf3f610d0518dccbc6f9ad158c5d71f826dd3bcb` |
+| Last metadata update (UTC) | 2026-10-18T20:59:12Z |
+| Head versus original review | Same recorded head; metadata/state updates do not indicate a new proposal-code head. |
+| Current action | Review feature query/enablement separately from #3000. |
+| Fork/release availability | This upstream proposal’s GitHub state does not establish full fork/release inclusion. The historical overlap below is scoped to its recorded fork baseline; use the [current feature register](Current-Change-Register) for delivered fork behavior. |
+
+Still open. Required feature enablement, including shader-demote capability, is distinct from supported compiler target selection in merged #3000. The transfer-source usage part overlaps fork #104; that overlap does not establish the rest of the feature-negotiation chain.
+
+This refresh checked GitHub identity/state and the specific source boundaries named above. It did not rerun native games, XISO timings or integration qualification. Historical performance claims remain attached to their original heads.
+
+## Historical review — September 21, 2026
+
+The review below is preserved as written, including its original state, head, fork baseline and proposed handoff. Its present-tense statements apply to that dated review; the current disposition above governs today’s action.
 
 [[← Upstream Work|Upstream-Work]]
 

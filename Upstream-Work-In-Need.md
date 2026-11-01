@@ -1,4 +1,47 @@
 # Upstream Work In Need
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+[Development](Development) · [Upstream work](Upstream-Work) · [Research and retired work](Research-and-Retired-Work)
+
+This is the current bounded research queue. GitHub state and the maintainer’s HOLD/SKIPPED recommendation are recorded separately. These six fork candidates are **unmerged and absent from pinned main and the checked stable release**; an available branch is not product availability.
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+
+## Current fork research actions
+
+| Fork PR | GitHub state / draft | Disposition | Current head | Evidence and limitation | Next action |
+| --- | --- | --- | --- | --- | --- |
+| [#317](https://github.com/Mainkill1/xemu/pull/317) | Open; not draft | SKIPPED / HOLD | `5fc1d045a1c4` | Original own-current-TB/self-page source/XBE and #42/SmartXX loader recipe unavailable; current PGR2/Conker scenes have zero eligible events. | Recover the original reproducer or equivalent bounded guest coverage; qualify real page lists, aliasing and lifecycle. Do not repeat unchanged zero-exposure games. |
+| [#318](https://github.com/Mainkill1/xemu/pull/318) | Closed, unmerged; draft | Closed / SKIPPED; HOLD evidence | `a26a4ae76f0e` | One fresh Deck pair: +2.305% guest cadence, essentially unchanged CPU, mixed p95/p99 and worse isolated maximum; native query semantics remain unqualified. | Preserve branch/evidence for hardware and workloads with demonstrated pass-split cost. Reopen only with bounded native query/lifecycle and timing qualification. |
+| [#319](https://github.com/Mainkill1/xemu/pull/319) | Open; not draft | HOLD | `f975d668002b` | All eight original GL game attempts collected. B3/B4 frame traces stale; all Vulkan controls retain the same parent LRU assertion. New border-color rendering repair passes 18 local real-GL cases but lacks physical-GL confirmation. | Verify the border repair on physical GL and capture an attributable B3/B4 progress/trace failure before reconsidering qualification; campaign is stopped. |
+| [#320](https://github.com/Mainkill1/xemu/pull/320) | Open; not draft | HOLD; ARM qualification missing | `29baa4fc30d3` | Admission policy repaired: explicit true plus detected LRCPC, latched before translation; false/invalid/unknown stay on original ordering. Adapted backend cross-compilation is not ARM execution proof. | Native capable and pre-LRCPC ARM builds/generated code; mixed fast/helper/unaligned/cross-page/wide/atomic ordering, XISO timings and game/resource checks. |
+| [#321](https://github.com/Mainkill1/xemu/pull/321) | Open; not draft | HOLD; concrete defects remain | `6a7cb8cab8ef` | Conversion loses subnormals and NaNs; comparison, rounding/exception and default-on ARM-without-GUI-rollback defects remain. | Retain soft dispatch, design correct bounded admission and softfloat fallbacks, then exact value/status/precision and native ARM qualification. Default-off alone is insufficient. |
+| [#351](https://github.com/Mainkill1/xemu/pull/351) | Open; not draft | QUALIFY title; HOLD recommendation | `36af5d2672d2` | Current-main integration builds; actual-emulator default-OFF/explicit-ON qtests pass normally and under Python -O. Original X3 launch inputs and exact probe artifact/source binding remain missing. | Recover original utility/configuration/private settings and public probe identity; matched native/resource and GL/Vulkan XISO correctness/timing checks. Optional device is absent by default. |
+
+The #318 cadence measurement is guest cadence, not host-presented FPS. Its single B→A opportunity pair is not balanced qualification and cannot establish repeatability; preserve both the positive signal and adverse tail observation. #319’s component gains, completed XISO cohort and failed/ineligible controls do not repair stale game traces. #351 models optional identification only; it does not deliver X3 flash, LCD, switches or complete physical settings-device behavior.
+
+## Other upstream candidates
+
+| Proposal | Current disposition | Bounded next action |
+| --- | --- | --- |
+| [#2995 occlusion queries](Upstream-PR-2995-Occlusion-Queries) | Open upstream; fork #318 closed/SKIPPED | Reopen for a demonstrated affected workload, preserving current Deck findings. |
+| [#3010 GL recycling](Upstream-PR-3010-OpenGL-S3TC-Recycling) | Open draft upstream; fork #319 HOLD | Native S3TC already exists; diagnose the collected campaign and current border repair. |
+| [#3014 host input](Upstream-PR-3014-Cached-XID-Input) | Closed unmerged; no verified closing rationale | Retain provider lifetime/freshness design; no current upstream landing is implied. |
+| [#3004 allocation recovery](Upstream-PR-3004-Smaller-Buffer-Retry) | Open; requirement-aware fallback remains a proposal | Fixed address-space and paired-buffer capacity must remain valid under failure injection. |
+| [#2929 deferred IRQ](Upstream-PR-2929-Deferred-PGRAPH-IRQ) | Open; distinct from renderer-switch lock repair | Specify interrupt publication/acknowledgement, reset and teardown synchronization. |
+| [#2984 GL render-to-vertex](Upstream-PR-2984-OpenGL-Render-to-Vertex) | Open; fork #125 supplies only part | Retain exact fetch/readback correctness; qualify native-scale history and address reuse separately. |
+| [#2977 workgroups](Upstream-PR-2977-Compute-Workgroups) | Open; original reviewed head not recorded | Refresh device-limit/divisibility source and focused compatibility proof. |
+| [#2965 texture reuse](Upstream-PR-2965-Surface-Memory-Reuse-Flush) | Open; October 17 source exceeds old review | Review timestamp ordering and no-semaphore hardware gap. |
+| [#3058 plugin monitor](Upstream-PR-3058-TCG-Plugin-Monitor) | Open; October 20 source exceeds old review | Review locking, queued callback/unload lifetime and measurement acknowledgement. |
+
+[The upstream hub](Upstream-Work) records all 26 current heads and relationships, including #2956’s closure for still-open #2988 and merged #3000’s distinction from #2999. [The research register](Research-and-Retired-Work) covers retired UI, held audio and depth consumers, and the GP trace/replay/HLE stack.
+
+This refresh used the current PR bodies and source identities; it ran no native or XISO campaign. Detailed artifacts cited by those PRs may require operator workspace access. Missing artifact publication does not turn historical failure evidence into a passing result.
+
+## Historical shortlist — September 21, 2026
+
+The original shortlist below is preserved for its mechanisms and test design. Its active priorities and “still awaiting” wording apply to that snapshot; the current actions above supersede them.
 
 [[← Development|Development]] · [[Upstream Work|Upstream-Work]]
 
@@ -15,12 +58,12 @@ identified integration risk, and a focused proof plan.
 
 | Priority | Upstream proposal | Rework target | Why it belongs here |
 | --- | --- | --- | --- |
-| 1 | [[#2995 — pass-preserving occlusion queries|Upstream-PR-2995-Occlusion-Queries]] | Keep query reset out of render passes while preserving report semantics | The inspected fork still breaks passes to reset queries. |
-| 2 | [[#3010 — OpenGL texture recycling|Upstream-PR-3010-OpenGL-S3TC-Recycling]] | Replacement-aware GL texture recycler | Native S3TC already exists; recycling is the missing, separable mechanism. |
-| 3 | [[#3014 — cached host input|Upstream-PR-3014-Cached-XID-Input]] | Provider-safe sampling outside the BQL | Fits the virtual-controller work but needs explicit lifetime and freshness rules. |
-| 4 | [[#3004 — allocation recovery|Upstream-PR-3004-Smaller-Buffer-Retry]] | Requirement-aware Vulkan buffer fallback | The useful recovery idea is unsafe when generic shrinking changes a fixed buffer's address-space contract. |
-| 5 | [[#2929 — deferred PGRAPH IRQ|Upstream-PR-2929-Deferred-PGRAPH-IRQ]] | Fully synchronized deferred IRQ delivery | It addresses a real lock cycle, but publication and teardown need a defined contract. |
-| 6 | [[#2984 — OpenGL render-to-vertex|Upstream-PR-2984-OpenGL-Render-to-Vertex]] | Per-surface native scale for data surfaces | It complements existing checked readback work and has a correctable history-policy defect. |
+| 1 | [#2995 — pass-preserving occlusion queries](Upstream-PR-2995-Occlusion-Queries) | Keep query reset out of render passes while preserving report semantics | The inspected fork still breaks passes to reset queries. |
+| 2 | [#3010 — OpenGL texture recycling](Upstream-PR-3010-OpenGL-S3TC-Recycling) | Replacement-aware GL texture recycler | Native S3TC already exists; recycling is the missing, separable mechanism. |
+| 3 | [#3014 — cached host input](Upstream-PR-3014-Cached-XID-Input) | Provider-safe sampling outside the BQL | Fits the virtual-controller work but needs explicit lifetime and freshness rules. |
+| 4 | [#3004 — allocation recovery](Upstream-PR-3004-Smaller-Buffer-Retry) | Requirement-aware Vulkan buffer fallback | The useful recovery idea is unsafe when generic shrinking changes a fixed buffer's address-space contract. |
+| 5 | [#2929 — deferred PGRAPH IRQ](Upstream-PR-2929-Deferred-PGRAPH-IRQ) | Fully synchronized deferred IRQ delivery | It addresses a real lock cycle, but publication and teardown need a defined contract. |
+| 6 | [#2984 — OpenGL render-to-vertex](Upstream-PR-2984-OpenGL-Render-to-Vertex) | Per-surface native scale for data surfaces | It complements existing checked readback work and has a correctable history-policy defect. |
 
 Two smaller candidates remain useful after the first six: [[#3028 — precise
 same-page TB invalidation|Upstream-PR-3028-Precise-TB-Invalidation]] and

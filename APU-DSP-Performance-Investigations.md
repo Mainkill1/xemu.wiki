@@ -1,27 +1,45 @@
 # APU / DSP Performance Investigations
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-> **Lifecycle:** [Performance - Unproven](Performance-Unproven)  
-> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`  
-> **Scope:** Source-backed investigations. No performance gain is established until Release-build route evidence and fixed-work measurements exist.
+> **Reviewed:** November 1, 2026 · **Source:** [`b7140848`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/vp.c)<br>
+> **Release availability:** Delivered mechanisms span [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026) and later main; see the matrix below.
+
+> **Scope:** Current delivery, measured research and remaining investigations. Source presence, release availability and demonstrated benefit are separate facts.
 
 The strongest non-graphics performance questions in the reviewed fork are concentrated in the MCPX APU pipeline. The recurring pattern is not a vague “southbridge bottleneck.” It is a chain of small 32-sample audio blocks crossing worker scheduling, guest-memory translation, backend dispatch, DSP memory, DMA conversion, and a long-lived APU mutex.
 
 This page is the entry point. Every formal item has its own technical reference. Two source findings extend existing subject pages rather than creating duplicates.
 
-## Investigation map
+## Current mechanism map
 
-| Investigation | Classification | Why it is worth measuring | Full reference |
+| Mechanism | Current implementation / release | Evidence boundary | Full reference |
 | --- | --- | --- | --- |
-| DSP JIT qualification | Existing alternate engine | Interpreter and Rust JIT already coexist; qualification may unlock a large existing optimization | [Open full page →](APU-DSP-JIT-Qualification) |
-| Voice-worker dispatch and reduction | Host scheduling/aggregation | Up to 16 workers can be awakened for each nonempty 32-sample dispatch; fixed costs may dominate small worksets | [Open full page →](APU-Voice-Worker-Dispatch-and-Mix-Reduction) |
-| Voice-state preparation | Prepared-state optimization | Voice fields are repeatedly loaded and decoded from guest records inside active processing | [Open full page →](Hot-Path-Audio-Prepared-Voice-Control) |
-| Voice sample spans | Memory-loop restructuring | PCM/ADPCM fetches repeatedly resolve SGE/page state at very small units of work | [Open full page →](Hot-Path-Audio-Span-Based-Fetch) |
-| Bulk VP → DSP mix transfer | Exact backend shortcut | The complete 32 × 32 mix matrix is sent through 1,024 generic DSP writes per subframe | [Open full page →](APU-Bulk-VP-to-DSP-Mix-Transfer) |
-| DSP DMA block transfers | Memory/backend restructuring | Descriptor and DSP-side work is word-oriented and passes through an intermediate scratch buffer | [Open full page →](APU-DSP-DMA-Block-Transfers) |
-| APU frame-lock contention | Measurement-first synchronization | The frame thread holds the main mutex through throttling, VP, DSP, and monitor work while vCPU MMIO writers use the same lock | [Open full page →](APU-Frame-Lock-Contention) |
-| HRTF optimization | Exact/specialized signal processing | Each active HRTF voice performs a 31-tap stereo convolution with circular indexing and parameter smoothing | [Open full page →](APU-HRTF-Optimization) |
-| Lazy GP/EP execution | Destructive approximation experiment | When host audio monitors VP, GP/EP may still execute even when their final audio is not heard | [Open full page →](APU-Lazy-GP-EP-Execution) |
-| Peripheral opportunity counters | Instrumentation gate | OHCI, PTIMER, NVNet, IDE, and idle wakeups need runtime frequency/cost evidence before separate optimization projects | [Open full page →](Peripheral-Opportunity-Counters) |
+| DSP JIT default #183 | Merged; in September 30 stable | Existing engine now selected by default; broader parity remains; real-time processing still defaults off | [DSP JIT](APU-DSP-JIT-Qualification) |
+| Mono sinc #182 | Merged; in stable | One interpolation channel then output expansion; historical results are not November-head proof | [Mono resampling](Hot-Path-Audio-Mono-Resampling) |
+| Decoded ADPCM reuse #187 | Merged; main only | Fresh full-byte comparison; no repeatable native game speedup established; some PGR2 tails worsened | [ADPCM cache](Hot-Path-Audio-ADPCM-Block-Reuse) |
+| SGE / ADPCM payload mappings #190/#275 | Merged; main only | Live descriptor/payload reads; adverse Deck Morrowind outcome retained in [#310](https://github.com/Mainkill1/xemu/issues/310) | [Sample mappings and span research](Hot-Path-Audio-Span-Based-Fetch) |
+| CFG_FMT snapshot #191 | Merged November 1; main only | Local to one sample-fetch callback; persistent controls/coefficient caches remain research | [Prepared voice controls](Hot-Path-Audio-Prepared-Voice-Control) |
+| Auto-four workers #200 | Merged; main only | Auto clamps host logical count to 1–4; explicit 1–16, restart required; independent of linear resampling | [Worker policy and research](APU-Voice-Worker-Dispatch-and-Mix-Reduction) |
+| Worker mutex / completion #201/#305 | Merged; #201 in stable, #305 main only | Reliability fixes; no fabricated speedup percentage | [Worker reliability](APU-Voice-Worker-Dispatch-and-Mix-Reduction) |
+| Attenuation table #193 | Measured, closed/unmerged | +0.70% cadence, −0.62% CPU, worse p99 +6.32%; retained research | [Attenuation lookup](Hot-Path-Audio-Attenuation-Lookup) |
+| Linear resampler #189 | Open/unmerged/HOLD | Separate quality tradeoff; normal current path remains sinc | [Linear research](Hot-Path-Audio-Linear-Resampling) |
+| Bulk VP → DSP transfer | Unimplemented research | Existing 32 × 32 handoff uses generic DSP writes; quantify route cost before changing it | [Bulk transfer](APU-Bulk-VP-to-DSP-Mix-Transfer) |
+| DSP DMA block transfers | Unimplemented research | Preserve descriptor, memory and completion semantics | [DMA research](APU-DSP-DMA-Block-Transfers) |
+| Frame-lock contention / HRTF | Remaining research | Need runtime contention and cost evidence | [Frame lock](APU-Frame-Lock-Contention) · [HRTF](APU-HRTF-Optimization) |
+| Lazy GP/EP execution | Destructive research | Skipping processor execution can change guest observations | [Lazy DSP](APU-Lazy-GP-EP-Execution) |
+| Secondary-device counters | Instrumentation backlog | No speedup inferred from source inspection | [Opportunity counters](Peripheral-Opportunity-Counters) |
+
+The matrix is a delivery map, not a pooled performance result. [Current Status](Current-Status), [Releases and Main](Releases-and-Main), and [Measured Results](Measured-Results) keep product availability and timed campaigns explicit.
+
+## Operational diagnostics and held GP work
+
+[#292](https://github.com/Mainkill1/xemu/pull/292) delivers a read-only Linux GDB ownership inspector for an already attached, paused xemu process with matching DWARF. It reports ownership/state observations; it does not itself prove PCM output or audibility. [#302](https://github.com/Mainkill1/xemu/pull/302) validates offline Vulkan finish attribution and is a diagnostic capability, not a runtime speedup.
+
+The ownership inspector is [`scripts/xemu-audio-state.py`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/scripts/xemu-audio-state.py). Load it through GDB's `source` command using the maintained runner recipe. It reads the selected live inferior and `/proc/<pid>/exe`, validates required audio DWARF fields, and creates a new `audio-state.json` plus an `XEMU_AUDIO_STATE` console record. Output includes executable SHA-256, backend/driver identity, timer/VM flags and hardware/software voice activity. It makes no inferior calls, writes, breakpoints or PCM changes; attach/pause and matching symbols are prerequisites, not actions supplied by the script. An instantaneous ownership snapshot provides no playback-duration, acoustic or performance qualification.
+
+For offline finish analysis, [`vk-perf-summary.py --finish`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/scripts/performance/vk-perf-summary.py) consumes a complete stopped schema-8 log and retains its source hash and timing coverage. [The current contract](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/docs/performance/vulkan-finish-attribution.md) distinguishes calls, submissions, waits and sampled host elapsed durations. Those durations are not CPU-exclusive or GPU time and are not extrapolated into a speedup. Both diagnostics are main-only additions relative to the September 30 stable release.
+
+GP trace/replay/HLE [#376–#380](https://github.com/Mainkill1/xemu/pull/376) remains open/unmerged/HOLD. Its reported 94.673% GP share refers to summed GP/EP **host elapsed** cost in one capture, not total emulator CPU. Fewer replay FFI calls in recognized routines do not establish native FPS improvement, full replay fidelity or a delivered HLE engine. Branch-only diagnostic variables are not current-main settings.
 
 ## Source-backed priority
 
@@ -61,7 +79,7 @@ The candidate preserves the current guest-visible result and changes host organi
 
 ### Alternate engine qualification
 
-The implementation already exists, but its compatibility/default status is unsettled. The DSP JIT belongs here. The first work is differential testing, not writing another JIT.
+The DSP interpreter and JIT already exist, and JIT-default selection has landed. Remaining qualification concerns output, state transfer, lifecycle and host/title compatibility, not building another engine or treating the delivered default as future work.
 
 ### Approximation or destructive experiment
 
@@ -93,7 +111,7 @@ The reviewed code already establishes several facts:
 
 Those facts should be treated as the starting model. New investigations should refine them with runtime counts rather than rediscovering the same call graph.
 
-## Shared phase 1: opportunity counters
+## Remaining investigations, phase 1: opportunity counters
 
 Counters must be low overhead, disabled by default, and owned by the thread/subsystem producing them.
 
@@ -114,9 +132,9 @@ idle timed wakeups and BQL activity
 audio underruns and APU frame deadline misses
 ```
 
-A candidate that is not reached does not receive an implementation PR.
+For new optimization work, establish route reachability before claiming that a source loop is the bottleneck. Counters listed here are proposed evidence, not a promise that every field exists in current main.
 
-## Shared phase 2: focused correctness comparison
+## Remaining investigations, phase 2: focused correctness comparison
 
 Reference and candidate runs must start from independent, equivalent state. Compare:
 
@@ -132,7 +150,7 @@ reset, pause/resume and engine-switch behavior
 
 Include negative controls that violate the optimization’s assumptions. A span test must cross a page/SGE/loop boundary. A cached voice-control test must modify a guest record during the block. A DSP bulk-write test must run a program that reads the mix-buffer alias. A lazy-DSP test must provoke a memory/status/DMA/interrupt observation.
 
-## Shared phase 3: representative performance campaign
+## Remaining investigations, phase 3: representative performance campaign
 
 ```text
 Release build with matching symbols for attribution
@@ -181,7 +199,7 @@ flowchart LR
     D -->|Lands in main| F[Performance - Implemented]
 ```
 
-A failed experiment with real evidence does not return to Unproven. It becomes Researched so the same mistake is not repeated.
+A failed experiment with real evidence does not return to Unproven. It becomes Researched so the same mistake is not repeated. Implemented records must separately state release availability, defaults, validation limits and adverse results; merging alone is not performance proof.
 
 ## Related
 

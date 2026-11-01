@@ -1,4 +1,32 @@
 # Upstream PR #3000 — Compile SPIR-V for the supported device version
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+[Upstream work](Upstream-Work) · [Actionable research](Upstream-Work-In-Need) · [Research and retired work](Research-and-Retired-Work)
+
+## Current disposition — November 1, 2026
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+| Current field | November 1, 2026 observation |
+| --- | --- |
+| GitHub source | [Upstream #3000](https://github.com/xemu-project/xemu/pull/3000) |
+| GitHub state / draft | Merged / No |
+| Current head | `c53e813ec7a22fa1ae38ea5617bef601f26c0fbf` |
+| Originally reviewed head | `c53e813ec7a22fa1ae38ea5617bef601f26c0fbf` |
+| Last metadata update (UTC) | 2026-10-19T08:27:04Z |
+| Head versus original review | Same recorded head; metadata/state updates do not indicate a new proposal-code head. |
+| Current action | Upstream history; fork equivalent present in stable and main. |
+| Fork/release availability | Equivalent supported-target selection is present in pinned main and the September 30 stable source; the upstream merge itself is not in fork ancestry. No new native device campaign was run for this refresh. |
+
+Merged upstream on October 19 as [`c4d2ee2665db`](https://github.com/xemu-project/xemu/commit/c4d2ee2665dbc4f1df795061e71dca89b5f496c8). Independently inspected fork `pgraph_vk_glsl_target_versions()` and `pgraph_vk_shader_target_for_api()` at both pinned main and stable `458730bf`: Vulkan 1.3 targets SPIR-V 1.6, Vulkan 1.2 targets SPIR-V 1.5, otherwise the Vulkan 1.1/SPIR-V 1.3 route remains. Fork target-specific persistent-cache filenames also distinguish these environments. The upstream merge commit is not an ancestor of pinned fork main, so the fork has an existing equivalent mechanism rather than that merged commit. Still-open #2999 addresses a separate required-feature contract.
+
+Source checks: [main compiler target](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/glsl.c), [stable compiler target](https://github.com/Mainkill1/xemu/blob/458730bf5373f1f0d027450fef7443e3af7a3ae1/hw/xbox/nv2a/pgraph/vk/glsl.c), [device target selection](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/device-inventory.c), [target-specific cache identity](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/shaders.c).
+
+This refresh checked GitHub identity/state and the specific source boundaries named above. It did not rerun native games, XISO timings or integration qualification. Historical performance claims remain attached to their original heads.
+
+## Historical review — September 21, 2026
+
+The review below is preserved as written, including its original state, head, fork baseline and proposed handoff. Its present-tense statements apply to that dated review; the current disposition above governs today’s action.
 
 [[← Upstream Work|Upstream-Work]]
 

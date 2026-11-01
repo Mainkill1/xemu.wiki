@@ -1,4 +1,32 @@
 # Upstream PR #2965 — Flush when reusing Vulkan surface memory
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+[Upstream work](Upstream-Work) · [Actionable research](Upstream-Work-In-Need) · [Research and retired work](Research-and-Retired-Work)
+
+## Current disposition — November 1, 2026
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+| Current field | November 1, 2026 observation |
+| --- | --- |
+| GitHub source | [Upstream #2965](https://github.com/xemu-project/xemu/pull/2965) |
+| GitHub state / draft | Open / No |
+| Current head | `f0db53c49360c30bfc69a0a0b8817da5f8699434` |
+| Originally reviewed head | `af087658e2960f0032436144b9c0d9087db33320` |
+| Last metadata update (UTC) | 2026-10-26T06:25:52Z |
+| Head versus original review | Changed head and verified proposal-source changes; historical review needs the update described below. |
+| Current action | Review current timestamp order and retained hardware gap. |
+| Fork/release availability | This upstream proposal’s GitHub state does not establish full fork/release inclusion. The historical overlap below is scoped to its recorded fork baseline; use the [current feature register](Current-Change-Register) for delivered fork behavior. |
+
+The head changed from `af087658e2960f0032436144b9c0d9087db33320` to `f0db53c49360c30bfc69a0a0b8817da5f8699434`. The October 17 change moves texture timestamp publication into pre-draw after `submit_count` advances. Recheck this ordering before reusing the September review. The PR still records that the texture-update test agrees with hardware when an NV semaphore precedes CPU mutation, but xemu still fails the no-semaphore case that passes on hardware. This protects queued GPU consumers; fork #119/#158 protect newer guest writes against stale readback and are not duplicates.
+
+Source-change record: [original-to-current comparison](https://github.com/xemu-project/xemu/compare/af087658e2960f0032436144b9c0d9087db33320...f0db53c49360c30bfc69a0a0b8817da5f8699434). The branch diverged/rebased; comparison-wide unrelated upstream changes are not all proposal changes.
+
+This refresh checked GitHub identity/state and the specific source boundaries named above. It did not rerun native games, XISO timings or integration qualification. Historical performance claims remain attached to their original heads.
+
+## Historical review — September 21, 2026
+
+The review below is preserved as written, including its original state, head, fork baseline and proposed handoff. Its present-tense statements apply to that dated review; the current disposition above governs today’s action.
 
 [[← Upstream Work|Upstream-Work]]
 

@@ -1,5 +1,7 @@
 # Clocks & Timers
 
+> Reviewed: **2026-11-01** · Source: [b7140848](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) · Release availability: #267/#271 included in September 30 stable.
+
 xemu has several layers of timing. A host operating-system clock, a QEMU clock domain, an emulated device clock, and a guest-visible timer register are related, but they are **not the same thing**.
 
 This distinction matters for both correctness and performance. Changing host wait precision is different from changing the virtual clock; changing the virtual clock is different from changing an NV2A PLL; and a timer callback is different from an interrupt becoming visible to the guest CPU.
@@ -250,21 +252,19 @@ flowchart TD
 
 This distinction should be recorded in any timing benchmark. A path with no timer callbacks may simply be modeled synchronously; it does not prove the corresponding physical hardware had zero latency.
 
-## Current PTIMER research boundary
+## Current PTIMER and PGRAPH control boundary
 
-Current `main` uses the existing PTIMER scheduling implementation. PR #81 is an **open draft/HOLD** that experiments with a more explicit deadline state machine.
+Reviewed main and the September 30 stable include [#267 PTIMER reconciliation](https://github.com/Mainkill1/xemu/pull/267) and [#271 PGRAPH interrupt/control decoupling](https://github.com/Mainkill1/xemu/pull/271). The first reconciles timer semantics and queue scheduling; the second prevents guest control/interrupt work from waiting behind renderer compilation/work while holding BQL. This restores observed responsiveness and progress rather than increasing the guest clock rate.
 
-The candidate distinguishes guest state from host queue ownership and proposes decisions such as:
+The retained Windows Vulkan Def Jam diagnostic reaches an active match beyond the prior freeze: 10,266 callbacks against 10,267 alarm writes, maximum lateness 2.406 ms and maximum BQL-held MMIO wait 2.826 ms. It exits 0 after about 13.8 minutes; the planned hour, OpenGL and save/load qualification were not completed. [Operational evidence and boundaries](Measured-Results).
 
 ```text
-keep existing deadline
-cancel host callback
-arm new deadline
+BEFORE: guest control/interrupt observation -> renderer dependency under BQL
+AFTER:  guest control/interrupt state -> independent current control path
+        renderer work retains its own ownership and completion rules
 ```
 
-rather than mechanically modifying the timer list on every state change. It also addresses phase-aware rounding for future alarms.
-
-That PR is useful design evidence but should not be read as current-main behavior. Its retail performance results remain mixed, including repeated adverse OpenGL Morrowind measurements, so the Wiki does not present it as an accepted timer redesign.
+The earlier unmerged [#81 deadline-state experiment](https://github.com/Mainkill1/xemu/pull/81) is historical research. Its keep/cancel/arm design, phase-rounding discussion and adverse OpenGL Morrowind observations are not the current implementation story or accepted performance proof. Keep the guest clock, virtual deadline, callback, pending IRQ and vCPU observation distinct when reasoning about either design.
 
 ## Debugging a timing problem
 
@@ -290,7 +290,8 @@ A practical timing investigation should answer these questions in order:
 
 ## Related Development
 
-- **PR #81 — NV2A: replace PTIMER host scheduling with explicit deadlines**: open draft/HOLD; explicit armed/deadline/queue-decision experiment.
+- **PR #267 / #271**: delivered PTIMER reconciliation and interrupt/control decoupling; stable availability and bounded evidence above.
+- **PR #81 — NV2A: replace PTIMER host scheduling with explicit deadlines**: historical unmerged deadline/queue experiment; original qualification remains separate.
 - **PR #59**: archived earlier PTIMER semantic investigation used as historical input to the newer work.
 
 See [[Development]] for current status.

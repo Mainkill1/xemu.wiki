@@ -1,4 +1,8 @@
 # OpenGL Renderer
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> **Reviewed:** November 1, 2026 · **Source:** [main `b7140848`](https://github.com/Mainkill1/xemu/commit/b71408480a3a979a9c584663e1d1f400904c8bb7).
+> **Release availability:** OpenGL, #125 vertex/lifecycle repair, #127 failure cleanup and the #264/#265/#267/#271 shared graphics corrections are in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026). #256 cubemap mip cropping and #298 DMA-source revalidation are reviewed-main only.
 
 The OpenGL backend realizes shared NV2A/PGRAPH state through a stateful OpenGL context. It is not a separate guest GPU model: PFIFO, PGRAPH, guest shader semantics, surfaces, reports, and resource ownership remain NV2A concepts before this backend translates them into GL operations.
 
@@ -94,7 +98,7 @@ update uniforms / bindings
 use program for draw
 ```
 
-`gl/shaders.c` owns much of the backend-specific shader/program binding path, including `pgraph_gl_bind_shaders()`.
+[`gl/shaders.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/shaders.c) owns backend-specific shader/program binding, including `pgraph_gl_bind_shaders()`, and xemu program-binary persistence. Reload validates xemu version, GL vendor/version and binary format; this is distinct from Vulkan SPIR-V, learned-family and driver caches.
 
 ### Why a shader bind is more than compilation
 
@@ -127,7 +131,7 @@ A backend optimization often consists of proving that a given GL state update is
 
 ## Textures
 
-Texture preparation is implemented primarily under `gl/texture.c` together with shared PGRAPH texture state.
+Texture preparation is implemented primarily under [`gl/texture.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/texture.c) together with shared PGRAPH texture state.
 
 A safe cached texture identity can depend on:
 
@@ -143,7 +147,7 @@ A clean dirty bit alone is insufficient if the guest changes the DMA object or a
 
 ## Surfaces
 
-`gl/surface.c` manages the mapping between guest render targets and host GL resources.
+[`gl/surface.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/surface.c) manages the mapping between guest render targets and host GL resources.
 
 A surface may contain data newer than guest VRAM after the host GPU renders to it. If the guest CPU or another GPU path needs those bytes, xemu must first make the GPU-authored result available in guest memory.
 
@@ -161,7 +165,7 @@ Avoiding a necessary readback causes stale guest data. Triggering an unnecessary
 
 ## Vertex and index data
 
-OpenGL vertex handling is under `gl/vertex.c` and draw code. Guest vertex arrays, inline vertices, and index data are translated into host-consumable representations.
+OpenGL vertex handling is under [`gl/vertex.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/vertex.c) and draw code. Guest vertex arrays, inline vertices, and index data are translated into host-consumable representations.
 
 The backend must account for:
 
@@ -228,16 +232,16 @@ Shutdown must ensure:
 
 | File | Responsibility |
 | --- | --- |
-| `gl/renderer.c` | Backend lifecycle, GL context, flush/sync, pending work, renderer registration |
-| `gl/draw.c` | Draw preparation and GL draw issue |
-| `gl/shaders.c` | Shader/program cache and `pgraph_gl_bind_shaders()` |
-| `gl/glsl.c` | OpenGL-side shader compilation/integration helpers |
-| `gl/texture.c` | Texture creation/cache/update |
-| `gl/surface.c` | Render target/surface ownership and readback |
-| `gl/vertex.c` | Guest vertex/index translation and upload |
-| `gl/reports.c` | Backend report/query integration |
-| `gl/display.c` | Display/presentation-facing GL work |
-| `gl/renderer.h` | Backend-owned state and declarations |
+| [`gl/renderer.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/renderer.c) | Backend lifecycle, GL context, flush/sync, pending work, renderer registration |
+| [`gl/draw.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/draw.c) | Draw preparation and GL draw issue |
+| [`gl/shaders.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/shaders.c) | Shader/program cache and `pgraph_gl_bind_shaders()` |
+| `hw/xbox/nv2a/pgraph/glsl/` | Shared NV2A vertex/fragment GLSL generation; backend integration lives in [`gl/shaders.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/shaders.c) |
+| [`gl/texture.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/texture.c) | Texture creation/cache/update |
+| [`gl/surface.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/surface.c) | Render target/surface ownership and readback |
+| [`gl/vertex.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/vertex.c) | Guest vertex/index translation and upload |
+| [`gl/reports.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/reports.c) | Backend report/query integration |
+| [`gl/display.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/display.c) | Display/presentation-facing GL work |
+| [`gl/renderer.h`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/gl/renderer.h) | Backend-owned state and declarations |
 
 ## Common performance regions
 
@@ -309,15 +313,17 @@ It is not a perfect oracle: the backends can have independent bugs, and driver b
 Source-backed OpenGL optimization research is indexed at [OpenGL Performance Candidates](OpenGL-Performance-Candidates). Each listed mechanism has its own detailed technical page and remains **Unproven** until runtime evidence exists.
 <!-- OPENGL_PERFORMANCE_CANDIDATES_END -->
 
-## Related Development
+## Current correctness and shared scheduling
 
-Current development has exposed several useful OpenGL control points:
+Merged [#125](https://github.com/Mainkill1/xemu/pull/125) fixes GPU-surface-to-vertex freshness and draw-scope lifecycle. Checked complete consumed spans are reconciled **before CPU decode or mirror refresh**, including constant attributes; invalid DMA/VRAM spans reject the segment. This is implemented correctness, not unresolved render-to-vertex research. The contract is detailed below.
 
-- PR #81 PTIMER qualification includes OpenGL controls and currently remains HOLD because of adverse OpenGL Morrowind results.
-- Current XISO work has separately identified OpenGL-specific correctness cases such as the small compressed cubemap case and a GPU-surface-to-vertex readback issue tracked outside this architecture page.
-- Vulkan PRs routinely use OpenGL as an unchanged control backend; those controls should not be interpreted as proof that both host paths perform equivalent GPU work at every guest progress marker.
+Merged [#127](https://github.com/Mainkill1/xemu/pull/127) unbinds failed texture targets, releases stage references and preserves dirty state for retry. Main-only [#298](https://github.com/Mainkill1/xemu/pull/298) revalidates texture and palette DMA sources even when a DMA handle is unchanged: backing memory and mapping identity may have changed. Main-only [#256](https://github.com/Mainkill1/xemu/pull/256) crops applicable bordered cubemap mip levels using their own dimensions. It does not claim every compressed-border case is repaired.
 
-See [[Development]].
+Shared shader [#264](https://github.com/Mainkill1/xemu/pull/264) implements DOT_ZW depth replacement, and [#265](https://github.com/Mainkill1/xemu/pull/265) removes the old issue #149 suppression workaround. Ghoulies is a rendering-semantic correction, separate from the optional Accurate NV20 vertex arithmetic diagnostic. Issue #149 is closed; closure does not independently complete the last requested frame-exact transient comparison.
+
+Shared [#267](https://github.com/Mainkill1/xemu/pull/267) reconciles PTIMER semantics/scheduling; [#271](https://github.com/Mainkill1/xemu/pull/271) keeps PGRAPH interrupt/control handling from waiting behind renderer work. The older closed/unmerged #81 PTIMER experiment and its adverse historical OpenGL Morrowind result are retained research, not today's implementation status. Def Jam progress observations were Windows Vulkan evidence, so do not generalize them into an OpenGL performance result.
+
+Vulkan PRs may use unchanged OpenGL as a control, but equal guest progress markers do not guarantee equivalent host GPU completion. Both renderers still require title/driver-specific correctness checks.
 
 ## Related pages
 
@@ -327,7 +333,7 @@ See [[Development]].
 - [[Performance Methodology|Performance-Methodology]]
 
 <!-- RECENT_PR_OPENGL_RENDERER_START -->
-## Recent correctness lessons for OpenGL fast paths
+## Current vertex and failure-side contracts
 
 Merged PR [#125](https://github.com/Mainkill1/xemu/pull/125) adds two durable rules.
 

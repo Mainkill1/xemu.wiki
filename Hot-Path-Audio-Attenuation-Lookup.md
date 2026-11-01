@@ -1,22 +1,15 @@
 # Audio Attenuation Lookup Table
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-<!-- PERFORMANCE_LIFECYCLE_START -->
-> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Finite-domain precomputation  
-> **State:** Source-backed; runtime value is not established.
-<!-- PERFORMANCE_LIFECYCLE_END -->
+> **Reviewed:** November 1, 2026 · **Source:** [`b7140848`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/vp.c)<br>
+> **State:** [Performance - Researched](Performance-Researched): [#193](https://github.com/Mainkill1/xemu/pull/193) measured and closed unmerged.<br>
+> **Release availability:** Lookup candidate is absent from current main and [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026); current main retains `powf()`.
 
+The 4,096-entry attenuation-table experiment was built and measured. Its retained result did not justify landing it. This page records the mechanism, adverse evidence and reopening conditions so it is not mistaken for an untested opportunity or a delivered feature.
 
-> **Status:** Source-backed finite-domain optimization candidate; not implemented and not benchmarked.
->
-> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`
->
-> **Scope:** MCPX APU voice-volume preparation in `hw/xbox/mcpx/apu/vp/vp.c`.
+## Current main
 
-This is the smallest and most mechanically testable candidate in the additional audit. xemu currently evaluates a power function for a 12-bit input whose complete domain contains only 4,096 values.
-
-## Why this is applicable
-
-Current code uses:
+`attenuate()` masks a 12-bit volume and keeps the mute sentinel:
 
 ```c
 static float attenuate(uint16_t vol)
@@ -27,280 +20,68 @@ static float attenuate(uint16_t vol)
 }
 ```
 
-Voice processing calls this calculation while preparing gains for multiple mix-bin routes. The monitor/debug route can request additional attenuation calculations.
+Voice mix-bin and monitor gains use this calculation. A small finite domain makes an exhaustive comparison possible, but does not establish that this math dominates a representative workload.
 
-No existing hot-path page covers MCPX APU finite-domain preparation. This is therefore a new audio candidate rather than an extension of the graphics shortcut controls.
+## Retained #193 result
 
-## Why it may help
+| Reported metric | Candidate change | Interpretation |
+| --- | --- | --- |
+| Guest cadence | +0.70% | Small observed increase; not a universal FPS gain |
+| CPU usage | −0.62% | Small reported reduction |
+| p99 interval | +6.32% | Worse tail latency |
 
-A table generated once with the existing reference expression can replace repeated `powf()` calls with:
+These are the reported changes in [#193](https://github.com/Mainkill1/xemu/pull/193), not a new measurement of November main. They remain a mixed/negative result; the p99 loss must accompany the favorable rows. No fresh matched campaign was run for this documentation repair. The experiment is closed/unmerged and the current implementation still calls `powf()`.
+
+## Experiment mechanism
+
+Before (also current main):
+
+```mermaid
+flowchart LR
+    A[Read attenuation] --> B[Mask to 12 bits]
+    B --> C{0xFFF mute sentinel?}
+    C -->|Yes| D[Zero gain]
+    C -->|No| E[Evaluate reference powf expression]
+    D --> F[Apply route / monitor gain]
+    E --> F
+```
+
+Rejected candidate:
+
+```mermaid
+flowchart LR
+    A[Initialize all 4096 reference values before workers] --> B[Immutable 16 KiB float table]
+    C[Read attenuation and mask to 12 bits] --> D[Indexed gain load]
+    B --> D
+    D --> E[Existing route / monitor multiplication and mix]
+```
+
+The research sketch is not a current-main helper:
 
 ```text
-mask 12-bit value
-    -> indexed load
-    -> gain
+initialize table[value] from the unchanged reference expression
+    for every value in 0..4095, including exactly-zero mute sentinel
+publish the complete immutable table before starting voice workers
+lookup table[volume & 0x0fff] during processing
 ```
 
-The complete table is 4,096 floats, or 16 KiB with 32-bit `float` entries.
+Runtime generation can retain the active host expression/compiler/libm environment. Precomputed serialized constants or replacing division with a reciprocal introduces an additional numerical change and would require separate validation. The table changes xemu's computation of its current attenuation law; it is not a claim about the physical MCPX's internal implementation.
 
-The likely benefit scales with:
+## Correctness and ownership contract
 
-```text
-active voices
-× routed mix bins per voice
-× audio processing callbacks
-× attenuation evaluations per callback
-```
+All 4,096 values, masked high-bit inputs and the `0xFFF` sentinel must match the maintained reference under the declared build/FPU policy. Keep gain application order and routing unchanged. The table must be fully initialized before workers read it, immutable afterward, and free of per-lookup locking. Filter/envelope progression, guest-control reads and mixing remain mandatory.
 
-This is primarily an audio-thread CPU optimization. It is not expected to alter GPU work or rendering frame construction, though reducing an overloaded audio worker could affect whole-emulator scheduling.
+Risks include initialization races, different floating-point modes, libm/toolchain differences, cache locality, profiling overhead, and a locally cheaper operation with no useful game result. A temporary diagnostic toggle is not evidence that the final product needs another setting.
 
-## Current flow
+## Reopening conditions
 
-```mermaid
-flowchart TD
-    A[Read 12-bit attenuation field] --> B[Mask to 0xFFF]
-    B --> C{Mute sentinel 0xFFF?}
-    C -->|Yes| D[Return 0.0]
-    C -->|No| E[Evaluate division and powf]
-    E --> F[Return linear gain]
-    F --> G[Apply route/monitor gain]
-    D --> G
-```
+Reopen only with a concrete explanation for the prior tail cost or a new measured bottleneck where attenuation dominates. Count attenuation calls, routed bins and active voices; measure preparation cost, worker CPU, audio underruns and whole-game cadence/p95/p99. Compare matched Release builds at equal guest progress and disclose variation and losses alongside gains.
 
-## Candidate flow
+An exhaustive table test, output hashes across PCM/ADPCM, monitor/mute cases and many-voice workloads establish numerical coverage. They do not override a repeatable material game regression. Preserve the prior #193 record when evaluating a new candidate; do not benchmark repeatedly until a favorable run appears.
 
-```mermaid
-flowchart TD
-    A[APU initialization before voice workers] --> B[For all values 0 through 4095]
-    B --> C[Evaluate unchanged reference attenuation]
-    C --> D[Store float in immutable table]
-    E[Voice processing] --> F[Mask volume to 12 bits]
-    F --> G[Load attenuation_table index]
-    G --> H[Apply route/monitor gain]
-```
+## Source and related work
 
-The table should initially be generated at runtime from the unchanged expression. That avoids hand-generated constants and keeps the active host math implementation aligned with the reference.
-
-## Correctness contract
-
-The optimization must preserve:
-
-- the `0xFFF` mute sentinel;
-- every 12-bit input result under supported build/FPU settings;
-- the current expression's intermediate precision and conversion behavior;
-- gain application order and channel routing;
-- NaN/finite behavior if toolchain or floating-point mode changes.
-
-Rewriting division as multiplication by a reciprocal is a separate numerical change and should not be bundled with table introduction.
-
-## Ownership and publication
-
-The table is immutable after initialization. It must be fully initialized before the APU voice worker can call the lookup helper.
-
-Good implementation options include:
-
-- initialization during APU/voice-processor setup;
-- a thread-safe one-time initializer before worker creation;
-- a compile-time generated table only after exact cross-toolchain equivalence is established.
-
-There is no reason for a per-call lock, atomic lookup or user-facing setting in the final product if exhaustive equivalence is proven. A temporary diagnostic switch may still be useful during qualification.
-
-## Seen in the wild
-
-**General DSP precedent:** finite-domain nonlinear transfer functions are frequently represented by lookup tables when the domain is small and fixed. The important xemu-specific advantage is unusually strong: every possible 12-bit input can be exhaustively compared to the maintained reference calculation.
-
-This page does not claim the physical MCPX uses the same table. The optimization changes only how xemu computes its existing approximation.
-
-## Evidence and counters
-
-Useful temporary counters/timers:
-
-```text
-attenuation_requests
-attenuation_reference_calls
-attenuation_table_lookups
-active_voice_frames
-route_gain_preparation_ns
-voice_process_cpu_ns
-```
-
-The route counter proves whether attenuation math is frequent enough to matter. A microbenchmark alone is insufficient if real workloads rarely call the helper.
-
-## Risks
-
-- Table initialized after a worker begins reading it.
-- Reference and table generated under different floating-point modes.
-- Accidental reciprocal rewrite changes rounding.
-- Mute sentinel handled through the generic formula instead of preserving zero.
-- Benchmark instrumentation costs more than the removed lookup work.
-- Faster local math produces no measurable whole-audio or whole-emulator effect.
-
-## Qualification
-
-1. Exhaustively compare all 4,096 entries against the original helper.
-2. Verify bitwise equality where the supported platform/toolchain permits it; otherwise document exact tolerance and why bitwise equality is unavailable.
-3. Test `0`, representative midpoints, `0xFFE`, `0xFFF` and masked values above 12 bits.
-4. Run voice-routing, monitor and mute oracles.
-5. Compare audio output hashes/samples across PCM and ADPCM workloads.
-6. Profile Release builds with counters disabled for acceptance timing.
-7. Measure audio-thread CPU, underruns, callback duration tails and whole-emulator guest progress.
-
-## Disposition
-
-**Applicable and worth a focused experiment.** Because the domain is exhaustive and the final route can be immutable, this candidate should not automatically become a permanent Advanced toggle.
-
-## Related pages
-
-- [[Hot-Path Shortcuts|Hot-Path-Shortcuts]]
-- [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]]
-- [[MCPX APU & Audio|MCPX-APU-and-Audio]]
-
-<!-- UNPROVEN_FULL_REFERENCE_START -->
-## Full technical reference
-
-> **Primary reference:** This subject page is the design and research reference for **Audio Attenuation Lookup**. Pull requests are implementation/test history only.  
-> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Finite-domain exact precomputation  
-> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
-
-### 1. Scope
-
-Replace repeated 12-bit attenuation powf calculations with an exhaustively verified 4,096-entry lookup table.
-
-This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
-
-### 2. Source seams
-
-| File / function | Role |
-| --- | --- |
-| `hw/xbox/mcpx/apu/vp/vp.c` | attenuate() and voice_process() mix-bin gain preparation |
-
-### 3. Current execution path
-
-```mermaid
-flowchart TD
-    N0["Read 12-bit volume field"]
-    N1["Handle 0xFFF mute sentinel"]
-    N0 --> N1
-    N2["Evaluate powf expression"]
-    N1 --> N2
-    N3["Apply result to mix-bin/monitor gain"]
-    N2 --> N3
-    N4["Repeat for active routes"]
-    N3 --> N4
-```
-
-### 4. Candidate execution path
-
-```mermaid
-flowchart TD
-    N0["Read 12-bit volume field"]
-    N1["Index immutable 4096-entry table"]
-    N0 --> N1
-    N2["Apply precomputed gain"]
-    N1 --> N2
-    N3["Use unchanged mixing path"]
-    N2 --> N3
-```
-
-### 5. Why it may help
-
-The complete input domain is only 4,096 values. The current expression can run repeatedly for up to eight mix-bin routes and additional monitor paths across active voices. Unlike an approximate polynomial, a table generated from the unchanged reference expression can preserve the current implementation's values exactly for the supported host floating-point environment.
-
-### 6. Work removed
-
-- Repeated powf() evaluation
-- Repeated division/exponent preparation
-- Repeated mute-branch work if the table includes the sentinel
-
-### 7. Work that remains mandatory
-
-- Voice-control reads
-- Mix-bin routing
-- Sample multiplication and accumulation
-- Envelope/filter progression
-- Any desired future change to the attenuation law
-
-### 8. Implementation sketch
-
-```c
-static float attenuation_table[1u << 12];
-
-static void init_attenuation_table(void)
-{
-    for (unsigned value = 0; value < 4096; value++) {
-        attenuation_table[value] = attenuate_reference(value);
-    }
-}
-
-static inline float attenuate_cached(uint16_t volume)
-{
-    return attenuation_table[volume & 0x0fff];
-}
-```
-
-The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
-
-### 9. Correctness contract
-
-- Every table entry must match the current reference result bit-for-bit under the supported build/runtime floating-point policy.
-- The 0xFFF mute sentinel must remain exactly zero.
-- Table initialization must complete before voice workers can read it.
-
-### 10. State, ownership, invalidation, and fallback
-
-The table is immutable after initialization and can be shared by all voices without locking. Runtime generation is preferable for the first patch because it preserves the exact expression/compiler/libm environment rather than embedding rounded decimal constants.
-
-The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
-
-### 11. Advantages
-
-- Tiny 16 KiB table
-- Exhaustive correctness test over the full domain
-- No per-voice invalidation state
-- Potentially removes an expensive library/math path
-
-### 12. Costs and failure modes
-
-- Cache locality may be worse than arithmetic if calls are very rare
-- Cross-platform libm differences affect a build-generated table if serialized
-- Changing the reference formula requires regenerating/retesting the table
-- May produce no measurable whole-workload gain
-
-### 13. Evidence counters
-
-Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
-
-- attenuate_calls
-- attenuation_table_hits
-- powf_calls_avoided
-- active_voice_count
-- voice_worker_cpu_us
-- audio_deadline_misses
-
-A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
-
-### 14. Qualification matrix
-
-- Compare all 4096 entries against attenuate_reference()
-- Test the mute sentinel and nearby values
-- Run with zero, one, and many active voices
-- Exercise all eight mix bins and monitor routing
-- Compare output hashes for fixed audio fixtures
-- Measure an uninstrumented Release build
-
-Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
-
-### 15. Acceptance rule
-
-Promote when exhaustive equality passes on supported platforms and representative audio workloads show repeatable local or whole-thread savings above noise.
-
-### 16. Rejection rule
-
-Reject as a performance project if attenuation calls are too infrequent or table lookup does not reduce measured cost; retain only if the simplification is still worthwhile and tested.
-
-### 17. Related architecture and history
-
-[[MCPX-APU-and-Audio|MCPX-APU-and-Audio]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Audio-Prepared-Voice-Control|Hot-Path-Audio-Prepared-Voice-Control]]
-
-PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
-<!-- UNPROVEN_FULL_REFERENCE_END -->
+- [Current `attenuate()` and call sites (`vp.c`)](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/vp.c)
+- [Measured closed experiment #193](https://github.com/Mainkill1/xemu/pull/193)
+- [Prepared Voice Controls](Hot-Path-Audio-Prepared-Voice-Control) · [APU/DSP Investigations](APU-DSP-Performance-Investigations)
+- [MCPX APU & Audio](MCPX-APU-and-Audio) · [Performance - Researched](Performance-Researched)

@@ -1,471 +1,60 @@
-# Using Performance Controls
+# Using performance controls
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-<!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
-> **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
-<!-- PERFORMANCE_LIFECYCLE_XLINK_END -->
+> Reviewed: **2026-11-01** · Source: [b7140848](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) · Availability: current main; stable/main boundaries are stated below.
 
+These instructions describe reviewed November main. The latest stable is September 30; later defaults and controls are labelled below. [Release availability](Releases-and-Main). Defaults are for a **fresh configuration**: explicitly saved values survive upgrades.
 
-<!-- PERFORMANCE_CONTROL_SCOPE_START -->
-> **Scope:** Operating and qualifying all performance controls, including shortcuts, caches, resource policies, prepared work and alternate execution strategies.
->
-> Not every control is a shortcut. Use [[Performance Optimization Catalog|Performance-Optimization-Catalog]] to classify the mechanism. Use [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] only when testing a real bypass against its maintained reference route.
-<!-- PERFORMANCE_CONTROL_SCOPE_END -->
+## Find the actual controls
 
-> **Purpose:** Run controlled optimized-versus-reference experiments without confusing a requested setting with the route xemu actually executed.
->
-> **Reviewed source:** `Mainkill1/xemu` `322986f4c5502b3fa887a9605ac8cd88e9b2c579` on 2026-09-14.
->
-> **Status boundary:** Current `main` has several boolean controls. Issues #93 and #94 plan typed requested/effective status, non-persistent CLI overrides, route counters, and machine-readable evidence. Commands and fields marked **planned** are not claimed to exist in the reviewed binary.
+The top-level settings tab is literally **Advance**. Audio has its own Quality and Advanced sections; hard FPU is in General > Performance. Source: [UI](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/ui/xui/main-menu.cc), [configuration defaults](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/config_spec.yml), [policy resolver](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/ui/xemu-tweak-resolver.c).
 
-Start with [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] for the catalog, risks, and per-shortcut technical pages. This page is the operator/tester procedure.
+| Control / key | Fresh default and scope | Why change it / interactions | Apply and confirmation |
+| --- | --- | --- | --- |
+| Display > Renderer > Backend (`display.renderer`) | OpenGL | Select Vulkan to use its pipeline/cache routes; verify actual GPU/transport, particularly cross-adapter host-copy. | Inspect active backend and adapter in runtime status/log. |
+| Display > Renderer > Adapter (`display.vulkan.device_uuid`) | Automatic; Vulkan | Select an exact GPU UUID; unavailable saved adapters are shown explicitly. OpenGL selection remains OS/driver-controlled. | **Restart xemu**; compare saved adapter with **Active adapter**, actual UUID and sharing/host-copy transport. |
+| Display > Renderer > Internal resolution scale (`display.quality.surface_scale`) | 1× | Resolution changes GPU work and resource size; pin it for comparisons. | Active scale changes through the renderer; confirm the displayed value. |
+| Display > Window > Vertical refresh sync (`display.window.vsync`) | On | Presentation pacing can cap useful cadence and change wait behavior. | Confirm active setting; benchmark values may deliberately differ. |
+| Advance > Vulkan ubershader mode (`tweaks.vk_ubershader_mode`) | Prewarm | Off=specialized; Fallback=use ready eligible fallback; Prewarm=bounded launch-history preparation; Always=diagnostic interpreter route for supported draws. All modes retain correctness fallback. | **Quit and restart xemu**; compare requested and active mode. Saved preference overrides new default. |
+| Advance > Cache shaders (`perf.cache_shaders`) | On; backend-specific | Separate exact SPIR-V, learned recipes and driver pipelines; GL program binaries are another layer. Deleting one cache does not reset all layers. | Choice saved immediately; Vulkan re-enabling after cache-off can require renderer recreation/restart. Verify restoration/hit logs, not just the checkbox. |
+| Reduce CPU usage while waiting (`tweaks.cpu_saving_wait`) | On; Windows only | Interruptible short waits reduce polling CPU; may alter wake tails. | Subsequent waits; verify effective platform status. |
+| Process vertex packets in bulk (`tweaks.pgraph_bulk_packets`) | On; GL/Vulkan | Batch admitted arrays; Off retains scalar dispatch. | Subsequent eligible packets; a permitted bit does not prove scene reachability. |
+| Fast GPU fence polling (`tweaks.pgraph_fence_fastpath`) | On; GL/Vulkan | Exact lock-free fence reads; Off retains locked route. | Subsequent eligible reads; retain ordering/size guards. |
+| Skip unchanged shader work (`tweaks.vk_shader_fastpath`) | On; Vulkan | Skip redundant shader/pipeline work when dependency identity matches; uniforms/control data still update. Depends on eligible hybrid behavior. | Subsequent draws; UI is disabled while active hybrid mode is Off. |
+| Combine color downloads with rendering (`tweaks.vk_color_download_folding`) | On; Vulkan | Eligible readbacks share a submission; unsupported cases stay separate. | Live at subsequent eligible downloads; ownership checks remain. |
+| Upload only used vertex ranges (`tweaks.vk_bounded_vertex_uploads`) | On; Vulkan | Copy/repack the referenced range instead of unused leading vertices. | Live; checked spans and fallback remain. |
+| Avoid ordered vertex copies (`tweaks.vk_vertex_copy_shortcuts`) | On; Vulkan | Direct unread-page writes or private versions avoid eligible ordered copies. | Live; unsafe lifetime/overlap cases retain ordered fallback. |
+| Grow transient buffers to fit batches (`tweaks.vk_transient_buffer_growth`) | On; Vulkan | Retain bounded capacity after demand, trading memory for fewer capacity drains. | **Restart xemu**; large individual draws still require enough capacity. |
+| Upload compressed textures directly (`tweaks.gl_native_s3tc`) | On; OpenGL | Use supported native S3TC upload; Off CPU-decodes. Vulkan native BC handling is separate. | **Restart xemu**; capability/format guards remain. |
+| Accurate NV20 vertex arithmetic (`tweaks.nv20_vertex_arithmetic`) | Off diagnostic; OpenGL/Vulkan shader arithmetic | Hardware-style arithmetic can be substantially slower; use for diagnosis. It is distinct from the Ghoulies DOT_ZW correction. | Live, without a process restart; check effective diagnostic choice and subsequent shader use against a named reproduction. |
+| General > Performance > Hard FPU emulation (`perf.hard_fpu`) | On, supported x86_64 | Existing approximation/accuracy tradeoff; #296 automatically optimizes FNSTSW AX within this choice. ARM branch #321 is not delivered. | **Restart xemu**; no separate #296 switch. |
+| Audio > Quality > Real-time DSP processing (`audio.use_dsp`) | Off | Changes processing/scheduling behavior; disabling it does **not** stop all DSP execution. | Preferences applied at frame boundary; distinguish from engine selection. |
+| Audio > Quality > DSP JIT engine (`audio.use_dsp_jit`) | On | Choose existing JIT versus interpreter; explicit saved false remains valid. | Engine preference applies at frame boundary; log actual engine. This default is in stable. |
+| Audio > Advanced > Voice processing workers (`audio.vp.num_workers`) | Auto (0):1 to4 based on logical CPUs; explicit 1–16 | Balance scheduling overhead with voice throughput; independent of held linear resampler #189. | **Restart xemu**. Auto-four is main-only after #200; stable had Auto up to16. |
 
----
+## Policy, saved request and active execution
 
-## 1. Start With a Causal Question
+#257's typed Auto/Disabled/Enabled resolver and requested/effective/reason/restart machinery are in main. The ordinary Boolean toggles still expose On/Off and map their saved values to Enabled/Disabled; generic tri-state infrastructure does not add Auto to every UI item. A pending restart means the new saved choice is not active. Unavailable backend/platform can make an enabled request ineffective.
 
-A shortcut test should answer one narrow question:
-
-> Does this symptom or cost change when one already-guarded optimized route is permitted versus when its maintained reference route is used?
-
-Do not begin with “turn every optimization off.” That produces a different emulator and destroys attribution.
-
-Good questions:
-
-- Does the PGR2 stall disappear when hybrid fallback is enabled?
-- Does stale output disappear when scanout reuse is forced through a fresh render?
-- Does short-wait CPU use fall without worsening wake tails?
-- Does texture-binding CPU change when eligible clean stages are deliberately rebound?
-
-Bad questions:
-
-- Is fast mode better?
-- Which combination of nine toggles gives the highest average FPS?
-- Can a correctness guard be disabled to see whether it is expensive?
-
----
-
-## 2. Confirm What Exists in the Tested Build
-
-Before launch, record:
+Current main supports `-config_path PATH`. Proposed `-xemu-tweak` and `-xemu-shortcut-evidence` options belong to unmerged #314 and must not appear in current launch recipes. #258's additional clean-stage policy/evidence consumer is also unmerged. No current instructions require either flag.
 
 ```text
-commit
-executable SHA-256
-build profile
-renderer
-GPU and driver
-shortcut implementation status
-control implementation status
-counter/evidence implementation status
+saved request -> resolver/backend capability -> published effective permission
+process-start choices -> active until next process
+live choices -> next eligible operation
+permission + actual eligibility -> executed route
 ```
 
-The underlying route, menu control, planned typed policy, planned CLI, and planned evidence exporter are separate features. A Wiki page can describe all of them without implying they all exist in one binary.
+An effective bit proves permission, not that a scene hit the route. Use qualified counters/trace when attribution matters. Turning a control Off selects its maintained reference path; it does not authorize bypassing dirty tracking, bounds, invalidation or ordering checks.
 
-Use the per-shortcut **Status** section:
+## Reproduce a problem or compare one setting
 
-- [[PGRAPH Bulk Packet Processing|Hot-Path-PGRAPH-Bulk-Packet-Processing]]
-- [[PGRAPH Fast Fence Polling|Hot-Path-PGRAPH-Fast-Fence-Polling]]
-- [[Vulkan Hybrid Ubershader|Hot-Path-Vulkan-Hybrid-Ubershader]]
-- [[Vulkan Skip Unchanged Shader Work|Hot-Path-Vulkan-Unchanged-Shader-Work]]
-- [[Vulkan Color-Download Folding|Hot-Path-Vulkan-Color-Download-Folding]]
-- [[Vulkan Bounded Vertex Uploads|Hot-Path-Vulkan-Bounded-Vertex-Uploads]]
-- [[Vulkan Transient-Buffer Growth|Hot-Path-Vulkan-Transient-Buffer-Growth]]
-- [[OpenGL Native S3TC Upload|Hot-Path-OpenGL-Native-S3TC]]
-- [[Windows Short-Wait Policy|Hot-Path-Windows-Short-Waits]]
-- [[Vulkan Shader Caching|Hot-Path-Vulkan-Shader-Caching]]
-- [[Vulkan Clean Texture-Stage Skipping|Hot-Path-Vulkan-Clean-Texture-Stages]]
-- [[Vulkan Unchanged Scanout Reuse|Hot-Path-Vulkan-Unchanged-Scanout]]
-- [[Windows QPC Clock Conversion|Hot-Path-Windows-QPC-Conversion]]
+Record the executable version/source/hash, build profile, OS, actual renderer/GPU/driver, shared versus host-copy transport, configuration file, saved and active settings, restart performed, title/scene/input and cache conditions. Change one declared policy at a time. Keep original input/wait/analysis windows; compare ABBA then BAAB where required. Report correctness, guest cadence, tails and CPU together. [Methodology](Performance-Methodology).
 
----
+Windows wait/capture behavior, Linux-only uploads and x86-only hard FPU have different applicability. Ryzen/RTX laptop evidence does not describe every Windows desktop; Deck evidence is not ARM qualification. For OBS/DXGI reports, name the capture path and reproduce the symptom rather than applying a universal workaround unsupported by the evidence.
 
-## 3. Requested Is Not Effective
+## Cache and audio checks
 
-The current boolean framework publishes active bits to workers. The planned #93 framework adds explicit status:
+Verify which cache was restored, its identity, actual hits and cold/warm role. Shader-cache On does not prove a pipeline hit or eliminate GLSL generation/reflection/module creation. Missing prewarm stage artifacts may be prepared asynchronously under #228; current optional admission follows launch-loaded history, with future demand learned for later launches(#336). [Cache/readiness details](Vulkan-Learned-Fallback-Readiness).
 
-| Field | Meaning |
-| --- | --- |
-| **Requested** | Saved setting or non-persistent CLI intent |
-| **Effective** | Route policy actually published to this process/renderer |
-| **Availability** | Whether backend/platform/capability can support the request |
-| **Apply state** | Active now or waiting for restart/recreation |
-| **Reason** | Why requested and effective differ |
-
-A comparison belongs to the effective route, not the requested label.
-
-```text
-Requested: Persistent exact SPIR-V
-Effective: Process only
-Restart pending: Yes
-```
-
-This is a **Process only** run. It is not a persistent-cache run.
-
-```text
-Requested: Auto
-Effective: Disabled
-Availability: Unsupported backend
-```
-
-This is not evidence about the optimized route.
-
----
-
-## 4. Prove Route Reachability Before Reading Performance
-
-For every run answer:
-
-```text
-Did the subsystem execute?
-Did the eligibility checks pass?
-Did the optimized side take the optimized route?
-Did the reference side take the maintained route?
-Why were other attempts blocked?
-```
-
-A setting field alone cannot answer these questions.
-
-Examples:
-
-```text
-Vulkan-only route + OpenGL workload
-    -> requested recorded
-    -> effective unavailable
-    -> no meaningful attempts
-```
-
-```text
-Persistent shader mode + already-live modules/pipelines
-    -> shader requests occur
-    -> persistent lookup attempts remain zero
-    -> persistent layer was not tested
-```
-
-```text
-Scanout reuse + scene changes every display update
-    -> display path executes
-    -> reuse eligibility remains zero
-    -> reuse benefit was not tested
-```
-
-Counters must define their unit, owner, and reset boundary. An absent counter is not automatically zero.
-
----
-
-# Experiment Protocols
-
-Different shortcut classes require different run designs. Do not force every control into one generic ABBA procedure.
-
----
-
-## 5. Functional Isolation Protocol
-
-Use this for a crash, visual corruption, stale output, incorrect shader, missed wake, or other deterministic defect.
-
-```mermaid
-flowchart TD
-    A[Reproduce symptom on exact Release binary] --> B[Pin workload and input]
-    B --> C[Reference route]
-    B --> D[Optimized route]
-    C --> E[Correctness oracle]
-    D --> E
-    E --> F{Symptom changes and route evidence is valid?}
-    F -->|No| G[Shortcut is not causal or workload is inadequate]
-    F -->|Yes| H[Inspect the shortcut's guards, state, and invalidation]
-```
-
-Required evidence:
-
-- same executable;
-- same workload/input;
-- route reached on both sides;
-- deterministic output/oracle;
-- repeated reproduction;
-- no unrelated setting changes.
-
-ABBA can improve confidence, but the decisive evidence is route-specific reproduction plus a correctness oracle.
-
----
-
-## 6. Normal Live Same-Binary Performance Protocol
-
-Use for live controls whose state does not contaminate later runs.
-
-Minimum balanced sequence:
-
-```text
-A1 reference -> B1 optimized -> B2 optimized -> A2 reference
-```
-
-Prefer a reverse group as well:
-
-```text
-B3 optimized -> A3 reference -> A4 reference -> B4 optimized
-```
-
-```mermaid
-flowchart LR
-    A1[A1 reference] --> B1[B1 optimized]
-    B1 --> B2[B2 optimized]
-    B2 --> A2[A2 reference]
-    A2 --> V[Validate identity, effective state, route evidence and correctness]
-    V --> S[Compute distributions and resource differences]
-```
-
-Keep fixed:
-
-- executable hash and commit;
-- Release build profile;
-- renderer and selected adapter;
-- workload, snapshot/seed, and input sequence;
-- guest-progress window;
-- resolution/display state;
-- unrelated settings;
-- evidence/capture configuration.
-
-Report p50, p95, p99, maximum, guest progress/fixed work, host CPU/GPU, RAM/VRAM where relevant, and route counters.
-
----
-
-## 7. Persistent-Cache Cold/Warm Protocol
-
-Normal ABBA is not sufficient when one run writes artifacts that alter the next run.
-
-For [[Vulkan Shader Caching|Hot-Path-Vulkan-Shader-Caching]]:
-
-```mermaid
-flowchart TD
-    A[Create isolated cache directory] --> B{Cell type}
-    B -->|Cold| C[Verify empty cache manifest]
-    B -->|Seeded warm| D[Restore exact approved cache snapshot]
-    C --> E[Launch one process]
-    D --> E
-    E --> F[Record lookups, hits, rejections, compiles and publications]
-    F --> G[Hash/archive resulting cache separately]
-    G --> H[Discard or restore before next cell]
-```
-
-Each cell needs:
-
-- isolated cache path;
-- initial cache hash/manifest;
-- final cache hash/manifest;
-- exact mode/effective state;
-- cold versus warm label;
-- persistent lookup and publication counts;
-- compiler count/time;
-- no cache state silently carried between cells.
-
-Do not pool cold and warm results. Do not claim a persistent-cache benefit when another process-level cache satisfied every request first.
-
----
-
-## 8. Restart-Latched Protocol
-
-Use for controls whose hot path must not read mutable configuration, including the current hybrid ubershader and planned QPC diagnostic.
-
-```mermaid
-flowchart TD
-    A[Set requested mode] --> B[Save without claiming it is active]
-    B --> C[Exit process cleanly]
-    C --> D[Launch exact same executable]
-    D --> E[Verify effective route and restart_pending false]
-    E --> F[Run fixed workload]
-    F --> G[Exit and repeat next balanced cell]
-```
-
-A live UI change followed immediately by a benchmark measures the old effective route.
-
-Record startup logs/state because constructor or renderer-creation decisions can precede the normal UI.
-
----
-
-## 9. Live-Transition and Invalidation Protocol
-
-Use when a live policy change must invalidate retained state, such as planned scanout-reuse control #96.
-
-```mermaid
-sequenceDiagram
-    participant UI as UI/control thread
-    participant R as Renderer owner
-    participant S as Retained state
-    UI->>R: Publish policy generation/change
-    R->>R: Observe at safe owner boundary
-    R->>S: Invalidate pre-change retained key/result
-    R->>R: Force next operation through fresh path
-    R->>S: Publish new state only after completion
-    R-->>UI: Effective generation observed
-```
-
-Qualification must prove:
-
-- policy changes are observed by the owner thread;
-- no old retained object crosses the boundary;
-- the first post-change operation takes the required fresh route;
-- later reuse occurs only under the new policy and a new valid key;
-- teardown/recreation remains correct.
-
-Do not let the UI thread mutate renderer-owned state directly merely to make a setting feel immediate.
-
----
-
-## 10. Planned CLI and Evidence Contract
-
-Issue #94 proposes non-persistent overrides so automation does not rewrite a developer's saved configuration.
-
-Planned shape:
-
-```text
-xemu.exe \
-  -xemu-tweak vk_skip_clean_texture_stages=disabled \
-  -xemu-shortcut-evidence C:\evidence\pgr2-A1.json
-```
-
-Required lifecycle:
-
-```text
-saved configuration
-    -> apply override in memory
-    -> resolve requested/effective state
-    -> run workload
-    -> snapshot owner counters
-    -> export evidence
-    -> exit without persisting override
-```
-
-Unknown keys, values, unsupported combinations, or unwritable explicitly requested evidence paths must fail loudly. A silently ignored override invalidates the run.
-
-Until #94 is implemented, use the actual controls and capture mechanisms present in the tested binary and state that the planned CLI/evidence contract was unavailable.
-
----
-
-## 11. Read Evidence in This Order
-
-1. **Executable identity** — same expected binary and build?
-2. **Workload identity** — same renderer, adapter, title/test, seed, input, progress window?
-3. **Requested state** — intended setting supplied?
-4. **Effective state** — intended route actually active?
-5. **Restart/apply state** — no pending change?
-6. **Reachability** — subsystem and exact eligibility path exercised?
-7. **Reference proof** — reference side actually entered maintained route?
-8. **Correctness** — same guest-visible oracle and validation outcome?
-9. **Local work** — what was skipped, reused, batched, or moved?
-10. **End-to-end performance/resources** — only after all earlier gates pass.
-
----
-
-## 12. Reject Invalid Comparisons
-
-Reject before calculating percentages when:
-
-- executable/commit/build differs unexpectedly;
-- renderer, adapter, workload, input, or fixed progress differs;
-- requested did not become effective;
-- restart is pending;
-- optimized side has zero relevant attempts/hits;
-- reference side never enters its maintained route;
-- cache or retained state was not restored as required;
-- required counters or output files are missing;
-- accounting identities do not close for a fixed-policy window;
-- correctness, hashes, visual oracle, event readiness, or validation output differs;
-- instrumentation differs between A and B;
-- a setup/launcher/export failure is mixed into the accepted workload.
-
-An invalid run can still reveal a tooling defect. It is not a performance result.
-
----
-
-## 13. Separate Local and End-to-End Results
-
-A valid report has both layers.
-
-### Local route evidence
-
-Examples:
-
-- packet words handled per dispatch;
-- locked versus atomic fence reads;
-- specialized versus ubershader draws;
-- avoided shader-route recomputation;
-- folded versus auxiliary color downloads;
-- vertex bytes copied;
-- transient growth events/capacity;
-- native compressed uploads versus CPU decodes;
-- high-resolution waits versus busy-spin fallbacks;
-- persistent hits/rejections/compiles;
-- clean stages skipped;
-- scanout conversions avoided;
-- exact multiply versus `muldiv64` route.
-
-### Whole-workload evidence
-
-```text
-guest progress or fixed work
-p50 / p95 / p99 / maximum interval
-wall duration
-host CPU time/utilization
-host GPU time/utilization
-RAM / VRAM
-validation and correctness result
-teardown/restart result
-```
-
-A local `-80%` helper result with unchanged frame tails means the helper was not limiting, its cost was hidden, or work moved elsewhere.
-
----
-
-## 14. Evidence Storage and Summary
-
-Detailed artifacts belong under the established evidence hierarchy, including:
-
-```text
-evidence/wiki-xiso-per-test/
-```
-
-A PR/Wiki summary should retain:
-
-```text
-Identity
-Current versus planned feature status
-Requested/effective/apply state
-Initial cache/retained-state conditions
-Route reachability and accounting
-Correctness/validation
-Local avoided work
-End-to-end distributions
-CPU/GPU/memory tradeoffs
-Known limitations
-Decision and next gate
-```
-
-Do not paste raw multi-thousand-row counters into the Wiki. Link the machine-readable evidence and state the decision-quality facts.
-
----
-
-## 15. Final Decision Vocabulary
-
-Use one of these conclusions:
-
-| Decision | Meaning |
-| --- | --- |
-| **Keep Auto/On** | Correct and supported; benefit/tradeoff justifies maintained default |
-| **Keep selectable** | Useful diagnostic or host tradeoff, but no universal default claim |
-| **Developer-only** | Valuable for causal comparison; inappropriate as ordinary user tuning |
-| **HOLD** | Promising or necessary, but correctness/performance/lifetime evidence incomplete |
-| **Negative result** | Tested idea did not improve the intended workload or exposed a blocker |
-| **Remove control** | Route no longer useful, reference cannot be maintained, or result is redundant |
-
-The goal is not more switches. The goal is reproducible isolation without accidentally changing the emulator's contract.
-<!-- PREPARED_WORK_USAGE_START -->
-## Research candidates without a product control
-
-The prepared-work candidate pages may describe a source-backed opportunity before any Advanced setting, CLI override or evidence exporter exists. In that state:
-
-1. add the smallest diagnostic/test-only route that isolates the transformation;
-2. preserve the current path as the maintained reference;
-3. prove route reachability with subsystem-owned counters;
-4. use the feature-specific correctness oracle before performance statistics;
-5. remove the switch after qualification when an exhaustive transformation does not represent a meaningful compatibility choice.
-
-Do not report `Auto`, `Disabled`, requested/effective state or command-line syntax for a candidate until those interfaces actually exist in the tested build.
-<!-- PREPARED_WORK_USAGE_END -->
+Normal main uses sinc resampling. One-channel mono #182, owned ADPCM reuse #187, mapping reuse #190/#275 and local format #191 are separate mechanisms; broader prepared controls/span engines remain research. Confirm PCM/lifecycle behavior rather than assuming lower component CPU implies audible equivalence. [Audio](MCPX-APU-and-Audio).

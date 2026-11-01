@@ -1,27 +1,25 @@
-# xemu Technical Wiki
+# xemu: current features and engineering reference
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-Architecture-focused documentation for how xemu works internally.
+> Reviewed: **2026-11-01** · Source: [b7140848](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) · Availability: current main; release differences are explicit below.
 
-| Area | Start here |
+Start here to see what this fork contains, how to use it, and what the recorded results establish.
+
+| Need | Start here |
 | --- | --- |
-| System | [[System-Architecture]] |
-| CPU | [[CPU-and-vCPU-Execution]] |
-| Timing | [[Timing-Clocks-and-Timers]] |
-| Graphics | [[NV2A-Graphics-Architecture]] |
-| Hardware oddities | [[Hardware-Oddities]] |
-| Performance | [[Performance]] |
-| Development | [[Development]] |
-| Development status (September 26, 2026) | [[Development-Status-2026-09-26]] |
-| Upstream rework shortlist | [[Upstream-Work-In-Need]] |
+| Which download contains a feature? | [Latest stable versus main](Releases-and-Main) |
+| What exists now, and why? | [Current status](Current-Status) · [Implemented mechanisms](Performance-Implemented) |
+| How do I configure it? | [Performance controls and defaults](Using-Performance-Controls) |
+| What improved or regressed? | [Measured results and limitations](Measured-Results) |
+| What changed since September? | [Complete current change register](Current-Change-Register) |
+| What remains experimental or removed? | [Research and retired work](Research-and-Retired-Work) |
+| How does xemu work? | [Architecture](Architecture) · [System](System-Architecture) · [Graphics](NV2A-Graphics-Architecture) · [Audio](MCPX-APU-and-Audio) · [CPU](CPU-and-vCPU-Execution) |
+| How do I investigate or contribute? | [Development](Development) · [Methodology](Performance-Methodology) · [Upstream work](Upstream-Work-In-Need) |
 
-The detailed subsystem tree is in the sidebar. Architecture pages describe the current implementation; experimental branches and pull requests are kept in **Development** or in a page's **Related Development** section so research status does not replace permanent documentation.
+The latest stable checked is **v0.8.136-0-g458730bf5373**, published September 30. November main contains later audio, depth foundations, testing and CPU work; these are not automatically present in that download. [Release details](Releases-and-Main).
 
-For the dated inventory of merged work, open drafts, and tracked issues, see [[Development status — September 26, 2026|Development-Status-2026-09-26]].
+Implementation is valuable for correctness, reliability, compatibility and diagnosis as well as speed. Measured gains belong to their exact builds and scenes. The October comparison includes a substantial Windows PGR2 gain **and a Deck PGR2 regression**; it does not benchmark November main. [Read the complete outcome](Measured-Results).
 
-For places where xemu intentionally abstracts, shortcuts, or only partially models the physical console, start with [[Hardware Fidelity & Emulation Boundaries|Hardware-Fidelity-and-Emulation-Boundaries]]. For sourced Xbox hardware observations, NVIDIA-family leads, and tests that distinguish them, start with [[Hardware Oddities|Hardware-Oddities]].
+## History and specialist reference
 
-<!-- advanced-shortcut-planned-testing:start -->
-## Advanced shortcut planning
-
-- [[Advanced Shortcut Planned Testing|Advanced-Shortcut-Planned-Testing]] — implementation ownership, safe reference routes, and the planned same-binary qualification matrix for Advanced performance controls.
-<!-- advanced-shortcut-planned-testing:end -->
+Keep the dated [September 26 status](Development-Status-2026-09-26), [PR lessons](Pull-Request-Lessons), [hardware observations](Hardware-Oddities) and [fidelity boundaries](Hardware-Fidelity-and-Emulation-Boundaries) for their original evidence and reasoning. Their old recommendations do not override the current register. [Wiki maintenance and publication](Wiki-Maintenance) describes how current pages are reviewed.

@@ -1,4 +1,30 @@
 # Upstream PR #2956 — Finish only when vertex RAM updates affect pending draws
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+[Upstream work](Upstream-Work) · [Actionable research](Upstream-Work-In-Need) · [Research and retired work](Research-and-Retired-Work)
+
+## Current disposition — November 1, 2026
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+| Current field | November 1, 2026 observation |
+| --- | --- |
+| GitHub source | [Upstream #2956](https://github.com/xemu-project/xemu/pull/2956) |
+| GitHub state / draft | Closed, unmerged / Yes |
+| Current head | `966416c9931db42aea3f2b1192cfb5c7a4124004` |
+| Originally reviewed head | `966416c9931db42aea3f2b1192cfb5c7a4124004` |
+| Last metadata update (UTC) | 2026-10-02T17:45:46Z |
+| Head versus original review | Same recorded head; metadata/state updates do not indicate a new proposal-code head. |
+| Current action | Retired parallel candidate; follow #2988. |
+| Fork/release availability | Closed upstream proposal; no separate #2956 delivery claimed. Fork #85/#89 are independent vertex-freshness/version mechanisms. |
+
+Closed without merge on October 2. The author says [#2988 covers the targeted guard-set case](https://github.com/xemu-project/xemu/pull/2956#issuecomment-5958016596). Remove #2956 from active parallel candidates; #2988 remains open. The author separately retained a possible unchanged-byte comparison follow-up, which is not a delivered fix.
+
+This refresh checked GitHub identity/state and the specific source boundaries named above. It did not rerun native games, XISO timings or integration qualification. Historical performance claims remain attached to their original heads.
+
+## Historical review — September 21, 2026
+
+The review below is preserved as written, including its original state, head, fork baseline and proposed handoff. Its present-tense statements apply to that dated review; the current disposition above governs today’s action.
 
 [[← Upstream Work|Upstream-Work]]
 

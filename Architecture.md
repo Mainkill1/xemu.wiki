@@ -1,4 +1,9 @@
 # Architecture
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> Reviewed: **2026-11-01** · Source: [b7140848](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) · Availability: current main; stable/main boundaries are stated below.
+
+Current implementation/defaults and stable/main availability are maintained in [Current status](Current-Status), [Current register](Current-Change-Register) and [Controls](Using-Performance-Controls). Dated observations below retain their own source and evidence boundary.
 
 This section documents xemu by subsystem and by data flow. The goal is to answer **what owns the state, which thread performs the work, where translation occurs, and where synchronization is required**.
 
@@ -32,15 +37,15 @@ The diagram is intentionally high level. xemu is not one large execution loop: g
 
 | Subsystem | Page | Main questions answered |
 | --- | --- | --- |
-| Whole machine | [[System Architecture|System-Architecture]] | What hardware is modeled and how major subsystems connect |
-| CPU | [[CPU & vCPU Execution|CPU-and-vCPU-Execution]] | How guest x86 becomes host code, how translation blocks are dispatched, and why the vCPU exits |
-| Memory | [[Memory & DMA|Memory-and-DMA]] | How RAM/ROM/MMIO mappings, DMA identity, dirty tracking and host mirrors relate |
-| Platform / I/O | [[Platform & I/O|Platform-and-I-O]] | How PCI/AGP/LPC, IRQ routing, SMBus, IDE, USB, NVNet and MCPX APU fit together |
-| Timing | [[Clocks & Timers|Timing-Clocks-and-Timers]] | Which clocks exist, how deadlines wake xemu, and how device timers become guest-visible interrupts |
-| Graphics | [[NV2A Graphics Architecture|NV2A-Graphics-Architecture]] | How pushbuffer work moves through PFIFO/PGRAPH into a renderer backend |
-| OpenGL | [[OpenGL Renderer|OpenGL-Renderer]] | How the stateful OpenGL backend translates NV2A state and draws |
-| Vulkan | [[Vulkan Renderer|Vulkan-Renderer]] | How xemu records explicit Vulkan work, owns resources, caches shaders/pipelines, and synchronizes batches |
-| Backend boundary | [[OpenGL vs Vulkan|Graphics-Backend-Comparison]] | What is shared and where the backend implementations differ |
+| Whole machine | [System Architecture](System-Architecture) | What hardware is modeled and how major subsystems connect |
+| CPU | [CPU & vCPU Execution](CPU-and-vCPU-Execution) | How guest x86 becomes host code, how translation blocks are dispatched, and why the vCPU exits |
+| Memory | [Memory & DMA](Memory-and-DMA) | How RAM/ROM/MMIO mappings, DMA identity, dirty tracking and host mirrors relate |
+| Platform / I/O | [Platform & I/O](Platform-and-I-O) | How PCI/AGP/LPC, IRQ routing, SMBus, IDE, USB, NVNet and MCPX APU fit together |
+| Timing | [Clocks & Timers](Timing-Clocks-and-Timers) | Which clocks exist, how deadlines wake xemu, and how device timers become guest-visible interrupts |
+| Graphics | [NV2A Graphics Architecture](NV2A-Graphics-Architecture) | How pushbuffer work moves through PFIFO/PGRAPH into a renderer backend |
+| OpenGL | [OpenGL Renderer](OpenGL-Renderer) | How the stateful OpenGL backend translates NV2A state and draws |
+| Vulkan | [Vulkan Renderer](Vulkan-Renderer) | How xemu records explicit Vulkan work, owns resources, caches shaders/pipelines, and synchronizes batches |
+| Backend boundary | [OpenGL vs Vulkan](Graphics-Backend-Comparison) | What is shared and where the backend implementations differ |
 
 ## Ownership model
 

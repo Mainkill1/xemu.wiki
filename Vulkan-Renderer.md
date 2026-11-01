@@ -1,4 +1,8 @@
 # Vulkan Renderer
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> **Reviewed:** November 1, 2026 · **Source:** [main `b7140848`](https://github.com/Mainkill1/xemu/commit/b71408480a3a979a9c584663e1d1f400904c8bb7).
+> **Release availability:** Hybrid #71, freshness #85/#125, vertex versions #89, the three persistent cache layers, Prewarm default and #228 readiness are in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026). #335/#336 and October depth foundations are reviewed-main only.
 
 The Vulkan backend realizes NV2A/PGRAPH state through explicit Vulkan objects, command buffers, synchronization, and caches. It shares the same guest-facing PGRAPH model as OpenGL, but Vulkan exposes much more of the host GPU lifetime and ordering directly to xemu.
 
@@ -140,6 +144,16 @@ Vulkan has several distinct reuse layers. Confusing them leads to incorrect perf
 
 For the detailed shader path see [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]].
 
+## Three persistent cache layers
+
+| Layer | Retained data and bounds | What it does not guarantee |
+| --- | --- | --- |
+| Exact-source SPIR-V, #70 | Stage/source/compiler/target-compatible compiled bytes | No GLSL generation, reflection, module or pipeline work |
+| Learned fallback history, #143/#144 | Recipes, at most 1,024 records / 8 MiB; 32 launch candidates and prewarm inflight ceiling of four | Executable pipelines or first-launch coverage |
+| Driver pipeline cache, #147 | Device-compatible bytes, at most 64 MiB; vendor/device/UUID checks | Every pipeline hits or a game-FPS gain |
+
+These persist across launches; live bindings, stage modules and pipeline LRU entries are separate process-local layers. OpenGL program-binary caching has a different backend contract. Driver restore failures use an empty cache. See [Vulkan Shader Caching](Hot-Path-Vulkan-Shader-Caching) for lifecycle, identity and dated component measurements.
+
 ## Persistent SPIR-V reuse
 
 Current main includes the persistent shader-artifact path merged from PR #70.
@@ -229,7 +243,7 @@ Descriptors connect shaders to buffers, textures, and other resources. xemu trac
 
 Descriptor updates can be a meaningful CPU cost when guest state changes frequently. But increasing capacity or suppressing updates does not automatically improve frame time: a submission/fence can simply move to a later resource limit or guest synchronization point.
 
-PR #83 is a current example of this: increasing descriptor capacity removed one finish reason but did not establish a throughput win because waiting moved elsewhere.
+The closed/unmerged [#83](https://github.com/Mainkill1/xemu/pull/83) experiment illustrates this: increasing descriptor capacity removed one finish reason but did not establish a throughput win because waiting moved elsewhere. It is retained research, not current renderer capacity policy.
 
 ## Textures
 
@@ -250,7 +264,7 @@ flowchart TD
     D --> E
 ```
 
-False overlap tests cause expensive unnecessary readbacks; missed overlaps cause stale data. PR #85 is active work on this boundary.
+False overlap tests cause expensive unnecessary readbacks; missed overlaps cause stale data. Merged [#85](https://github.com/Mainkill1/xemu/pull/85) and [#125](https://github.com/Mainkill1/xemu/pull/125) reconcile actual checked vertex spans before CPU decode/upload. Merged [#89](https://github.com/Mainkill1/xemu/pull/89) adds direct unread-page handling and bounded immutable private versions with ordered fallback. Fresh source ownership and preserving earlier recorded reads are separate proofs; see [Vertex Uploads](Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime).
 
 ## Reports and fence waits
 
@@ -309,20 +323,20 @@ destroy Vulkan objects
 
 | File | Responsibility |
 | --- | --- |
-| `vk/renderer.c` | Backend lifecycle, pending work, save/shutdown coordination |
-| `vk/instance.c` / device-selection code | Vulkan instance/device discovery and selection |
-| `vk/draw.c` | Draw preparation, render pass and graphics pipeline usage |
-| `vk/shaders.c` | Shader binding, stage module caches, descriptor/uniform integration |
-| `vk/glsl.c` | GLSL → SPIR-V compilation and shader module construction support |
-| `vk/spirv-prewarm.*` | Persistent SPIR-V artifact store/reuse |
-| `vk/buffer.c` | Storage/staging buffer management |
-| `vk/vertex.c` | Vertex/index data and vertex-RAM mirror updates |
-| `vk/texture.c` | Texture cache/update path |
-| `vk/surface.c` | Surface ownership/readback/upload |
-| `vk/reports.c` | Report/query synchronization and publication |
-| `vk/display.c` | Vulkan output composition/presentation transport |
-| `vk/perf.c` | Vulkan-specific opt-in measurements/telemetry |
-| `vk/renderer.h` | Renderer-owned Vulkan state |
+| [`vk/renderer.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/renderer.c) | Backend lifecycle, pending work, save/shutdown coordination |
+| [`vk/instance.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/instance.c) / [`device-selection.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/device-selection.c) | Vulkan instance/device discovery and selection |
+| [`vk/draw.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/draw.c) | Draw preparation, render pass and graphics pipeline usage |
+| [`vk/shaders.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/shaders.c) | Shader binding, stage module caches, descriptor/uniform integration |
+| [`vk/glsl.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/glsl.c) | GLSL → SPIR-V compilation and shader module construction support |
+| [`vk/spirv-prewarm.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/spirv-prewarm.c) | Persistent SPIR-V artifact store/reuse |
+| [`vk/buffer.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/buffer.c) | Storage/staging buffer management |
+| [`vk/vertex.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/vertex.c) | Vertex/index data and vertex-RAM mirror updates |
+| [`vk/texture.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/texture.c) | Texture cache/update path |
+| [`vk/surface.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/surface.c) | Surface ownership/readback/upload |
+| [`vk/reports.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/reports.c) | Report/query synchronization and publication |
+| [`vk/display.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/display.c) | Vulkan output composition/presentation transport |
+| [`vk/perf.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/perf.c) | Vulkan-specific opt-in measurements/telemetry |
+| [`vk/renderer.h`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/renderer.h) | Renderer-owned Vulkan state |
 
 ## Common performance regions
 
@@ -366,18 +380,38 @@ This distinction gives Vulkan optimization work freedom to change host object st
 
 A Vulkan validation-clean patch can still be an Xbox correctness bug if one of those guest-state proofs is wrong.
 
-## Current versus experimental architecture
+## Current and held architecture
 
-Current main includes:
+Current main includes exact adapter selection/reporting #75, cross-adapter host-copy transport #76/#101, SPIR-V reuse #70, guarded warm texture reuse #80, hybrid rendering #71 and vertex freshness/versions #85/#89/#125. #87 closed unmerged; its useful lifetime direction was partly incorporated into #89. #83 descriptor capacity and #88 state reuse also closed unmerged.
 
-- Exact Vulkan adapter selection/reporting from PR #75.
-- Cross-adapter host-copy presentation fallback from PR #76.
-- Persistent SPIR-V reuse from PR #70.
-- Guarded warm texture reuse from PR #80.
+### Hybrid policy and readiness
 
-Current main does **not** include the full PR #71 ubershader/hybrid specialization architecture. That work remains an open draft/HOLD and is documented separately in [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]].
+**Prewarm is the fresh default**, following #150, with Off/Fallback/Prewarm/Always choices. Explicit saved choices remain selected. The mode is latched at **process startup**, so restart xemu to apply it. Cross-launch prewarm requires Cache shaders. #228 asynchronously prepares missing vertex, optional geometry and fallback-fragment stages instead of discarding the learned family. A matching binding and complete pipeline are required before specialized takeover.
 
-Likewise, PRs #85/#87/#89 are active stacked work around surface/vertex freshness and versioning, not current-main architecture.
+```text
+BEFORE #335/#336
+pending pipeline -> immediate timer -> pending scan -> timer
+served specialized draw -> learn family -> optional live fallback build
+AFTER
+pending pipeline -> completion wake -> renderer-owned publication
+failed work -> bounded timed retry
+served specialized draw -> record once -> future-launch recipe
+launch-loaded history -> bounded prewarm
+```
+
+[#335](https://github.com/Mainkill1/xemu/pull/335) and [#336](https://github.com/Mainkill1/xemu/pull/336) reduce polling and optional live compile contention. Their historical Deck PGR2 route results improved, but #335 retains an accepted 2.40% texture-control tail increase and #336 retains an unresolved seeded-history black/stopped-flip observation that passed on the parent. Later success did not erase that failure. Windows cache qualification and missing readiness oracles remain bounded limits. See [Hybrid Specialization](Vulkan-Ubershader-and-Hybrid-Specialization) and [Learned Fallback Readiness](Vulkan-Learned-Fallback-Readiness).
+
+### Rendering semantics, ownership and progress
+
+- [#264](https://github.com/Mainkill1/xemu/pull/264) implements DOT_ZW depth replacement; [#265](https://github.com/Mainkill1/xemu/pull/265) removes the issue #149 effect-suppression workaround. This is the current Ghoulies correctness story. The issue is closed, but that state is not proof of every requested frame-exact transient comparison. The optional Accurate NV20 vertex arithmetic diagnostic is a separate mechanism.
+- [#267](https://github.com/Mainkill1/xemu/pull/267) reconciles PTIMER scheduling/semantics. [#271](https://github.com/Mainkill1/xemu/pull/271) separates PGRAPH interrupt/control handling from renderer serialization, avoiding guest-control waits behind shader/pipeline work. Retained Windows Vulkan Def Jam evidence progressed beyond the earlier freeze; it is bounded responsiveness/correctness evidence, not an accelerated guest clock or a general FPS result. #81 is older closed/unmerged research.
+- Surface/texture fixes #104/#105/#124/#127 cover copy/visibility, layout and failed-generation cleanup. #119/#158 preserve newer guest writes against stale GPU readback. A stable resource handle alone does not establish backing-byte authority.
+
+### Delivered depth foundations and held consumers
+
+The October main-only landings preserve read-only depth/stencil ownership (#282), directly upload eligible unscaled surfaces on **Linux** (#283), and retain byte-identical depth images across alias views (#284). #286–#289 supply guest Morton mapping, bounded dispatch, extent qualification and a GPU conversion recorder.
+
+The end-to-end GPU-resident runtime consumer [#290](https://github.com/Mainkill1/xemu/pull/290) and small-color-upload consumer [#291](https://github.com/Mainkill1/xemu/pull/291) remain **open/HOLD** at review. `pgraph_vk_convert_depth_alias()` has a definition/declaration but no runtime caller in this snapshot. The foundations do not imply complete zero-copy aliases, and prospective consumer gains do not belong to main. Their retained reset/snapshot/oracle gaps remain in the owning PRs.
 
 <!-- PREPARED_VK_LINKS_START -->
 ## Additional prepared-work candidates

@@ -1,5 +1,7 @@
 # Development status — September 26, 2026
 
+> **Historical snapshot —2026-09-26.** For reviewed November main and release availability, see [Current status](Current-Status) and [Releases versus main](Releases-and-Main). The original dated record below is preserved.
+
 This is a dated development snapshot, not a promise about every installed build. The audited `main` tip was [`9a58e261c0934f756d0e880b35b5361dc6c0d854`](https://github.com/Mainkill1/xemu/commit/9a58e261c0934f756d0e880b35b5361dc6c0d854). Check a PR's current merge state before treating a draft as available. An open issue is a work tracker, not proof that every item in its original description remains unimplemented.
 
 The review covered the descriptions returned for 47 open issues and 14 open PRs, plus selected merged/closed PRs and the accessible wiki overview. It did not re-run emulator tests, inspect every discussion comment, or verify every wiki page. Results below are attributed to their original PRs; they are not new benchmark results.

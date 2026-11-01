@@ -1,12 +1,53 @@
 # Vulkan learned fallback readiness — findings and archived attacks
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> **Reviewed:** November 1, 2026 · **Source:** [main `b7140848`](https://github.com/Mainkill1/xemu/commit/b71408480a3a979a9c584663e1d1f400904c8bb7).
+> **Release availability:** #228 is merged and included in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026); #335/#336 are in reviewed main only. The September evidence below remains tied to its historical candidates.
 
 This page preserves the reusable findings from the 2026 shader-stall investigation around [xemu #198](https://github.com/Mainkill1/xemu/issues/198) and umbrella PR [#203](https://github.com/Mainkill1/xemu/pull/203). It is a research/validation record, not a statement that every reported title hitch is fixed.
 
-The focused implementation in [PR #228](https://github.com/Mainkill1/xemu/pull/228) merged on September 25, 2026. Earlier stacked experiments are archived below so their lessons remain available without leaving them in the delivery queue. See the [[September 26 development status|Development-Status-2026-09-26]] for its bounded result and remaining research.
+The focused implementation in [PR #228](https://github.com/Mainkill1/xemu/pull/228) merged on September 25, 2026. Earlier stacked experiments are archived below so their lessons remain available without leaving them in the delivery queue. See the [September 26 development status](Development-Status-2026-09-26) for the historical snapshot; the current contracts are below.
 
-## What main already provided
+## Current readiness and admission
 
-The recheck found that current `main` already had most of the accurate hybrid route:
+Fresh configurations select **Prewarm**, with explicit saved choices preserved. Off/Fallback/Prewarm/Always are selected in Settings → Advance; mode changes require a **full process restart**. Prewarm requires persistent shader caching for cross-launch history. This startup latch is distinct from renderer creation and from worker readiness.
+
+[#228](https://github.com/Mainkill1/xemu/pull/228) retains learned families and asynchronously prepares missing vertex, optional geometry and fallback-fragment stages. Completion validates stage/generation/ticket, publishes under renderer ownership, wakes matching families and prepares a complete fallback pipeline. A module alone cannot enable a draw or specialized takeover. Queue priority is `REQUIRED > VISIBLE > PREWARM`; bounded retries and retained results survive temporary capacity/publication deferral.
+
+[#335](https://github.com/Mainkill1/xemu/pull/335) makes pending pipeline work completion-driven. A pending request's zero retry deadline no longer schedules an immediate timer loop. Queue pressure, shader waits and consumed failures retain appropriate bounded timed retries.
+
+[#336](https://github.com/Mainkill1/xemu/pull/336) learns newly observed families for **future launches**. It removes optional live fallback compilation after a specialized draw already has its executable and restricts speculative prewarm admission to validated history loaded at launch. Actual draw demand and Always retain their distinct paths; the family-history disk ABI is unchanged.
+
+```text
+BEFORE #335/#336
+pending pipeline -> zero deadline -> PFIFO service -> pending -> timer
+served specialized draw -> learn -> optional live fallback build
+AFTER
+pending pipeline -> worker completion wake -> renderer publication
+failed work -> bounded retry timer
+served specialized draw -> record once -> saved recipe for next launch
+launch-loaded recipes -> bounded stage / fallback pipeline preparation
+```
+
+Current history is bounded to 1,024 records / 8 MiB, with at most 32 launch candidates and a prewarm inflight ceiling of four. History needs lead time: an unlearned first launch is still uncovered.
+
+### October evidence and adverse limits
+
+#335's balanced Deck PGR2 route improved cadence/CPU/tails, but the reported texture-control p95/max increased **2.40%**. The owner accepted that tradeoff; its cause was not declared repaired. Windows timings remained cache-ineligible and two selected readiness tests lacked pinned oracles.
+
+#336's Deck Vulkan ABBA/BAAB comparison used parent `ecd776d45227` and candidate `458e000d1e` (four runs each). Median guest cadence improved 9.505→14.974/s, process CPU 364.131→276.695% and p99 guest interval 199.448→102.395 ms. These are frozen-route guest metrics, not host-presented FPS or proof of equal simulation progress; synthetic metrics were mixed/inconclusive.
+
+A separate #336 loaded-history run, `20261007-102526160-22d97245c9334728bf9de0fbf159b1ba`, produced black start/end images and stopped guest flips. The same seeded parent passed. A later candidate repeat passed, but the intermittent failure remains unresolved and was explicitly accepted for proceeding. Its trailing cadence is not a valid performance result. Private raw evidence, missing readiness oracles and Windows cache limits remain disclosed in [#336](https://github.com/Mainkill1/xemu/pull/336).
+
+Current pinned sources: [`shaders.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/shaders.c), [`draw.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/draw.c), [`hybrid-ready.h`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/hybrid-ready.h), [`hybrid-family.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/hybrid-family.c), [`hybrid-family-history.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/hybrid-family-history.c), [`hybrid-prewarm.h`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/nv2a/pgraph/vk/hybrid-prewarm.h). See [Hybrid Specialization](Vulkan-Ubershader-and-Hybrid-Specialization) and [Shader Caching](Hot-Path-Vulkan-Shader-Caching).
+
+## Historical September investigation and evidence
+
+The remaining sections retain the September #228 investigation, exact candidates and archived attacks. Their references to “main” describe that investigation's parent, not the November implementation above.
+
+## What the September parent already provided
+
+The September recheck found that its parent `main` already had most of the accurate hybrid route:
 
 - complete cached-stage to binding to fallback-pipeline preparation;
 - a ready compatible fallback route while exact specialization is prepared;
@@ -16,7 +57,7 @@ The recheck found that current `main` already had most of the accurate hybrid ro
 
 The missing behavior was narrower: learned prewarm consumed a history candidate when vertex, optional geometry, or fallback-fragment SPIR-V was absent. The stage request path was fragment-focused, and learned service could start too late behind flip/busy gating.
 
-## Focused repair
+## Historical focused #228 repair
 
 PR #228 starts from `main` at `134de6616e1d8f5bfe9d919a4e98e0ff7da3c928` and selectively reuses the corrected stage ownership design from archived PR #210. It does not import the older demand-table, omission, blackout, tracker, scheduling, or cache-format chain.
 
@@ -120,7 +161,7 @@ The durable limit is:
 
 > Learned preparation needs history and lead time. It cannot guarantee a hitch-free accurate draw for an unlearned first launch.
 
-## Exact-head cold and warm performance check
+## September exact-head cold and warm performance check
 
 Windows ran selected-seed and candidate-produced warm-cache A-B-B-A blocks.
 Both saved tests were baked from never-executed source drafts so an emulator

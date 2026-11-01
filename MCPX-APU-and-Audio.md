@@ -1,8 +1,22 @@
 # MCPX APU & Audio
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> **Reviewed:** November 1, 2026 · **Source:** [`b7140848`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/apu.c)<br>
+> **Release availability:** Architecture and JIT/mono defaults in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026); later main-only paths are identified below.
 
 The MCPX Audio Processing Unit is not emulated as a single synchronous device callback. xemu exposes PCI/MMIO register state to the guest, keeps guest-memory-backed voice/DSP state, and runs audio-frame processing on a dedicated host thread that is paced partly by the host audio queue.
 
 This page separates the **guest hardware contract** from xemu's **threading, shortcuts, and host-audio pacing**.
+
+## Current controls and delivery
+
+| Control | Current default / behavior | Release boundary |
+| --- | --- | --- |
+| Audio → Quality → DSP JIT engine | `audio.use_dsp_jit=true`; explicit saved false selects interpreter | Default changed by [#183](https://github.com/Mainkill1/xemu/pull/183), included in stable |
+| Audio → Quality → Real-time DSP processing | `audio.use_dsp=false`; enabled GP/EP can still run bounded slices when off | Separate scheduling/monitor control, not an engine switch |
+| Audio → Advanced → Voice processing workers | `audio.vp.num_workers=0`: Auto resolves logical CPU count to 1–4; explicit 1–16; restart required | Auto-four [#200](https://github.com/Mainkill1/xemu/pull/200) is main only; stable's Auto cap is sixteen |
+
+The JIT setting selects an existing engine; it does not create the engine or supply per-title Auto compatibility selection. The real-time setting changes GP/EP processing and monitor behavior. These defaults do not mean all DSP execution stops when real-time processing is off. [Settings source](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/config_spec.yml) · [Audio UI](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/ui/xui/main-menu.cc) · [Detailed JIT qualification](APU-DSP-JIT-Qualification).
 
 ## Hardware-facing model
 
@@ -273,31 +287,32 @@ flowchart TD
 
 | Source | Responsibility |
 | --- | --- |
-| `hw/xbox/mcpx/apu/apu.c` | PCI/MMIO device, frame thread, throttle, IRQ, VM lifecycle |
-| `hw/xbox/mcpx/apu/vp/*` | Voice processing |
-| `hw/xbox/mcpx/apu/dsp/*` | DSP core/interpreter/cache behavior |
-| `hw/xbox/mcpx/apu/monitor.c` | Host audio monitoring/output integration |
-| `hw/xbox/mcpx/apu/apu_regs.h` | Guest-visible register definitions |
-| `hw/xbox/xbox.c` | APU device creation and RAM attachment |
+| [`hw/xbox/mcpx/apu/apu.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/apu.c) | PCI/MMIO device, frame thread, throttle, IRQ, VM lifecycle |
+| [Voice processor (`vp.c`)](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/vp.c) | Fetch, resample, workers and lifecycle |
+| [DSP dispatch (`dsp.c`)](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/dsp/dsp.c) | Interpreter/JIT interface and state transfer |
+| [`hw/xbox/mcpx/apu/monitor.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/monitor.c) | Host audio monitoring/output integration |
+| [`hw/xbox/mcpx/apu/apu_regs.h`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/apu_regs.h) | Guest-visible register definitions |
+| [`hw/xbox/xbox.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/xbox.c) | APU device creation and RAM attachment |
 
 <!-- PREPARED_AUDIO_LINKS_START -->
-## Audio hot-path candidates
+## Delivered and partial audio hot paths
 
-The following source-backed candidates separate slowly changing voice configuration from per-sample work:
+| Mechanism | Current state | Availability / evidence limit |
+| --- | --- | --- |
+| [Mono resampling](Hot-Path-Audio-Mono-Resampling) | #182: one-channel sinc interpolation then output expansion | In stable; no new toggle |
+| [ADPCM decoded reuse](Hot-Path-Audio-ADPCM-Block-Reuse) | #187: owned per-voice block, reuse only after current full-byte/configuration match | Main only; no repeatable game gain established; some PGR2 tails worsened |
+| [Sample mappings](Hot-Path-Audio-Span-Based-Fetch) | #190/#275: live SGE descriptor and bounded ADPCM payload mappings | Main only; larger spans/conversion kernels remain research; [#310](https://github.com/Mainkill1/xemu/issues/310) retains adverse Deck Morrowind result |
+| [Local format preparation](Hot-Path-Audio-Prepared-Voice-Control) | #191: CFG_FMT read/decode once per sample-fetch callback | Main only; persistent controls, filter coefficients and mutable histories are not delivered caches |
+| [Worker policy/reliability](APU-Voice-Worker-Dispatch-and-Mix-Reduction) | #200 Auto-four, #201 exit unlock, #305 predicate recheck after wakes | #201 in stable; #200/#305 main only; targeted wake/reduction redesign remains research |
+| [Attenuation lookup](Hot-Path-Audio-Attenuation-Lookup) | #193 measured and closed unmerged | Current main retains powf; small favorable cadence/CPU with worse p99 |
 
-- [[Audio Attenuation Lookup|Hot-Path-Audio-Attenuation-Lookup]]
-- [[Prepared Voice Controls|Hot-Path-Audio-Prepared-Voice-Control]]
-- [[Span-Based Audio Fetch|Hot-Path-Audio-Span-Based-Fetch]]
-- [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]]
-- [[Mono Resampling|Hot-Path-Audio-Mono-Resampling]]
-
-They are investigation plans, not claims that the MCPX hardware uses the same internal shortcuts.
+These change host work organization, not claims about physical MCPX internal caching. Source presence is separate from demonstrated whole-game benefit. See [Current Change Register](Current-Change-Register) and [Measured Results](Measured-Results).
 <!-- PREPARED_AUDIO_LINKS_END -->
 
 <!-- ASSUMPTION_SHORTCUT_XLINK_START -->
 ## Approximate interpolation research
 
-[[Linear Audio Resampling|Hot-Path-Audio-Linear-Resampling]] evaluates replacing the current bandlimited sinc converter with libsamplerate's cheaper linear converter as an explicit audio-quality tradeoff. It is separate from [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]], which attempts to remove duplicated channel work without changing interpolation quality.
+[[Linear Audio Resampling|Hot-Path-Audio-Linear-Resampling]] evaluates replacing the current bandlimited sinc converter with libsamplerate's cheaper linear converter as an explicit audio-quality tradeoff. It is separate from [[Mono Voice Resampling|Hot-Path-Audio-Mono-Resampling]], which already removes duplicated interpolation channel work while retaining sinc quality. [#189](https://github.com/Mainkill1/xemu/pull/189) remains open/unmerged/HOLD; Auto-four workers do not depend on it.
 <!-- ASSUMPTION_SHORTCUT_XLINK_END -->
 
 <!-- APU_INVESTIGATION_LINK_START -->

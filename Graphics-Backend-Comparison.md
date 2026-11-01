@@ -1,8 +1,12 @@
 # OpenGL vs Vulkan
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> **Reviewed:** November 1, 2026 · **Source:** [main `b7140848`](https://github.com/Mainkill1/xemu/commit/b71408480a3a979a9c584663e1d1f400904c8bb7).
+> **Release availability:** Both backends and hybrid/cache/vertex foundations are in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026). Later #256/#298 OpenGL fixes, #335/#336 Vulkan scheduling and #282–#289 depth foundations are reviewed-main only.
 
 OpenGL and Vulkan are two host implementations of the same guest-facing NV2A/PGRAPH model. They should agree on what the Xbox observes, but they reach that result through very different host APIs.
 
-This page is an architectural comparison, **not a claim that one backend is universally faster**.
+The fresh renderer default is **OpenGL**, with internal scale **1×** and VSync **enabled**. Vulkan is selectable; the best backend depends on title, GPU/driver and workload. This architectural comparison does not establish a universal performance ranking.
 
 ## Shared path
 
@@ -179,7 +183,9 @@ These are not interchangeable milestones.
 | --- | --- | --- |
 | Guest shader-state reuse | Yes | Yes |
 | Host shader executable reuse | GL program/shader cache | Stage-module/SPIR-V cache |
-| Persistent compiled shader artifact | Driver-dependent; xemu architecture differs | xemu persistent SPIR-V cache in current main |
+| Persistent compiled shader artifact | xemu GL program-binary store, validated against xemu/GL identity | xemu exact-source SPIR-V store |
+| Learned fallback-family history | No Vulkan-family mechanism | Bounded recipes for launch prewarm; not executable pipelines |
+| Persistent driver pipeline data | Different GL driver/program contract | Device-compatible Vulkan cache bytes, vendor/device/UUID checked |
 | Complete graphics pipeline cache | Mostly driver/API internal state model | Explicit xemu pipeline LRU + Vulkan driver cache object |
 | Texture reuse | Backend texture cache | Backend texture cache |
 | Surface reuse | Backend surface cache/state | Backend surface/image cache/state |
@@ -194,6 +200,24 @@ OpenGL is the natural presentation context in xemu's current graphics design. Vu
 2. A host-copy path when direct sharing is not compatible.
 
 This can produce mixed-adapter configurations. A Vulkan benchmark should record both render-device identity and presentation transport.
+
+## Current feature and platform scope
+
+| Mechanism | Backend / current scope |
+| --- | --- |
+| Hybrid Off/Fallback/Prewarm/Always | Vulkan only; Prewarm fresh default, explicit saved choice preserved, full process restart to apply mode changes |
+| Three persistent cache layers | Vulkan SPIR-V, family recipes and driver pipeline bytes; OpenGL program binaries are separate |
+| Vertex freshness #85/#125 | Checked ownership/consumed spans; #125 also repairs OpenGL CPU decode and shared draw-scope lifecycle |
+| Unread-page/private-version copy avoidance #89 | Vulkan only; eligibility and ordered fallback preserve old recorded reads |
+| Bordered cubemap mip fix #256 / DMA revalidation #298 | OpenGL main-only fixes; limited to the documented layout/source cases |
+| DOT_ZW depth replacement #264 / workaround removal #265 | Shared rendering semantics; separate from diagnostic NV20 vertex arithmetic |
+| PTIMER/control scheduling #267/#271 | Shared guest-device progress/locking, not faster guest clocks; retained Def Jam native evidence is Windows Vulkan |
+| Read-only depth/alias foundations #282–#289 | Vulkan main only; #283 direct unscaled upload is Linux-specific |
+| GPU-resident alias consumer #290 / small color uploads #291 | Open/HOLD, absent from main; delivered foundations do not imply the full consumer shipped |
+
+Vulkan adapter UUID selection and cross-GPU host-copy transport (#75/#76/#101) are operational capabilities, not automatic speedups. Available host features and memory-sharing extensions determine the transport. Windows waiting shortcuts are platform-specific; do not infer every setting or native result applies to Linux, macOS or another GPU.
+
+#228 prepares missing prewarm stages asynchronously. #335 replaces pending-job polling with completion wakes, while #336 learns new optional families for future launches and admits speculative work from launch-loaded history. Their retained limits include #335's accepted 2.40% texture-control tail increase and #336's unresolved seeded-history black/stopped-flip run. See [Hybrid Specialization](Vulkan-Ubershader-and-Hybrid-Specialization) for exact historical identities and evidence scope.
 
 ## Debugging strategy
 
@@ -262,9 +286,9 @@ See [[Performance Methodology|Performance-Methodology]].
 
 | Question | Page |
 | --- | --- |
-| How is guest GPU state shared before backend selection? | [[NV2A Graphics Architecture|NV2A-Graphics-Architecture]] |
-| How do GL context, programs, surfaces and `glFinish` fit together? | [[OpenGL Renderer|OpenGL-Renderer]] |
-| How do command buffers, pipelines, descriptors and barriers fit together? | [[Vulkan Renderer|Vulkan-Renderer]] |
-| Why are Vulkan shader misses expensive? | [[Shader Binding & Compilation|Vulkan-Shader-Binding-and-Compilation]] |
-| How is first-seen Vulkan specialization being researched? | [[Ubershader & Hybrid Specialization|Vulkan-Ubershader-and-Hybrid-Specialization]] |
-| Why can a vertex upload end a Vulkan render pass? | [[Vertex Uploads & Render-Pass Lifetime|Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime]] |
+| How is guest GPU state shared before backend selection? | [NV2A Graphics Architecture](NV2A-Graphics-Architecture) |
+| How do GL context, programs, surfaces and `glFinish` fit together? | [OpenGL Renderer](OpenGL-Renderer) |
+| How do command buffers, pipelines, descriptors and barriers fit together? | [Vulkan Renderer](Vulkan-Renderer) |
+| Why are Vulkan shader misses expensive? | [Shader Binding & Compilation](Vulkan-Shader-Binding-and-Compilation) |
+| How does implemented Vulkan fallback and specialization work? | [Ubershader & Hybrid Specialization](Vulkan-Ubershader-and-Hybrid-Specialization) |
+| Why can a vertex upload end a Vulkan render pass? | [Vertex Uploads & Render-Pass Lifetime](Vulkan-Vertex-Uploads-and-Render-Pass-Lifetime) |

@@ -1,4 +1,28 @@
 # vCPU Shortcut Candidates
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+
+## Current lifecycle and scope
+
+The seven individual proposals in the historical catalog remain research directions; the blanket claim that no vCPU shortcut is implemented is obsolete. Merged [#296](https://github.com/Mainkill1/xemu/pull/296) generates the hard-FPU `FNSTSW AX` result with preserved architectural FP checkpoints. That narrow x87 status-word path does **not** implement native reciprocal estimates, general SSE arithmetic, helper-wide x87 retention, FP-control retention, REP chunks, a Win64 ABI/register expansion, or comparison flag capture.
+
+The #296 path is present in [main translator source](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/target/i386/tcg/translate.c); it is later than the checked September 30 stable release and is **main only at this review**. The x86 hard-FPU control and this one status-word lowering do not establish ARM hard-FPU correctness.
+
+| Related work | GitHub state | Current disposition / next action | Main / stable availability |
+| --- | --- | --- | --- |
+| [#317 precise same-page stores](https://github.com/Mainkill1/xemu/pull/317) | Open | SKIPPED/HOLD: recover original self-page/SmartXX reproducer; current PGR2/Conker scenes have zero eligible events. | Unmerged; absent / absent |
+| [#320 AArch64 ordering](https://github.com/Mainkill1/xemu/pull/320) | Open | Admission-policy defects repaired on branch; native capable/pre-LRCPC ARM ordering and emitted-code qualification missing. | Unmerged; absent / absent |
+| [#321 ARM hard FPU](https://github.com/Mainkill1/xemu/pull/321) | Open | Incorrect conversion/rounding/exception and default-on-without-GUI-rollback defects remain; softfloat fallbacks and correct admission precede activation. | Unmerged; absent / absent |
+| [#351 optional X3 identification](https://github.com/Mainkill1/xemu/pull/351) | Open | QUALIFY title, HOLD body: qtest/build checks pass; original launch/probe recovery, native/resource and XISO qualification missing. Separate from CPU throughput. | Unmerged; absent / absent |
+| [#296 hard-FPU FNSTSW AX](https://github.com/Mainkill1/xemu/pull/296) | Merged | Narrow status-word lowering; preserve its checkpoint and fallback contract. | Present / absent |
+
+See [current research actions](Upstream-Work-In-Need#current-fork-research-actions) for exact branch heads and [research/retirement](Research-and-Retired-Work) for delivery limits. No new instruction counts or performance campaign were run for this page refresh. The original source-specific observations below must be rechecked before implementing a proposal on today’s source.
+
+## Historical candidate analysis — September 2026
+
+The original source review is preserved below at `322986f4c5502b3fa887a9605ac8cd88e9b2c579`. “Current” in that analysis refers to that revision; the current lifecycle above takes precedence.
 
 <!-- PERFORMANCE_LIFECYCLE_XLINK_START -->
 > **Lifecycle indexes:** [[Implemented|Performance-Implemented]] · [[Researched|Performance-Researched]] · [[Unproven|Performance-Unproven]]
@@ -21,13 +45,13 @@ A faster instruction sequence is not automatically a shortcut. A larger host-reg
 
 | Candidate | Applies to current code? | Real shortcut? | Intended behavior | Disposition |
 | --- | --- | --- | --- | --- |
-| [[Native Reciprocal Estimates|Hot-Path-vCPU-Native-Reciprocal-Estimates]] | Yes | **Yes** — host-ISA/helper bypass | Approximate guest result; investigate hardware resemblance | High-priority experiment after dynamic instruction counts |
-| [[Helper-Aware x87 Cache Retention|Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention]] | Yes | **Yes** — canonical-state flush bypass | Intended equivalent for explicitly audited helpers | Strongest avoidable fork-specific interaction |
-| [[Native SSE Arithmetic|Hot-Path-vCPU-Native-SSE-Arithmetic]] | Yes | **Yes** — helper/SoftFloat bypass | Equivalent only if FP environment and edge semantics are reproduced; otherwise explicit approximation | Start with a tiny register-register instruction subset |
-| [[Floating-Point Control-State Retention|Hot-Path-vCPU-FP-Control-State-Retention]] | Yes | **Yes** — redundant `LDMXCSR` bypass | Intended equivalent for audited boundaries | Test independently from x87-cache retention |
-| [[REP MOVS RAM Chunks|Hot-Path-vCPU-REP-MOVS-RAM-Chunks]] | Yes | **Yes** — per-element memory path bypass | Intended equivalent for a narrowly admitted span | High engineering risk; begin with forward non-overlapping RAM |
-| [[Windows XMM Register Budget|vCPU-Windows-XMM-Register-Budget]] | Yes, on Win64 | **No** | Structural backend optimization | Measure spill pressure before changing JIT entry/exit ABI |
-| [[x87 Comparison Flag Capture|vCPU-x87-Comparison-Flag-Capture]] | Yes | **No** | Instruction-selection/code-size optimization | Small microbenchmark after execution frequency is known |
+| [Native Reciprocal Estimates](Hot-Path-vCPU-Native-Reciprocal-Estimates) | Yes | **Yes** — host-ISA/helper bypass | Approximate guest result; investigate hardware resemblance | High-priority experiment after dynamic instruction counts |
+| [Helper-Aware x87 Cache Retention](Hot-Path-vCPU-Helper-Aware-x87-Cache-Retention) | Yes | **Yes** — canonical-state flush bypass | Intended equivalent for explicitly audited helpers | Strongest avoidable fork-specific interaction |
+| [Native SSE Arithmetic](Hot-Path-vCPU-Native-SSE-Arithmetic) | Yes | **Yes** — helper/SoftFloat bypass | Equivalent only if FP environment and edge semantics are reproduced; otherwise explicit approximation | Start with a tiny register-register instruction subset |
+| [Floating-Point Control-State Retention](Hot-Path-vCPU-FP-Control-State-Retention) | Yes | **Yes** — redundant `LDMXCSR` bypass | Intended equivalent for audited boundaries | Test independently from x87-cache retention |
+| [REP MOVS RAM Chunks](Hot-Path-vCPU-REP-MOVS-RAM-Chunks) | Yes | **Yes** — per-element memory path bypass | Intended equivalent for a narrowly admitted span | High engineering risk; begin with forward non-overlapping RAM |
+| [Windows XMM Register Budget](vCPU-Windows-XMM-Register-Budget) | Yes, on Win64 | **No** | Structural backend optimization | Measure spill pressure before changing JIT entry/exit ABI |
+| [x87 Comparison Flag Capture](vCPU-x87-Comparison-Flag-Capture) | Yes | **No** | Instruction-selection/code-size optimization | Small microbenchmark after execution frequency is known |
 
 ## Why these are stronger than source-level check removal
 

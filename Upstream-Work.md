@@ -1,4 +1,60 @@
 # Upstream Work
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+This hub tracks upstream overlap and current handoff decisions. On November 1 the **26-page September review set contains 23 open PRs, two closed without merge, and one merged PR**. That count describes this review set, not all upstream work.
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+
+[Current feature register](Current-Change-Register) · [Actionable research](Upstream-Work-In-Need) · [Research and retired work](Research-and-Retired-Work)
+
+## Current upstream disposition
+
+All 26 current metadata records were retrieved from GitHub. The dedicated pages record full current/original heads and metadata timestamps. Of 24 pages with recorded original heads, **21 heads are identical and three differ** (#2965, #3014, #3058). #2977/#3028 omitted original heads, so their source-change status cannot be reconstructed from the old pages alone. A newer metadata timestamp does not prove changed code.
+
+| Upstream page | GitHub state / draft | Current head | Change since original review | Current action |
+| --- | --- | --- | --- | --- |
+| [#819](Upstream-PR-819-Paused-Snapshot-Surface-Download) | Open; not draft | [`3e633bbbc049`](https://github.com/xemu-project/xemu/commit/3e633bbbc04969f07d782b43eea62fcdd1e4028b) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#2929](Upstream-PR-2929-Deferred-PGRAPH-IRQ) | Open; not draft | [`4316955c55ad`](https://github.com/xemu-project/xemu/commit/4316955c55ad1d9778cdb9a1143e6c0929b57df3) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#2930](Upstream-PR-2930-Bulk-Inline-Array) | Open; not draft | [`e53fd6f4857d`](https://github.com/xemu-project/xemu/commit/e53fd6f4857d87155b38debc30dc672218c4a680) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#2956](Upstream-PR-2956-Precise-Vertex-RAM-Finish) | Closed, unmerged; draft | [`966416c9931d`](https://github.com/xemu-project/xemu/commit/966416c9931db42aea3f2b1192cfb5c7a4124004) | Same head; metadata refreshed | Retired parallel candidate; follow #2988. |
+| [#2965](Upstream-PR-2965-Surface-Memory-Reuse-Flush) | Open; not draft | [`f0db53c49360`](https://github.com/xemu-project/xemu/commit/f0db53c49360c30bfc69a0a0b8817da5f8699434) | Changed head; review update required | Review current timestamp order and retained hardware gap. |
+| [#2977](Upstream-PR-2977-Compute-Workgroups) | Open; not draft | [`cc9546771924`](https://github.com/xemu-project/xemu/commit/cc9546771924527f4af9b69321da06921b59d9c6) | Original head omitted | Open proposal; refresh integration and focused tests before handoff. |
+| [#2984](Upstream-PR-2984-OpenGL-Render-to-Vertex) | Open; not draft | [`cc576956ee5b`](https://github.com/xemu-project/xemu/commit/cc576956ee5bd5645cc48891f8210632c5aab06a) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#2988](Upstream-PR-2988-Referenced-Vertex-RAM) | Open; not draft | [`8a6a4b87001a`](https://github.com/xemu-project/xemu/commit/8a6a4b87001a65f41552feba7ff2e44331436e76) | Same head; metadata refreshed | Active upstream guard-set proposal; #2956 retired. |
+| [#2993](Upstream-PR-2993-Persistent-Caches) | Open; not draft | [`98ab977bb75b`](https://github.com/xemu-project/xemu/commit/98ab977bb75b9c54ceabda870bfc78232731574a) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#2994](Upstream-PR-2994-LRU-Active-Visit) | Open; not draft | [`781f5a560933`](https://github.com/xemu-project/xemu/commit/781f5a5609330884e58208a60edd4cdc541afb93) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#2995](Upstream-PR-2995-Occlusion-Queries) | Open; not draft | [`42cf316e59b0`](https://github.com/xemu-project/xemu/commit/42cf316e59b01aaa2de564cca036668eef1177e7) | Original head omitted | Preserve opportunity; reopen only for an affected workload. |
+| [#2996](Upstream-PR-2996-Device-Sized-Buffers) | Open; not draft | [`4ab056ef5bfa`](https://github.com/xemu-project/xemu/commit/4ab056ef5bfaa707731d1b3e0ee062855d52c937) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#2997](Upstream-PR-2997-Vertex-Remap-Copy) | Open; not draft | [`9e9773a53e31`](https://github.com/xemu-project/xemu/commit/9e9773a53e318d75dcb7a8eecb2cb3f63c90a787) | Same head; metadata refreshed | Contribute missing conversion/lifetime tests; avoid duplicate packing. |
+| [#2998](Upstream-PR-2998-Uniform-Copy-Dirtiness) | Open; not draft | [`651079ce4de1`](https://github.com/xemu-project/xemu/commit/651079ce4de102ba75e8ea768f47a440def9349b) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#2999](Upstream-PR-2999-Required-Vulkan-Features) | Open; not draft | [`bf3f610d0518`](https://github.com/xemu-project/xemu/commit/bf3f610d0518dccbc6f9ad158c5d71f826dd3bcb) | Same head; metadata refreshed | Review feature query/enablement separately from #3000. |
+| [#3000](Upstream-PR-3000-Device-SPIRV-Target) | Merged; not draft | [`c53e813ec7a2`](https://github.com/xemu-project/xemu/commit/c53e813ec7a22fa1ae38ea5617bef601f26c0fbf) | Same head; metadata refreshed | Upstream history; fork equivalent present in stable and main. |
+| [#3001](Upstream-PR-3001-Standard-Border-Colors) | Open; not draft | [`5b42f9c466a8`](https://github.com/xemu-project/xemu/commit/5b42f9c466a8fb13771d6b147c9412c2f397d5d2) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#3002](Upstream-PR-3002-Unsupported-Vertex-Conversion) | Open; not draft | [`873181abd5db`](https://github.com/xemu-project/xemu/commit/873181abd5dbb51a35c37321d551d75d815098f9) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#3004](Upstream-PR-3004-Smaller-Buffer-Retry) | Open; not draft | [`d9dc31924b55`](https://github.com/xemu-project/xemu/commit/d9dc31924b5524d8f67d88c83fb714ecf16e677e) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#3006](Upstream-PR-3006-Inline-Vertex-Conversion) | Open; draft | [`a0e2d3e7ee0e`](https://github.com/xemu-project/xemu/commit/a0e2d3e7ee0e88e4ecf72abe3313936268274a50) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#3010](Upstream-PR-3010-OpenGL-S3TC-Recycling) | Open; draft | [`2e39fed36955`](https://github.com/xemu-project/xemu/commit/2e39fed36955cd7b994a702ad9bc0896bfc931bc) | Same head; metadata refreshed | Follow #319 current-head border repair and stale B3/B4 diagnosis. |
+| [#3014](Upstream-PR-3014-Cached-XID-Input) | Closed, unmerged; draft | [`d07fd5f8d75b`](https://github.com/xemu-project/xemu/commit/d07fd5f8d75b3c3a1438cc9d4ef9a9617e725e6f) | Changed head; review update required | Closed research; no verified rationale or replacement. |
+| [#3028](Upstream-PR-3028-Precise-TB-Invalidation) | Open; not draft | [`792e00bd42bd`](https://github.com/xemu-project/xemu/commit/792e00bd42bd078a2f26e132d1da41cb4389a006) | Original head omitted | Recover original self-page/SmartXX reproducer before qualification. |
+| [#3047](Upstream-PR-3047-DSP-Core-DMA-Overhaul) | Open; draft | [`5b1c1404c55a`](https://github.com/xemu-project/xemu/commit/5b1c1404c55a8748143ab37e4141b6779f656703) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#3051](Upstream-PR-3051-Guest-Xemu-Identification) | Open; not draft | [`3b4c7f97f0f3`](https://github.com/xemu-project/xemu/commit/3b4c7f97f0f33b8fc68724b69d7a58d91db86ecb) | Same head; metadata refreshed | Open proposal; refresh integration and focused tests before handoff. |
+| [#3058](Upstream-PR-3058-TCG-Plugin-Monitor) | Open; not draft | [`885319c94a4a`](https://github.com/xemu-project/xemu/commit/885319c94a4aa47783d7b85973314b32d551d5ea) | Changed head; review update required | Re-review new locking, callback context and unload sequence. |
+
+## Dependencies and delivery boundaries
+
+- **#2956 closed for #2988:** use [the author’s closure explanation](https://github.com/xemu-project/xemu/pull/2956#issuecomment-5958016596), not two active parallel vertex-guard candidates. #2988 remains open; unchanged-byte comparison is only a possible follow-up.
+- **#3000 merged; #2999 still open:** supported SPIR-V target selection and required Vulkan feature enablement are different contracts. Independently checked fork target selection exists in both main and [September 30 stable](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373); the upstream merge commit itself is not a fork ancestor. See [#3000’s source checks](Upstream-PR-3000-Device-SPIRV-Target).
+- **#2965 / #3058 changed source:** re-review texture timestamps after submit-count advancement, and plugin locking/unload/asynchronous callback lifetime. The September reviews do not cover those later changes. #2965 retains the hardware no-semaphore agreement limitation.
+- **#3014 closed without merge:** no verified closing reason or replacement is asserted. Preserve the input-provider lifetime and freshness questions as research.
+- **Fork source is independent:** #317/#319/#320/#321/#351 remain open/HOLD or SKIPPED; #318 is closed/SKIPPED. None is a delivered main/stable feature. [Their bounded next actions](Upstream-Work-In-Need#current-fork-research-actions) supersede the old port queue.
+- **Retired product work:** Shader Browser was removed by #268 before the checked stable release. Workbench #241/#259/#260 closed unmerged; #242 was superseded by #259. They are preserved branch research rather than current UI or upstream port promises. Neural, depth/color consumers, linear resampling and GP/HLE work also remain [separately held](Research-and-Retired-Work).
+
+No upstream comments, code submissions or native campaigns were made by this documentation refresh. Existing fork correctness fixes may still provide useful tests; each port needs an exact current upstream base, focused review and its own applicable qualification.
+
+## Historical upstream and code-priority reviews — September 21–26, 2026
+
+The complete earlier review follows for provenance. Its old open-PR counts, source identities, active-candidate labels and Shader Browser port advice are historical, not today’s recommendation. Use the current table and delivery boundaries above.
 
 This hub tracks open [xemu-project/xemu](https://github.com/xemu-project/xemu) pull requests that overlap or interact with work already implemented or tested in this fork. It exists to turn downstream experience into accurate, bounded upstream contributions.
 

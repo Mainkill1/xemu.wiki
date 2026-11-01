@@ -1,21 +1,21 @@
 # Performance - Unproven
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-These source-backed candidates do not yet have accepted xemu runtime proof.
+> Reviewed: **2026-11-01** · Source: [b7140848](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) · Availability: current main; stable/main boundaries are stated below.
+
+This directory covers remaining proposal scope. Some linked pages now contain delivered or measured components; their status below takes precedence over the original candidate classification. See [Implemented](Performance-Implemented) and [Researched](Performance-Researched).
 
 **Every row below opens a standalone technical reference page.** The subject page—not a PR—is the primary reference for the mechanism. Each page contains source seams, current and proposed flows, implementation or assembly sketches, invariants, pros/cons, evidence counters, and a qualification plan.
 
 ## Jump to a subsystem
 
-[Audio](#audio) · [PFIFO / MMIO](#pfifo-mmio) · [Vulkan: state and prepared work](#vulkan-state-and-prepared-work) · [Vulkan: throughput and residency](#vulkan-throughput-and-residency) · [vCPU / TCG](#vcpu-tcg)
+[Audio](#audio) · [PFIFO / MMIO](#pfifo--mmio) · [Vulkan: state and prepared work](#vulkan-state-and-prepared-work) · [Vulkan: throughput and residency](#vulkan-throughput-and-residency) · [vCPU / TCG](#vcpu--tcg)
 
 ## Audio
 
 | Item | Type | What it tests | Full technical reference |
 | --- | --- | --- | --- |
-| [ADPCM Block Reuse](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-ADPCM-Block-Reuse) | Content-keyed decoded-block cache | Retain one or more decoded Xbox ADPCM blocks across sample callbacks when the encoded bytes and decode configuration still match. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-ADPCM-Block-Reuse) |
-| [Audio Attenuation Lookup](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Attenuation-Lookup) | Finite-domain exact precomputation | Replace repeated 12-bit attenuation powf calculations with an exhaustively verified 4,096-entry lookup table. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Attenuation-Lookup) |
 | [Linear Audio Resampling](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Linear-Resampling) | Explicit quality/performance approximation | Use libsamplerate's linear converter instead of the current sinc converter under a clearly labeled audio-quality policy. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Linear-Resampling) |
-| [Mono Voice Resampling](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Mono-Resampling) | Channel-specialized exact-path candidate | Resample a mono source as one channel and duplicate only after interpolation, instead of feeding two identical channels through a two-channel converter. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Mono-Resampling) |
 | [Prepared Voice Controls](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Prepared-Voice-Control) | Prepared-state optimization | Decode voice routing, attenuation, format, and static filter inputs once per validated control-word version instead of repeatedly reading and transforming the same guest data. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Prepared-Voice-Control) |
 | [Span-Based Audio Fetch](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Span-Based-Fetch) | Memory-loop restructuring | Resolve one bounded contiguous guest-memory span and one conversion kernel, then process many samples/ADPCM words instead of translating and dispatching each element. | [Open full page →](https://github.com/Mainkill1/xemu/wiki/Hot-Path-Audio-Span-Based-Fetch) |
 
@@ -52,7 +52,7 @@ Every row links to a standalone technical reference. The subject page—not a PR
 
 | Item | Type | What it tests | Full technical reference |
 | --- | --- | --- | --- |
-| [DSP JIT qualification](APU-DSP-JIT-Qualification) | Existing alternate engine | Qualify the current Rust DSP56300 JIT against the interpreter, lifecycle paths, and real titles | [Open full page →](APU-DSP-JIT-Qualification) |
+| [DSP JIT qualification](APU-DSP-JIT-Qualification) | Delivered default / remaining qualification | JIT default is in stable; broader compatibility/PCM/lifecycle evidence remains bounded | [Open full page →](APU-DSP-JIT-Qualification) |
 | [Voice-worker dispatch and mix reduction](APU-Voice-Worker-Dispatch-and-Mix-Reduction) | Host scheduling/aggregation | Find the worker-count crossover, avoid empty wakeups, and reduce only touched mix bins | [Open full page →](APU-Voice-Worker-Dispatch-and-Mix-Reduction) |
 | [Prepared Voice Controls](Hot-Path-Audio-Prepared-Voice-Control) | Prepared-state optimization | Decode stable voice control/routing/filter inputs once per safe block | [Open full page →](Hot-Path-Audio-Prepared-Voice-Control) |
 | [Span-Based Audio Fetch](Hot-Path-Audio-Span-Based-Fetch) | Memory-loop restructuring | Resolve safe guest-memory/SGE spans once instead of per sample or compressed word | [Open full page →](Hot-Path-Audio-Span-Based-Fetch) |
@@ -63,7 +63,7 @@ Every row links to a standalone technical reference. The subject page—not a PR
 | [Experimental lazy GP/EP execution](APU-Lazy-GP-EP-Execution) | Destructive observation experiment | Measure whether DSP work can be deferred when host audio monitors VP and no guest observation occurs | [Open full page →](APU-Lazy-GP-EP-Execution) |
 | [Peripheral opportunity counters](Peripheral-Opportunity-Counters) | Instrumentation gate | Decide whether APU idle wakeups, OHCI, PTIMER, NVNet, or IDE deserve separate investigations | [Open full page →](Peripheral-Opportunity-Counters) |
 
-All items remain **Unproven** until runtime reachability, focused correctness, and optimized Release evidence exist.
+Delivered: DSP JIT selection defaults true(#183), Auto-four workers(#200), reliability#201/#305 and callback-local CFG_FMT#191. Descriptor/payload mappings#190/#275 partially implement fetch preparation. Full scheduler, persistent controls, span/kernel engine, lazy execution and HRTF proposals remain research; their broader benefits are not established.
 <!-- APU_INVESTIGATION_DIRECTORY_END -->
 
 ## PFIFO / MMIO

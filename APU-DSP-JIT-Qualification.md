@@ -1,38 +1,52 @@
 # APU DSP JIT Qualification
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-> **Lifecycle:** [Performance - Unproven](Performance-Unproven) · **Type:** Existing alternate engine qualification  
-> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`  
-> **Question:** Can the existing Rust DSP56300 JIT safely become the normal route, an Auto-selected route, or a narrower compatibility option?
+> **Reviewed:** November 1, 2026 · **Source:** [`b7140848`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/dsp/dsp.c)<br>
+> **Release availability:** JIT-default selection is included in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026).
+
+> **State:** Default engine selection delivered in [#183](https://github.com/Mainkill1/xemu/pull/183); compatibility and output qualification remain ongoing subjects.<br>
+> **Scope:** Existing interpreter/JIT engines, their selection policy and remaining differential coverage.
 
 [APU/DSP investigation directory](APU-DSP-Performance-Investigations) · [MCPX APU & Audio](MCPX-APU-and-Audio)
 
-## Why this is not a “build a DSP JIT” project
+## Existing engines and delivered default
 
-The fork already contains two complete DSP backends behind the same `DSPOps` interface:
+The fork already contains two DSP backends behind the same `DSPOps` interface:
 
 - the C interpreter initialized by `dsp_c_init()`;
 - the Rust DSP56300 JIT initialized by `dsp_jit_init()`.
 
 `dsp_init()` selects the backend from `g_config.audio.use_dsp_jit`. `dsp_set_engine()` can switch an existing GP or EP instance by synchronizing the active backend into canonical `DspCoreState`, finalizing it, initializing the other backend, and restoring the canonical state.
 
-The first investigation is therefore differential qualification—not implementation.
+The existing-engine default has already changed: #183 merged September 29 and sets `audio.use_dsp_jit=true`. Explicit saved `false` remains the user's interpreter choice. The normal UI is a Boolean selection, with no automatic per-title compatibility policy. Remaining work is differential compatibility/output qualification and targeted fixes.
+
+## Engine selection versus real-time processing
+
+| Audio control | Configuration | Current default | Meaning |
+| --- | --- | --- | --- |
+| Quality → DSP JIT engine | `audio.use_dsp_jit` | `true` | Choose Rust JIT or C interpreter for GP/EP execution |
+| Quality → Real-time DSP processing | `audio.use_dsp` | `false` | Select real-time GP/EP processing behavior and GP/EP monitor output |
+
+These settings select different things. When real-time processing is off, the VP monitor is used and enabled GP/EP cores can still execute bounded 1,000-cycle slices at their frame boundaries. The loops continue toward halt only when their real-time flags are enabled. Turning this setting off does not stop all DSP work.
+
+[Configuration defaults](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/config_spec.yml), [Audio UI](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/ui/xui/main-menu.cc), and [GP/EP scheduling](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/dsp/gp_ep.c) define the current behavior. Engine preference changes use the existing synchronized engine-switch path below; there is no new restart-only JIT setting.
 
 ## Source seams
 
-- [`hw/xbox/mcpx/apu/dsp/dsp.c`](https://github.com/Mainkill1/xemu/blob/322986f4c5502b3fa887a9605ac8cd88e9b2c579/hw/xbox/mcpx/apu/dsp/dsp.c)
+- [`hw/xbox/mcpx/apu/dsp/dsp.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/dsp/dsp.c)
   - `dsp_init()`
   - `dsp_set_engine()`
   - `dsp_sync_to_vm()` / `dsp_sync_from_vm()`
   - shared memory/peripheral/backend dispatch
-- [`hw/xbox/mcpx/apu/dsp/dsp_jit.c`](https://github.com/Mainkill1/xemu/blob/322986f4c5502b3fa887a9605ac8cd88e9b2c579/hw/xbox/mcpx/apu/dsp/dsp_jit.c)
+- [`hw/xbox/mcpx/apu/dsp/dsp_jit.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/dsp/dsp_jit.c)
   - C-owned X/Y/P memory buffers
   - mix-buffer alias in X memory
   - peripheral callbacks
   - interrupt-state mapping
   - VM-state synchronization
   - cache invalidation
-- [`hw/xbox/mcpx/apu/dsp/dsp_c.c`](https://github.com/Mainkill1/xemu/blob/322986f4c5502b3fa887a9605ac8cd88e9b2c579/hw/xbox/mcpx/apu/dsp/dsp_c.c)
-- [`hw/xbox/mcpx/apu/dsp/gp_ep.c`](https://github.com/Mainkill1/xemu/blob/322986f4c5502b3fa887a9605ac8cd88e9b2c579/hw/xbox/mcpx/apu/dsp/gp_ep.c)
+- [`hw/xbox/mcpx/apu/dsp/dsp_c.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/dsp/dsp_c.c)
+- [`hw/xbox/mcpx/apu/dsp/gp_ep.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/dsp/gp_ep.c)
   - runtime preference update for GP and EP
   - DSP frame execution and monitoring
 
@@ -93,9 +107,13 @@ The source already answers several questions:
 
 These details mean the investigation should start with differential execution and lifecycle cases, not with another call-graph survey.
 
-## Differential harness
+## Historical performance evidence
 
-A useful harness runs identical initial state and cycle budgets through both engines:
+The earlier PGR2 JIT observation reported **+16.021% guest-display-write cadence** for its own workload, build and settings. It supports that bounded observation, not all-title audio equivalence, host-presented FPS, or a universal game gain. See [#183](https://github.com/Mainkill1/xemu/pull/183) for the default-change decision and [Measured Results](Measured-Results) for the current evidence boundaries. This documentation review did not rerun that campaign against November main.
+
+## Remaining differential harness design
+
+The following is a proposed comparison interface, not a claim that this exact harness is delivered. A useful harness runs identical initial state and cycle budgets through both engines:
 
 ```c
 typedef struct DspQualificationResult {
@@ -248,9 +266,9 @@ Historical speedup claims can guide expectations but cannot qualify the current 
 | Long title playback | No drift, underrun, or compatibility failure |
 | x86-64 versus ARM64 | Same guest state/output contract |
 
-## Possible conclusions
+## Conclusions for further qualification
 
-The page must support more than “pass” or “fail”:
+The current product policy is JIT on by default, with an explicit interpreter option. Further evidence may justify refining it; none of the following alternatives is an implemented Auto policy:
 
 - JIT is safe and faster as the default.
 - JIT is safe under an Auto policy selected by host architecture or title capability.
@@ -261,11 +279,11 @@ The page must support more than “pass” or “fail”:
 
 ## Acceptance rule
 
-Move to **Performance - Researched** when differential coverage and representative title runs establish a documented compatibility envelope and Release measurements quantify local and whole-emulator effects. Move to **Implemented** only when the selected default/Auto/fallback policy lands in `main`.
+The default-selection change is already implemented; do not relabel it as unmerged because broader parity work remains. New engine or policy changes need a documented compatibility envelope, focused output/state/lifecycle checks and representative Release measurements. A future Auto/fallback policy would be a separate implementation and decision.
 
 ## Rejection rule
 
-Do not change the default based only on a synthetic benchmark or one clean title. Stop performance work and localize correctness first when state, DMA, interrupt, or output divergence appears.
+Do not broaden compatibility claims or introduce an Auto policy based only on a synthetic benchmark or one clean title. Stop performance work and localize correctness first when state, DMA, interrupt, or output divergence appears.
 
 ## Related
 

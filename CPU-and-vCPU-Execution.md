@@ -1,8 +1,20 @@
 # CPU & vCPU Execution
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+> **Reviewed:** November 1, 2026 · **Source:** [`b7140848`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/target/i386/tcg/translate.c)<br>
+> **Release availability:** Existing hard-FPU control is in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026); #296 is main only at this review.
 
 xemu models the Xbox CPU as a **single Pentium III-compatible x86 guest CPU**. The machine class permits one CPU, and the TCG accelerator executes that guest on a dedicated vCPU thread.
 
 This page follows the current path from machine creation through translation-block execution and back out to interrupts, exceptions, I/O, and waits.
+
+## Hard-FPU control and platform scope
+
+On supported x86_64 hosts, General → Performance → **Hard FPU emulation** controls `perf.hard_fpu`, which defaults to `true`. A full application restart is required: the translator reads the setting at initialization. This uses the existing host-assisted x87 path; it does not add guest CPUs. Audio voice-worker settings also leave the single Xbox vCPU unchanged.
+
+[#296](https://github.com/Mainkill1/xemu/pull/296), merged November 1, automatically generates `FNSTSW AX` inside this existing hard-FPU choice. It has no separate user switch. The soft-FPU setting retains the helper path. ARM ordering [#320](https://github.com/Mainkill1/xemu/pull/320) and ARM hard FPU [#321](https://github.com/Mainkill1/xemu/pull/321) remain unmerged/HOLD; #321 has concrete semantic defects as well as missing qualification. Do not infer ARM support from the x86_64 control.
+
+[Configuration defaults](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/config_spec.yml) · [General settings UI](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/ui/xui/main-menu.cc) · [Current x86 translator](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/target/i386/tcg/translate.c).
 
 ## High-level path
 
@@ -283,13 +295,48 @@ A high percentage in generated guest code is not automatically waste. The useful
 
 See [[Performance Methodology|Performance-Methodology]].
 
+## Generated FNSTSW AX: bounded change and retained cost
+
+Before #296, the hard-FPU status-to-AX path entered a helper. Current `gen_fnstsw_ax()` flushes cached FP registers to preserve the architectural checkpoint before a later fault, composes status using architectural TOP rather than the translation-local stack delta, and emits the AX result without that helper. It preserves the instruction's non-update of FPU instruction pointer and keeps known rounding-control state across the helper-free checkpoint. Memory-form status stores and other FPU helper optimizations are separate paths.
+
+```mermaid
+flowchart LR
+    A[Before: FNSTSW AX] --> B[Hard-FPU helper boundary and checkpoint]
+    B --> C[Status result to AX]
+```
+
+```mermaid
+flowchart LR
+    A[After: hard-FPU FNSTSW AX] --> B[Flush cached FP registers for architectural checkpoint]
+    B --> C[Compose status with architectural TOP]
+    C --> D[Write AX / preserve FIP and known rounding control]
+    E[Soft-FPU choice] --> F[Existing helper fallback]
+```
+
+The November 1 comparison used parent `47dc9059` and candidate `0bfa34ff`; the audit verified source/tree applicability to merged main. The following are medians of four run medians per arm, in guest-QPC **microseconds**. Positive Improvement % is time reduction: `100 * (parent - candidate) / parent`.
+
+| Focused workload | Backend | Parent µs | Candidate µs | Time difference µs (after − before) | Improvement % | Correctness boundary |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| x87_status_ax | OpenGL | 53,785.25 | 11,920.25 | −41,865.00 | +77.837% | Returned-state checks; retained gaps below |
+| x87_status_ax | Vulkan | 54,446.25 | 11,355.25 | −43,091.00 | +79.144% | Returned-state checks; retained gaps below |
+| x87_compare_status_ax | OpenGL | 289,622.00 | 228,587.75 | −61,034.25 | +21.074% | Returned-state checks; retained gaps below |
+| x87_compare_status_ax | Vulkan | 297,903.25 | 230,984.00 | −66,919.25 | +22.463% | Returned-state checks; retained gaps below |
+
+The retained Deck Vulkan PGR2 whole-window READ3D cadence was **18.1705 → 18.0346 events/s (−0.748%)**, with essentially flat CPU. p99 rose **77.2801 → 78.2095 ms**; median per-run maximum rose **182.3605 → 211.5880 ms**, with isolated candidate stalls of 275.443 and 238.581 ms. These focused reductions are not game-FPS gains; the accepted rationale combined architectural repair and focused-work reduction with the disclosed game cost. A favorable last-five-group calculation must not replace the whole-window result.
+
+Forty XISO attempts produced 140 leaf records: **120 PASS and 20 retained captured-context FAIL/ineligible** records. The shared fault-context case failed in both arms; direct pre-resume FP state remained unobserved. Status timing reports retain an inconclusive designation and checkpoint comparisons remain ineligible. Passing returned-state checks did not turn that missing contract into a pass. [Issue #236](https://github.com/Mainkill1/xemu/issues/236) remains open for broader FPU research and the context discrepancy.
+
+See [#296](https://github.com/Mainkill1/xemu/pull/296) and [Measured Results](Measured-Results) for the compact evidence and campaign identities. Full current raw evidence is referenced in a private workspace; public readers have a reproducibility limit. This documentation repair ran no new emulator benchmarks.
+
+The existing `lookup_tb_ptr_i32` entry in [cpu-exec.c](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/accel/tcg/cpu-exec.c) is already present. [#329](https://github.com/Mainkill1/xemu/pull/329) remains an open/HOLD cold-path split and must not be described as the delivery of that existing lookup or as part of #296.
+
 ## Important source files
 
 | Source | Responsibility |
 | --- | --- |
-| `hw/xbox/xbox.c` | Xbox machine CPU type and single-CPU configuration |
-| `accel/tcg/tcg-accel-ops-mttcg.c` | vCPU thread creation, execution loop, kick/wait behavior |
-| `accel/tcg/cpu-exec.c` | Main TCG CPU execution, interrupt/exception handling, TB dispatch |
+| [`hw/xbox/xbox.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/xbox.c) | Xbox machine CPU type and single-CPU configuration |
+| [`accel/tcg/tcg-accel-ops-mttcg.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/accel/tcg/tcg-accel-ops-mttcg.c) | vCPU thread creation, execution loop, kick/wait behavior |
+| [`accel/tcg/cpu-exec.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/accel/tcg/cpu-exec.c) | Main TCG CPU execution, interrupt/exception handling, TB dispatch |
 | `accel/tcg/translate-all.c` and related TCG code | Translation-block lifecycle/invalidation infrastructure |
 | `target/i386/*` | x86 guest decoding, CPU semantics, and target-specific translation |
 

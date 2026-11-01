@@ -1,0 +1,1300 @@
+{
+  "schema_version": 1,
+  "reviewed": "2026-11-01",
+  "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+  "stable_tag": "v0.8.136-0-g458730bf5373",
+  "stable_source": "458730bf5373f1f0d027450fef7443e3af7a3ae1",
+  "scope": "All43 post-September26 merged PRs; earlier mechanisms are linked in Performance-Implemented. Merge-state records do not establish per-PR performance gains.",
+  "changes": [
+    {
+      "id": "pr-182",
+      "pr": 182,
+      "name": "apu: Resample mono voices as one channel",
+      "merged_at": "2026-09-27",
+      "merge_commit": "2cbabc7152866dd19fb2c6279c776019f3f5df9a",
+      "problem": "Mono processing duplicated input and resampler work.",
+      "mechanism": "One resampling channel for mono, duplicate output afterwards; sinc retained.",
+      "presence": "merged and present",
+      "first_stable_release": "not independently determined; included in v0.8.136-0-g458730bf5373",
+      "availability": "included in latest stable",
+      "default": "Automatic; no new toggle",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Audio platforms",
+      "evidence_type": "runtime",
+      "measured_outcome": "Historical workload evidence only; no November game speedup attributed.",
+      "adverse_or_unknown": "No new November-main native performance measurement.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/mcpx/apu/vp/resample.h",
+        "hw/xbox/mcpx/apu/vp/vp.c",
+        "hw/xbox/mcpx/apu/vp/vp.h",
+        "tests/unit/meson.build"
+      ],
+      "page": "Hot-Path-Audio-Mono-Resampling",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/182"
+      ]
+    },
+    {
+      "id": "pr-183",
+      "pr": 183,
+      "name": "audio: Enable the DSP JIT by default",
+      "merged_at": "2026-09-29",
+      "merge_commit": "7b6ddaf5d9a87d679754bf0c806fd7fbfb6a9618",
+      "problem": "Users otherwise selected the existing JIT manually.",
+      "mechanism": "DSP JIT is the fresh selection default; saved false remains false.",
+      "presence": "merged and present",
+      "first_stable_release": "not independently determined; included in v0.8.136-0-g458730bf5373",
+      "availability": "included in latest stable",
+      "default": "audio.use_dsp_jit=true; saved false preserved",
+      "apply_behavior": "Engine preference applied at an audio frame boundary",
+      "platform": "Audio platforms",
+      "evidence_type": "runtime",
+      "measured_outcome": "Default selection is delivered; all-title PCM/hardware parity remains bounded.",
+      "adverse_or_unknown": "Default selection does not establish all-title PCM or hardware parity.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "config_spec.yml",
+        "tests/unit/test-xemu-tweaks-config.cc"
+      ],
+      "page": "APU-DSP-JIT-Qualification",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/183"
+      ]
+    },
+    {
+      "id": "pr-268",
+      "pr": 268,
+      "name": "xui: Remove experimental Shader Browser stages from main",
+      "merged_at": "2026-09-29",
+      "merge_commit": "b5ae78de9165b90c929f98a4e624d3b313e0e28c",
+      "problem": "Experimental Shader Browser stages were unsuitable for current product.",
+      "mechanism": "Remove menu, product files and SQLite/override integration.",
+      "presence": "merged; removal",
+      "first_stable_release": "not independently determined; included in v0.8.136-0-g458730bf5373",
+      "availability": "included in latest stable",
+      "default": "Feature absent",
+      "apply_behavior": "Removal already present in reviewed stable and main",
+      "platform": "All",
+      "evidence_type": "removal",
+      "measured_outcome": "Removal; historical prereleases are not current availability.",
+      "adverse_or_unknown": "Old user databases/prereleases do not restore current-main UI.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "config_spec.yml",
+        "hw/xbox/nv2a/nv2a.c",
+        "hw/xbox/nv2a/pgraph/gl/draw.c",
+        "hw/xbox/nv2a/pgraph/gl/meson.build"
+      ],
+      "page": "Research-and-Retired-Work",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/268"
+      ]
+    },
+    {
+      "id": "pr-269",
+      "pr": 269,
+      "name": "ci: Use tracked xemu version for untagged release builds",
+      "merged_at": "2026-09-29",
+      "merge_commit": "f54f5c4cdafc28c5d6c1338f87d73268e3fd8dec",
+      "problem": "Tagless builds lacked a reliable product identity.",
+      "mechanism": "Use tracked xemu version in release builds.",
+      "presence": "merged and present",
+      "first_stable_release": "not independently determined; included in v0.8.136-0-g458730bf5373",
+      "availability": "included in latest stable",
+      "default": "Tracked version used by eligible builds",
+      "apply_behavior": "At build/package generation",
+      "platform": "All supported builds",
+      "evidence_type": "build/operational",
+      "measured_outcome": "Build traceability; no runtime speedup.",
+      "adverse_or_unknown": "Build identity does not improve emulator runtime.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        ".github/workflows/build-linux.yml",
+        ".github/workflows/build.yml"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/269"
+      ]
+    },
+    {
+      "id": "pr-267",
+      "pr": 267,
+      "name": "nv2a: reconcile PTIMER semantics and queue scheduling",
+      "merged_at": "2026-09-30",
+      "merge_commit": "4a90cb9763ad8e24adb5439d7f33758221925868",
+      "problem": "PTIMER semantics and scheduling needed reconciliation.",
+      "mechanism": "Reconcile clock/deadline/queue behavior without claiming a faster guest clock.",
+      "presence": "merged and present",
+      "first_stable_release": "not independently determined; included in v0.8.136-0-g458730bf5373",
+      "availability": "included in latest stable",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "NV2A, both renderers",
+      "evidence_type": "runtime",
+      "measured_outcome": "Timer correctness, not a clock-speed optimization.",
+      "adverse_or_unknown": "Timer semantics are not guest-clock speedup evidence.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "docs/performance/ptimer-reconciliation/README.md",
+        "docs/performance/ptimer-reconciliation/RESULTS.md",
+        "hw/xbox/nv2a/meson.build",
+        "hw/xbox/nv2a/nv2a.c"
+      ],
+      "page": "Timing-Clocks-and-Timers",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/267"
+      ]
+    },
+    {
+      "id": "pr-265",
+      "pr": 265,
+      "name": "nv2a: Remove the prior issue #149 suppression workaround",
+      "merged_at": "2026-09-30",
+      "merge_commit": "2d289cb349bca95eae81b6a54b0f8d965365ff82",
+      "problem": "Old Ghoulies suppression workaround masked rendering.",
+      "mechanism": "Remove the earlier issue149 suppression workaround.",
+      "presence": "merged and present",
+      "first_stable_release": "not independently determined; included in v0.8.136-0-g458730bf5373",
+      "availability": "included in latest stable",
+      "default": "Automatic removal",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Both renderers",
+      "evidence_type": "runtime",
+      "measured_outcome": "Paired with semantic DOT_ZW correction; not independent speedup.",
+      "adverse_or_unknown": "Workaround removal is separate from frame-exact transient validation.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "config_spec.yml",
+        "hw/xbox/nv2a/pgraph/gl/draw.c",
+        "hw/xbox/nv2a/pgraph/meson.build",
+        "hw/xbox/nv2a/pgraph/vk/draw.c"
+      ],
+      "page": "OpenGL-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/265"
+      ]
+    },
+    {
+      "id": "pr-271",
+      "pr": 271,
+      "name": "nv2a: decouple PGRAPH interrupt controls from renderer work",
+      "merged_at": "2026-09-30",
+      "merge_commit": "a05db7b2375d9c25fe61b6c914e83bab57fc49ca",
+      "problem": "PGRAPH control accesses could wait behind renderer work under BQL.",
+      "mechanism": "Decouple interrupt/control work and preserve timely PTIMER responsiveness.",
+      "presence": "merged and present",
+      "first_stable_release": "not independently determined; included in v0.8.136-0-g458730bf5373",
+      "availability": "included in latest stable",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Shared NV2A interrupt/control implementation, both backends",
+      "evidence_type": "runtime",
+      "measured_outcome": "Active Def Jam match; about13.8min, exit0; planned1h/OpenGL/save-load not completed.",
+      "adverse_or_unknown": "Only the recorded Windows Vulkan path; planned hour, GL and save/load incomplete.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/debug.h",
+        "hw/xbox/nv2a/pfifo.c",
+        "hw/xbox/nv2a/pgraph/pgraph.c",
+        "hw/xbox/nv2a/pgraph/pgraph.h"
+      ],
+      "page": "Measured-Results",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/271"
+      ]
+    },
+    {
+      "id": "pr-264",
+      "pr": 264,
+      "name": "nv2a: Implement DOT_ZW depth replacement for issue #149",
+      "merged_at": "2026-09-30",
+      "merge_commit": "458730bf5373f1f0d027450fef7443e3af7a3ae1",
+      "problem": "Ghoulies DOT_ZW depth output was incorrect.",
+      "mechanism": "Validate stages and implement depth replacement with normalized fragment modules.",
+      "presence": "merged and present",
+      "first_stable_release": "not independently determined; included in v0.8.136-0-g458730bf5373",
+      "availability": "included in latest stable",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Both renderers",
+      "evidence_type": "runtime",
+      "measured_outcome": "Owner observed correction; issue149 closure does not supply missing frame-exact transient proof.",
+      "adverse_or_unknown": "Owner correction observed; frame-exact transient comparison remains unproved by issue closure.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        ".github/workflows/build-tests.yml",
+        "docs/devel/dot-zw-depth-replace.md",
+        "hw/xbox/nv2a/pgraph/gl/shaders.c",
+        "hw/xbox/nv2a/pgraph/glsl/psh.c"
+      ],
+      "page": "OpenGL-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/264"
+      ]
+    },
+    {
+      "id": "pr-279",
+      "pr": 279,
+      "name": "xui: avoid Input-tab crash without a bound controller",
+      "merged_at": "2026-10-02",
+      "merge_commit": "1d05fba3cf0d5ab95daa416b08bda9b97ca0a3a5",
+      "problem": "Input tab could dereference an absent physical provider.",
+      "mechanism": "Keep configuration usable without a bound controller.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Input UI",
+      "evidence_type": "runtime",
+      "measured_outcome": "Null-provider crash repair; no snapshot topology guarantee.",
+      "adverse_or_unknown": "Does not reconstruct all controller topology on snapshot restore.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "ui/xui/main-menu.cc"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/279"
+      ]
+    },
+    {
+      "id": "pr-295",
+      "pr": 295,
+      "name": "docs: update benchmark README with external evidence links",
+      "merged_at": "2026-10-02",
+      "merge_commit": "3022118c7ae17f198fe5ea69b8d6ad10bda14237",
+      "problem": "Product benchmark summary and evidence were hard to find.",
+      "mechanism": "Publish October cumulative comparison in README with evidence links.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Documentation only",
+      "apply_behavior": "Read the current record; no process setting",
+      "platform": "Windows and Deck recorded cohorts",
+      "evidence_type": "documentation",
+      "measured_outcome": "48 attempts; includes Deck PGR2 regression; not November-main attribution.",
+      "adverse_or_unknown": "October tested builds differ from November main; Deck regressions retained.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "README.md"
+      ],
+      "page": "Measured-Results",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/295"
+      ]
+    },
+    {
+      "id": "pr-256",
+      "pr": 256,
+      "name": "nv2a: Crop bordered OpenGL cubemap mips by level",
+      "merged_at": "2026-10-02",
+      "merge_commit": "724dd9f3d6b717ea8cf55c3d77b91c05f8619b0f",
+      "problem": "Bordered OpenGL cubemap mips used the wrong crop dimensions.",
+      "mechanism": "Crop applicable levels by their actual border and mip size.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "OpenGL",
+      "evidence_type": "runtime",
+      "measured_outcome": "Applicable cubemap correction, not every compressed-border case.",
+      "adverse_or_unknown": "Does not cover every compressed-border format.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/gl/texture.c",
+        "hw/xbox/nv2a/pgraph/texture-layout.h",
+        "tests/unit/meson.build",
+        "tests/unit/test-xbox-gl-texture-upload.c"
+      ],
+      "page": "OpenGL-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/256"
+      ]
+    },
+    {
+      "id": "pr-298",
+      "pr": 298,
+      "name": "nv2a: revalidate OpenGL texture DMA sources",
+      "merged_at": "2026-10-02",
+      "merge_commit": "76c23c7d444a6f12c9778bb2c35fab513f6c8056",
+      "problem": "Unchanged handles hid texture/palette DMA source changes.",
+      "mechanism": "Revalidate source identity before OpenGL binding reuse.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "OpenGL",
+      "evidence_type": "runtime",
+      "measured_outcome": "Correctness under remapping; no standalone game gain inferred.",
+      "adverse_or_unknown": "No standalone game throughput attribution.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/gl/texture-source-identity.h",
+        "hw/xbox/nv2a/pgraph/gl/texture-stage.h",
+        "hw/xbox/nv2a/pgraph/gl/texture.c",
+        "tests/unit/meson.build"
+      ],
+      "page": "OpenGL-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/298"
+      ]
+    },
+    {
+      "id": "pr-187",
+      "pr": 187,
+      "name": "apu: Reuse unchanged decoded ADPCM blocks",
+      "merged_at": "2026-10-03",
+      "merge_commit": "b4d69b2440a33ad93987b269c2ecac97c45367bc",
+      "problem": "Identical ADPCM blocks were repeatedly decoded across callbacks.",
+      "mechanism": "Owned per-voice decoded-block cache compares fresh encoded bytes/configuration.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "APU voices",
+      "evidence_type": "runtime",
+      "measured_outcome": "No repeatable final native game gain; retained PGR2 tail costs.",
+      "adverse_or_unknown": "No repeatable final native gain; PGR2 tail costs remain.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/mcpx/apu/vp/adpcm.h",
+        "hw/xbox/mcpx/apu/vp/vp.c",
+        "hw/xbox/mcpx/apu/vp/vp.h"
+      ],
+      "page": "Hot-Path-Audio-ADPCM-Block-Reuse",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/187"
+      ]
+    },
+    {
+      "id": "pr-190",
+      "pr": 190,
+      "name": "apu: Cache live SGE descriptor RAM mappings",
+      "merged_at": "2026-10-05",
+      "merge_commit": "491c927b92a0f9a91228bb79ba8c8091fd0e85e0",
+      "problem": "Descriptor reads repeated RAM mapping work.",
+      "mechanism": "Retain bounded live SGE descriptor mappings; read current values.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Callback-local guarded reuse",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "APU RAM; fallback for other mappings",
+      "evidence_type": "runtime",
+      "measured_outcome": "Component savings; accepted stack has adverse Morrowind evidence in issue310.",
+      "adverse_or_unknown": "Issue310 retains Morrowind cadence/tail losses for the mapping stack.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/mcpx/apu/vp/sge.h",
+        "hw/xbox/mcpx/apu/vp/vp.c",
+        "tests/unit/meson.build",
+        "tests/unit/test-xbox-mcpx-apu-sge-cache.c"
+      ],
+      "page": "Hot-Path-Audio-Span-Based-Fetch",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/190"
+      ]
+    },
+    {
+      "id": "pr-275",
+      "pr": 275,
+      "name": "apu: bound ADPCM sample-memory reads to RAM cache spans",
+      "merged_at": "2026-10-05",
+      "merge_commit": "a19be33c445096a56e907ddf357e14413fc7fdbe",
+      "problem": "ADPCM payload reads repeated translations.",
+      "mechanism": "Reuse bounded payload RAM spans while reading current bytes.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Callback-local guarded reuse",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "APU RAM; non-RAM fallback",
+      "evidence_type": "runtime",
+      "measured_outcome": "Partial span work only; issue310 native regression retained.",
+      "adverse_or_unknown": "Full span engine/SIMD conversion is not implemented; issue310 remains.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        ".github/workflows/build-tests.yml",
+        "hw/xbox/mcpx/apu/vp/sample-memory.h",
+        "hw/xbox/mcpx/apu/vp/vp.c",
+        "meson.build"
+      ],
+      "page": "Hot-Path-Audio-Span-Based-Fetch",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/275"
+      ]
+    },
+    {
+      "id": "pr-303",
+      "pr": 303,
+      "name": "tests/apu: qualify production resampler state fixtures",
+      "merged_at": "2026-10-05",
+      "merge_commit": "795f766cb8daafe3ce762ffee77d689ad0681328",
+      "problem": "Resampler-state coverage did not exercise production paths sufficiently.",
+      "mechanism": "Production state/throughput fixtures characterize completion and source behavior.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "Host fixtures",
+      "evidence_type": "test",
+      "measured_outcome": "Test coverage; known finite-source behavior is not repaired by a passing fixture.",
+      "adverse_or_unknown": "Fixtures characterize inherited finite-source behavior rather than repairing all of it.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        ".github/workflows/build-tests.yml",
+        "meson.build",
+        "tests/unit/test-xbox-mcpx-apu-resampler.c",
+        "tests/xbox/mcpx-apu/RESAMPLER-STATE.md"
+      ],
+      "page": "APU-DSP-Performance-Investigations",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/303"
+      ]
+    },
+    {
+      "id": "pr-305",
+      "pr": 305,
+      "name": "apu: Recheck voice worker completion after condition wakes",
+      "merged_at": "2026-10-05",
+      "merge_commit": "ec0c609a980be6437c99cdcbc65fbb79d8ca4b41",
+      "problem": "Condition wakes could be mistaken for completed voice jobs.",
+      "mechanism": "Recheck worker completion predicates after wakes.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "APU worker threads",
+      "evidence_type": "runtime",
+      "measured_outcome": "Reliability repair; no invented FPS percentage.",
+      "adverse_or_unknown": "No independent FPS percentage inferred.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/mcpx/apu/vp/vp.c",
+        "tests/unit/meson.build",
+        "tests/unit/test-xbox-mcpx-apu-worker-wait.c"
+      ],
+      "page": "APU-Voice-Worker-Dispatch-and-Mix-Reduction",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/305"
+      ]
+    },
+    {
+      "id": "pr-302",
+      "pr": 302,
+      "name": "nv2a: validate offline Vulkan finish attribution",
+      "merged_at": "2026-10-05",
+      "merge_commit": "19bbb14f51eaabfba11a5acbf8392acf1768a658",
+      "problem": "Vulkan finish reasons lacked qualified offline attribution.",
+      "mechanism": "Validate read-only finish analysis and its measurement contract.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Off unless explicitly invoked",
+      "apply_behavior": "Offline or paused-process workflow with declared inputs",
+      "platform": "Retained trace inputs",
+      "evidence_type": "diagnostic",
+      "measured_outcome": "Attribution tooling; not a runtime speedup.",
+      "adverse_or_unknown": "Offline trace attribution does not measure exclusive GPU/frame time.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "docs/performance/recipes/pgr2-finish-300/CONTRACT.json",
+        "docs/performance/recipes/pgr2-finish-300/README.md",
+        "docs/performance/recipes/pgr2-finish-300/job.json",
+        "docs/performance/recipes/pgr2-finish-300/xemu.toml"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/302"
+      ]
+    },
+    {
+      "id": "pr-274",
+      "pr": 274,
+      "name": "tests/nv2a: retain deterministic PGRAPH/PTIMER contention coverage",
+      "merged_at": "2026-10-05",
+      "merge_commit": "cc51056e75f56c3b60273ce458bf9c9629be20bb",
+      "problem": "PGRAPH/PTIMER lock interaction lacked deterministic coverage.",
+      "mechanism": "Production contention controls exercise completion/locking boundaries.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "Xbox test workload",
+      "evidence_type": "test",
+      "measured_outcome": "Detects regressions; not game performance evidence.",
+      "adverse_or_unknown": "Test coverage is not evidence of game acceleration.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/xbox/ptimer/contention-hooks.h",
+        "tests/xbox/ptimer/meson.build",
+        "tests/xbox/ptimer/run-contention-control.py",
+        "tests/xbox/ptimer/run-control-cost.py"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/274"
+      ]
+    },
+    {
+      "id": "pr-292",
+      "pr": 292,
+      "name": "audio: qualify read-only ownership inspector",
+      "merged_at": "2026-10-05",
+      "merge_commit": "afdde9eb62accd07686be104ebf4a9381785aaab",
+      "problem": "Audio ownership diagnosis lacked bounded source-matched tooling.",
+      "mechanism": "Read-only Linux GDB inspector for attached paused processes and matching DWARF.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Off unless explicitly invoked",
+      "apply_behavior": "Offline or paused-process workflow with declared inputs",
+      "platform": "Linux GDB",
+      "evidence_type": "diagnostic",
+      "measured_outcome": "Ownership snapshot; no PCM/audibility proof.",
+      "adverse_or_unknown": "Requires already-attached paused process/matching DWARF; no audibility proof.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "scripts/xemu-audio-state.py",
+        "tests/unit/meson.build",
+        "tests/unit/test-xemu-audio-state.py"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/292"
+      ]
+    },
+    {
+      "id": "pr-257",
+      "pr": 257,
+      "name": "ui: Add typed Advanced tweak policy resolver",
+      "merged_at": "2026-10-06",
+      "merge_commit": "741461cad9bdaf3d34cadc98a5879ce48057de33",
+      "problem": "Requested/effective settings and restart state could diverge silently.",
+      "mechanism": "Typed policy resolver and owned status publication; existing toggles stay Boolean.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Preserves saved Boolean requests",
+      "apply_behavior": "Live profile publication for live controls; process-start choices remain latched until restart",
+      "platform": "Applicable controls/backends",
+      "evidence_type": "runtime",
+      "measured_outcome": "Infrastructure landed; #258/#314 CLI/evidence consumers remain unmerged.",
+      "adverse_or_unknown": "Boolean UI remains Boolean; branch-only#314/#258 consumers absent.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "ui/xemu-tweak-resolver.c",
+        "ui/xemu-tweaks.c",
+        "ui/xemu-tweak-policy.h",
+        "ui/xui/main-menu.cc"
+      ],
+      "page": "Using-Performance-Controls",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/257"
+      ]
+    },
+    {
+      "id": "pr-200",
+      "pr": 200,
+      "name": "audio: Default Auto voice workers to four",
+      "merged_at": "2026-10-06",
+      "merge_commit": "e15b180aa1ecdd3d05eb6f786febe47284a880a9",
+      "problem": "Auto could create too many voice workers.",
+      "mechanism": "Resolve Auto from logical CPUs with minimum1, cap4; explicit1\u201316 remains.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Auto(0) resolves1\u20134; explicit1\u201316",
+      "apply_behavior": "Quit and restart xemu",
+      "platform": "Host voice workers; normal sinc",
+      "evidence_type": "runtime",
+      "measured_outcome": "Independent of held linear converter#189; not multiple Xbox CPUs.",
+      "adverse_or_unknown": "Restart required; not guest multi-CPU emulation or linear-resampler delivery.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "config_spec.yml",
+        "hw/xbox/mcpx/apu/apu_debug.h",
+        "hw/xbox/mcpx/apu/vp/vp.c",
+        "hw/xbox/mcpx/apu/vp/worker-count.h"
+      ],
+      "page": "APU-Voice-Worker-Dispatch-and-Mix-Reduction",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/200"
+      ]
+    },
+    {
+      "id": "pr-282",
+      "pr": 282,
+      "name": "nv2a/vk: preserve read-only depth and stencil ownership",
+      "merged_at": "2026-10-06",
+      "merge_commit": "36477451eef2f3b292cebec901711a65c0bc1c42",
+      "problem": "Read-only depth/stencil access could lose authoritative GPU ownership.",
+      "mechanism": "Preserve read-only ownership before consumer work.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic foundation",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Vulkan",
+      "evidence_type": "runtime",
+      "measured_outcome": "Foundation delivered; runtime consumer#290 held.",
+      "adverse_or_unknown": "Does not activate held end-to-end consumer#290.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/pgraph.h",
+        "hw/xbox/nv2a/pgraph/vk/draw.c",
+        "hw/xbox/nv2a/pgraph/vk/renderer.h",
+        "hw/xbox/nv2a/pgraph/vk/surface.c"
+      ],
+      "page": "Vulkan-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/282"
+      ]
+    },
+    {
+      "id": "pr-283",
+      "pr": 283,
+      "name": "nv2a/vk: upload unscaled surfaces directly on Linux",
+      "merged_at": "2026-10-07",
+      "merge_commit": "4c3a7bba4d4dae70d1682058729e197b7be0982d",
+      "problem": "Applicable Linux unscaled uploads used avoidable blits.",
+      "mechanism": "Upload eligible unscaled surfaces directly.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic eligible route",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Linux Vulkan",
+      "evidence_type": "runtime",
+      "measured_outcome": "Bounded path, not general zero-copy or Windows qualification.",
+      "adverse_or_unknown": "Linux unscaled eligibility only; not general zero-copy.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/vk/surface.c"
+      ],
+      "page": "Vulkan-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/283"
+      ]
+    },
+    {
+      "id": "pr-284",
+      "pr": 284,
+      "name": "nv2a/vk: retain byte-identical depth images across alias views",
+      "merged_at": "2026-10-07",
+      "merge_commit": "10db341dacaf1a73e148bd2ec615ad7c2b753cf3",
+      "problem": "Byte-identical depth aliases could discard reusable storage.",
+      "mechanism": "Retain compatible images with ownership/version checks.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic foundation",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Vulkan",
+      "evidence_type": "runtime",
+      "measured_outcome": "Retention foundation; no claim that full#290 consumer shipped.",
+      "adverse_or_unknown": "Retention foundation does not ship the entire alias proposal.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/vk/renderer.h",
+        "hw/xbox/nv2a/pgraph/vk/surface-retention.h",
+        "hw/xbox/nv2a/pgraph/vk/surface.c",
+        "tests/unit/meson.build"
+      ],
+      "page": "Vulkan-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/284"
+      ]
+    },
+    {
+      "id": "pr-286",
+      "pr": 286,
+      "name": "nv2a/vk: map packed depth aliases using guest Morton layout",
+      "merged_at": "2026-10-07",
+      "merge_commit": "2e63c55ad2cf8bbc9df827c06733ba58d9a686f3",
+      "problem": "Packed depth aliases require guest addressing, not host linear assumptions.",
+      "mechanism": "Map guest Morton layout.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Foundation present; held consumer not active",
+      "apply_behavior": "No consumer activation by a user switch",
+      "platform": "Vulkan",
+      "evidence_type": "runtime",
+      "measured_outcome": "No runtime caller for held conversion consumer.",
+      "adverse_or_unknown": "Mapping helper lacks runtime activation for held consumer.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "docs/superpowers/plans/2026-10-02-vulkan-zeta-alias-conversion.md",
+        "docs/superpowers/specs/2026-10-02-conker-gpu-zeta-alias-design.md",
+        "hw/xbox/nv2a/pgraph/vk/meson.build",
+        "hw/xbox/nv2a/pgraph/vk/surface-alias-map.c"
+      ],
+      "page": "Vulkan-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/286"
+      ]
+    },
+    {
+      "id": "pr-287",
+      "pr": 287,
+      "name": "nv2a/vk: bound packed depth alias compute dispatch",
+      "merged_at": "2026-10-07",
+      "merge_commit": "f35bdeaff19ede092bfe037c51d8b616605b747d",
+      "problem": "Packed depth work needs bounded dispatch.",
+      "mechanism": "Bound depth-alias compute dispatch.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Foundation present; held consumer not active",
+      "apply_behavior": "No consumer activation by a user switch",
+      "platform": "Vulkan",
+      "evidence_type": "runtime",
+      "measured_outcome": "Dispatch bounds do not prove game benefit.",
+      "adverse_or_unknown": "Bounded dispatch is not a game speedup measurement.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/vk/renderer.h",
+        "hw/xbox/nv2a/pgraph/vk/surface-compute.c",
+        "tests/unit/meson.build",
+        "tests/unit/test-xbox-vk-alias-dispatch-limits.c"
+      ],
+      "page": "Vulkan-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/287"
+      ]
+    },
+    {
+      "id": "pr-288",
+      "pr": 288,
+      "name": "nv2a/vk: qualify read-only depth aliases and buffer extents",
+      "merged_at": "2026-10-07",
+      "merge_commit": "9c27b8333894c37eac0c3e05432095dfd782f4d2",
+      "problem": "Depth alias buffers and extents need independent qualification.",
+      "mechanism": "Add read-only alias/extent correctness coverage.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Tests and foundation checks",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Vulkan",
+      "evidence_type": "runtime",
+      "measured_outcome": "Qualified boundaries; consumer#290 remains held.",
+      "adverse_or_unknown": "Qualification is limited to declared extents/oracles.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/vk/surface-alias-map.c",
+        "hw/xbox/nv2a/pgraph/vk/surface-alias-map.h",
+        "tests/unit/test-xbox-vk-surface-alias-map.c"
+      ],
+      "page": "Vulkan-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/288"
+      ]
+    },
+    {
+      "id": "pr-289",
+      "pr": 289,
+      "name": "nv2a/vk: record bounded GPU depth alias conversion",
+      "merged_at": "2026-10-07",
+      "merge_commit": "39338d3d044bef6eae9d28c2f4676474b5137f4c",
+      "problem": "Depth conversion needs an ordered recorder.",
+      "mechanism": "Record bounded GPU depth-alias conversion.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Foundation present; held consumer not active",
+      "apply_behavior": "No consumer activation by a user switch",
+      "platform": "Vulkan",
+      "evidence_type": "runtime",
+      "measured_outcome": "Recorder present; end-to-end GPU-resident aliases not activated.",
+      "adverse_or_unknown": "No runtime caller for the held conversion consumer path.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/vk/meson.build",
+        "hw/xbox/nv2a/pgraph/vk/renderer.h",
+        "hw/xbox/nv2a/pgraph/vk/surface-alias-convert.c",
+        "hw/xbox/nv2a/pgraph/vk/surface-alias-map.c"
+      ],
+      "page": "Vulkan-Renderer",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/289"
+      ]
+    },
+    {
+      "id": "pr-335",
+      "pr": 335,
+      "name": "nv2a/vk: stop polling pending pipeline jobs",
+      "merged_at": "2026-10-07",
+      "merge_commit": "9b3447bc26e206116b691dea76f262cd1c9b8683",
+      "problem": "Pending shader jobs caused zero-deadline polling.",
+      "mechanism": "Wake on compiler completion; retain retries where required.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Vulkan compiler",
+      "evidence_type": "runtime",
+      "measured_outcome": "Accepted2.40% texture-tail tradeoff in recorded cohort.",
+      "adverse_or_unknown": "Accepted2.40% texture-tail tradeoff; recorded comparison/oracle limits retained.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/vk/draw.c",
+        "hw/xbox/nv2a/pgraph/vk/hybrid-family.c",
+        "hw/xbox/nv2a/pgraph/vk/hybrid-ready.h",
+        "hw/xbox/nv2a/pgraph/vk/renderer.h"
+      ],
+      "page": "Vulkan-Learned-Fallback-Readiness",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/335"
+      ]
+    },
+    {
+      "id": "pr-337",
+      "pr": 337,
+      "name": "docs: judge performance PRs by overall game outcomes",
+      "merged_at": "2026-10-07",
+      "merge_commit": "d8daa945c0e7ff04d138d9c3ece9176f14c57aa0",
+      "problem": "Leaf thresholds obscured overall useful game outcomes.",
+      "mechanism": "Document cadence/tail/CPU/correctness acceptance policy.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Documentation only",
+      "apply_behavior": "Read the current record; no process setting",
+      "platform": "All evaluations",
+      "evidence_type": "documentation",
+      "measured_outcome": ">1% disclosure, not arbitrary per-leaf veto; runtime performance N/A.",
+      "adverse_or_unknown": "Policy is documentation, not new runtime evidence.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "AGENTS.md"
+      ],
+      "page": "Performance-Methodology",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/337"
+      ]
+    },
+    {
+      "id": "pr-336",
+      "pr": 336,
+      "name": "nv2a/vk: defer live fallback-family compilation",
+      "merged_at": "2026-10-07",
+      "merge_commit": "e3798f995b9cbe1de3095b189a9370044a7db466",
+      "problem": "Speculative live family work could compete with active play.",
+      "mechanism": "Learn demand for future launches; optional admission uses launch-loaded history.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Current hybrid policy",
+      "apply_behavior": "Automatic at the next applicable operation; existing guards remain",
+      "platform": "Vulkan",
+      "evidence_type": "runtime",
+      "measured_outcome": "Seeded-history candidate black image/stopped flips retained; later pass does not erase it.",
+      "adverse_or_unknown": "Seeded candidate black image/stopped flips remains unresolved; later pass does not erase it.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "hw/xbox/nv2a/pgraph/vk/draw.c",
+        "hw/xbox/nv2a/pgraph/vk/hybrid-family-history.c",
+        "hw/xbox/nv2a/pgraph/vk/hybrid-family-history.h",
+        "hw/xbox/nv2a/pgraph/vk/hybrid-family.c"
+      ],
+      "page": "Vulkan-Learned-Fallback-Readiness",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/336"
+      ]
+    },
+    {
+      "id": "pr-338",
+      "pr": 338,
+      "name": "tests: wait for async compiler result publication",
+      "merged_at": "2026-10-07",
+      "merge_commit": "dcc536830deba245eec36cd009db5860ca04884c",
+      "problem": "Async compiler test checked results before publication.",
+      "mechanism": "Wait for actual compiler-result publication.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "Host shader tests",
+      "evidence_type": "test",
+      "measured_outcome": "Synchronization coverage, no runtime speedup.",
+      "adverse_or_unknown": "Test synchronization repair only.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/unit/test-xbox-vk-hybrid-compiler.c"
+      ],
+      "page": "Vulkan-Learned-Fallback-Readiness",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/338"
+      ]
+    },
+    {
+      "id": "pr-360",
+      "pr": 360,
+      "name": "tests/nv2a: keep GL lifecycle fixtures within stack limits",
+      "merged_at": "2026-11-01",
+      "merge_commit": "6015b664734226de4bfd982fbfefc8ca7439ee4a",
+      "problem": "Large GL fixture objects exceeded stack limits.",
+      "mechanism": "Move bounded fixture state to owned heap storage.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "GL lifecycle fixtures",
+      "evidence_type": "test",
+      "measured_outcome": "Fixture robustness; no product behavior change.",
+      "adverse_or_unknown": "Fixture heap allocation has no product runtime delta.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/unit/test-xbox-gl-draw-lifecycle.c"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/360"
+      ]
+    },
+    {
+      "id": "pr-361",
+      "pr": 361,
+      "name": "tests/nv2a: scope Xbox build flags to production fixtures",
+      "merged_at": "2026-11-01",
+      "merge_commit": "cee8c60853af59e380b85802095badf62661f41b",
+      "problem": "Production Vulkan fixtures lacked scoped Xbox build flags.",
+      "mechanism": "Apply Xbox flags only to intended fixture dependencies.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "Host build",
+      "evidence_type": "test",
+      "measured_outcome": "Build coverage; no new emulation functionality.",
+      "adverse_or_unknown": "Scoped fixture flags do not alter product defaults.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/unit/meson.build"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/361"
+      ]
+    },
+    {
+      "id": "pr-364",
+      "pr": 364,
+      "name": "tests/apu: link KVM stubs into memory fixtures",
+      "merged_at": "2026-11-01",
+      "merge_commit": "e915432f19e16e30dc2128334c932b4bdd75e081",
+      "problem": "APU memory fixtures lacked KVM stub linkage.",
+      "mechanism": "Link required KVM stubs into relevant fixtures.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "Host build",
+      "evidence_type": "test",
+      "measured_outcome": "Build coverage only.",
+      "adverse_or_unknown": "Linkage repair does not validate native KVM emulation.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/unit/meson.build"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/364"
+      ]
+    },
+    {
+      "id": "pr-369",
+      "pr": 369,
+      "name": "tests: Observe APU worker wakeups across LTO",
+      "merged_at": "2026-11-01",
+      "merge_commit": "df27873d0c8e27e9d131f1985292c47fe81042f5",
+      "problem": "LTO bypassed an ineffective worker-wake observation hook.",
+      "mechanism": "Observe actual pthread wake boundaries.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "APU host fixture",
+      "evidence_type": "test",
+      "measured_outcome": "Measurement integrity; no scheduler change.",
+      "adverse_or_unknown": "Observation integrity does not change the scheduler.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "meson.build",
+        "tests/xbox/mcpx-apu/test-resampler-throughput.c",
+        "tests/xbox/mcpx-apu/test-resampler-throughput.h"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/369"
+      ]
+    },
+    {
+      "id": "pr-368",
+      "pr": 368,
+      "name": "tests: isolate Vulkan ownership GPU hooks under LTO",
+      "merged_at": "2026-11-01",
+      "merge_commit": "b3628e039d6901cd1b342fa530ae5236aed2d938",
+      "problem": "LTO made GPU-boundary fixture hooks unreliable.",
+      "mechanism": "Isolate production ownership hooks under LTO.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "Vulkan host fixture",
+      "evidence_type": "test",
+      "measured_outcome": "Retains real ownership assertions; not native GPU qualification.",
+      "adverse_or_unknown": "Host LTO fixture repair is not native GPU qualification.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/unit/meson.build",
+        "tests/unit/test-xbox-vk-surface-ownership-draw.c",
+        "tests/unit/test-xbox-vk-surface-ownership.c"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/368"
+      ]
+    },
+    {
+      "id": "pr-371",
+      "pr": 371,
+      "name": "tests: iterate the attached AIO source context",
+      "merged_at": "2026-11-01",
+      "merge_commit": "b6baba49ee83d2edecbc1835474569f176079de7",
+      "problem": "AIO tests iterated the wrong GLib context.",
+      "mechanism": "Iterate the context attached to the AIO source.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "Xbox host test driver",
+      "evidence_type": "test",
+      "measured_outcome": "Repairs a fixture hang; generic suite limits remain explicit.",
+      "adverse_or_unknown": "Does not repair all generic character/WebSocket coverage.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/unit/test-aio.c"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/371"
+      ]
+    },
+    {
+      "id": "pr-374",
+      "pr": 374,
+      "name": "tests: give file-monitor worker its Xbox loop context",
+      "merged_at": "2026-11-01",
+      "merge_commit": "dacb94fc15ff38a459b1c9422aef37246cac04a9",
+      "problem": "File-monitor worker lacked the Xbox context/lock it polled.",
+      "mechanism": "Transfer context ownership and loop-lock lifecycle to the worker.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "Xbox host test driver",
+      "evidence_type": "test",
+      "measured_outcome": "Normal handoff covered; abnormal-stop/join limitations remain.",
+      "adverse_or_unknown": "Existing abnormal-stop/join limitations remain.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/unit/test-util-filemonitor.c"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/374"
+      ]
+    },
+    {
+      "id": "pr-375",
+      "pr": 375,
+      "name": "tests: drain retired views before SGE reference baseline",
+      "merged_at": "2026-11-01",
+      "merge_commit": "2a583228d4c442279e8089ae8a1a07a050a3782c",
+      "problem": "Deferred RCU retirements changed owner reference baseline.",
+      "mechanism": "Drain earlier retired views before exact leak-check baseline.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "No runtime setting; fixture only",
+      "apply_behavior": "When the test is invoked; no product behavior change",
+      "platform": "APU SGE fixture",
+      "evidence_type": "test",
+      "measured_outcome": "Deterministic false-failure repair; leak negative control retained.",
+      "adverse_or_unknown": "Repairs a test baseline race, not emulated APU behavior.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "tests/unit/test-xbox-mcpx-apu-sge-cache.c"
+      ],
+      "page": "Current-Status",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/375"
+      ]
+    },
+    {
+      "id": "pr-191",
+      "pr": 191,
+      "name": "apu: Snapshot callback-local voice sample format",
+      "merged_at": "2026-11-01",
+      "merge_commit": "47dc90598524933dcca4e98a2cbed9201e773143",
+      "problem": "CFG_FMT fields repeated the same read within one callback.",
+      "mechanism": "Decode an immutable callback-local voice format once.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "Automatic callback-local preparation",
+      "apply_behavior": "Fresh object at every voice_get_samples callback",
+      "platform": "APU voice callback",
+      "evidence_type": "runtime",
+      "measured_outcome": "Narrow landing; no persistent envelope/control cache or universal game gain.",
+      "adverse_or_unknown": "No persistent cache of envelopes, routing or guest control writes.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        ".github/workflows/build-linux.yml",
+        "hw/xbox/mcpx/apu/vp/voice_format.h",
+        "hw/xbox/mcpx/apu/vp/vp.c",
+        "meson.build"
+      ],
+      "page": "Hot-Path-Audio-Prepared-Voice-Control",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/191"
+      ]
+    },
+    {
+      "id": "pr-296",
+      "pr": 296,
+      "name": "tcg: Generate hard-FPU FNSTSW AX with preserved checkpoints",
+      "merged_at": "2026-11-01",
+      "merge_commit": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "problem": "Hard-FPU FNSTSW AX used avoidable helper work and needed correct checkpoints.",
+      "mechanism": "Generate status extraction within existing hard-FPU mode, retaining IP/checkpoint/rounding behavior.",
+      "presence": "merged and present",
+      "first_stable_release": null,
+      "availability": "main only at this review",
+      "default": "perf.hard_fpu=true on supported x86_64",
+      "apply_behavior": "Select existing hard-FPU policy, then restart xemu",
+      "platform": "Supported x86_64; ARM branch not landed",
+      "evidence_type": "runtime",
+      "measured_outcome": "Focused77.837\u201379.144% status-time reductions; PGR2 whole-window cadence\u22120.748%; context failures retained.",
+      "adverse_or_unknown": "20 retained context FAIL/ineligible records; direct pre-resume state missing; modest game cost retained.",
+      "owner": "Mainkill1/xemu maintainers",
+      "reviewed": "2026-11-01",
+      "source_sha": "b71408480a3a979a9c584663e1d1f400904c8bb7",
+      "source_paths": [
+        "target/i386/tcg/translate.c",
+        "tests/tcg/i386/test-i386-fnstsw-differential.c",
+        "tests/unit/meson.build",
+        "tests/unit/test-xemu-fnstsw-generation.py"
+      ],
+      "page": "CPU-and-vCPU-Execution",
+      "evidence_links": [
+        "https://github.com/Mainkill1/xemu/pull/296"
+      ]
+    }
+  ]
+}

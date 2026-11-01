@@ -1,10 +1,28 @@
 # APU Voice-Worker Dispatch and Mix Reduction
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-> **Lifecycle:** [Performance - Unproven](Performance-Unproven) · **Type:** Host scheduling and reduction optimization  
-> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`  
-> **Question:** When does parallel voice processing overcome worker wake, full-buffer clear, synchronization, and central reduction costs?
+> **Reviewed:** November 1, 2026 · **Source:** [`b7140848`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/vp.c)<br>
+> **Release availability:** #201 is in [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026); Auto-four #200 and completion-wait #305 are main only at this review.
+
+> **State:** Auto-four defaults and reliability fixes delivered; targeted wakeups, cost-aware scheduling and touched-bin reduction remain research.<br>
+> **Question:** When does parallel voice processing overcome worker wake, full-buffer clear, synchronization and central reduction costs?
 
 [APU/DSP investigation directory](APU-DSP-Performance-Investigations) · [MCPX APU & Audio](MCPX-APU-and-Audio)
+
+## Current worker policy
+
+Audio → Advanced → Voice processing workers offers **Auto (up to 4)** and explicit counts 1–16. `audio.vp.num_workers=0` is Auto: the helper resolves host logical CPU count, clamps to a minimum of one and caps Auto at four. Explicit counts are clamped to 1–16. Restart xemu after changing this setting.
+
+[#200](https://github.com/Mainkill1/xemu/pull/200) changed the previous Auto cap of sixteen to four. It uses the normal sinc resampler and does not depend on held [linear resampling #189](https://github.com/Mainkill1/xemu/pull/189). Closed/unmerged [#316](https://github.com/Mainkill1/xemu/pull/316) is a separate upstream-handoff effort and does not undo the delivered fork policy. Voice workers process APU voices; xemu still exposes one Xbox guest CPU.
+
+[Worker-count helper](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/worker-count.h) · [Configuration defaults](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/config_spec.yml) · [Audio UI](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/ui/xui/main-menu.cc).
+
+## Delivered reliability fixes
+
+- [#201](https://github.com/Mainkill1/xemu/pull/201) unlocks the dispatch mutex before a worker exits. Condition waits return with that mutex owned, so exit must release it before teardown/join can complete.
+- [#305](https://github.com/Mainkill1/xemu/pull/305) rechecks completion predicates after condition-variable wakes. Dispatch waits while `workers_pending` is nonzero; a wake alone is not proof that output is complete. Initialization similarly checks worker readiness.
+
+These are correctness/reliability repairs, with no invented speedup percentage. The scheduler still broadcasts to the configured pool and clears/reduces full productive-worker matrices. It does not implement the larger scheduling proposal below.
 
 ## Verified starting point
 
@@ -23,17 +41,17 @@ reduce full 32 × 32 matrix into central output
 signal completion
 ```
 
-At 32 samples per block and 48 kHz audio, the nominal block cadence is 1,500 per second. Sixteen configured workers create a code-derived upper bound of 24,000 wake opportunities per second whenever dispatches are nonempty. This is not a measured wake count; runtime counters must determine how often it occurs.
+At 32 samples per block and 48 kHz audio, nominal block cadence is 1,500 per second. Four Auto workers give an upper bound of 6,000 wake opportunities per second; an explicit sixteen-worker pool gives 24,000. These are code-derived opportunities for nonempty dispatches, not measured wake counts. Runtime frequency and productive work must be measured.
 
 ## Source seams
 
-- [`hw/xbox/mcpx/apu/vp/vp.c`](https://github.com/Mainkill1/xemu/blob/322986f4c5502b3fa887a9605ac8cd88e9b2c579/hw/xbox/mcpx/apu/vp/vp.c)
+- [`hw/xbox/mcpx/apu/vp/vp.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/vp.c)
   - `voice_worker_thread()`
   - `voice_work_enqueue()`
   - `voice_work_schedule()`
   - dispatch broadcast/wait and central reduction
   - `get_voice_bin_src_dst()` dependency grouping
-- [`hw/xbox/mcpx/apu/apu.c`](https://github.com/Mainkill1/xemu/blob/322986f4c5502b3fa887a9605ac8cd88e9b2c579/hw/xbox/mcpx/apu/apu.c)
+- [`hw/xbox/mcpx/apu/apu.c`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/apu.c)
   - `se_frame()` and frame utilization
 - Configuration fields for maximum voice workers and HRTF.
 
@@ -53,12 +71,16 @@ flowchart TD
     J --> K[Mark worker complete]
     F --> L{All workers complete?}
     K --> L
-    L -->|Yes| M[Wake APU thread]
+    L -->|Yes| M[Signal APU thread]
+    M --> N{{workers_pending still nonzero after wake?}}
+    N -->|Yes| O[Wait again under dispatch mutex]
+    O --> N
+    N -->|No| P[Consume completed matrix]
 ```
 
 The current scheduler already tracks multipass mix-bin dependencies. A replacement must preserve those ordering constraints.
 
-## Investigation order
+## Remaining scheduler research
 
 ### 1. Configuration sweep before code changes
 
@@ -78,7 +100,7 @@ Group results by:
 - multipass dependencies;
 - APU frame utilization.
 
-This establishes the crossover point and can reveal whether a lower static default already solves common low-workload overhead.
+Auto-four has already landed. A new sweep can locate remaining crossover points and test explicit overrides without implying that one count is best for every workload.
 
 ### 2. Explicit serial path for small worksets
 
@@ -169,7 +191,7 @@ for_each_set_bit(bin, worker->touched_mixbins) {
 
 The planned mask must account for HRTF submix routing and multipass destination/clear behavior.
 
-## Candidate flow
+## Unimplemented scheduler proposal
 
 ```mermaid
 flowchart TD
@@ -209,7 +231,7 @@ The investigation must choose one contract:
 - Safe pause/reset/snapshot/shutdown worker quiescence.
 - No worker reads mutable queue storage after it is recycled.
 
-## Required counters
+## Proposed counters for further work
 
 ```text
 APU voice dispatches
@@ -233,7 +255,7 @@ audio underruns
 
 Histograms are more useful than only averages for queue length, active workers, and worker time.
 
-## Test matrix
+## Future scheduler qualification matrix
 
 | Workload | Required property |
 | --- | --- |
@@ -269,7 +291,7 @@ Histograms are more useful than only averages for queue length, active workers, 
 
 ## Acceptance rule
 
-Move to **Researched** when opportunity counters show meaningful empty wake, clear, reduction, or imbalance costs; focused tests preserve the declared output/ordering contract; and Release campaigns improve APU utilization or whole-emulator tails across more than one workload class.
+Classify a new scheduler experiment as **Researched** when it has useful evidence, and as **Implemented** only if it lands. Auto-four and the two reliability fixes are already delivered. Further scheduler changes must preserve the declared output/ordering contract and show useful overall game cadence, tails or efficiency across relevant workload classes. This review adds no fresh benchmark of current main.
 
 ## Rejection rule
 
@@ -277,6 +299,7 @@ Close or narrow the work if the existing worker pool is rarely active, if voice 
 
 ## Related
 
+- [Current Change Register](Current-Change-Register) · [Releases and Main](Releases-and-Main)
 - [APU / DSP Performance Investigations](APU-DSP-Performance-Investigations)
 - [Prepared Voice Controls](Hot-Path-Audio-Prepared-Voice-Control)
 - [Span-Based Audio Fetch](Hot-Path-Audio-Span-Based-Fetch)

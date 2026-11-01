@@ -1,21 +1,16 @@
-# Performance Optimization Catalog
+# Performance optimization catalog
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-Choose the lifecycle first:
+> Reviewed: **2026-11-01** · Source: [b7140848](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) · Availability: current main; stable/main boundaries are stated below.
+
+Use separate fields for **source presence**, **release availability**, **default/apply behavior**, **validation** and **measured outcome**. Lifecycle is a browsing aid, not proof of a speedup or a shipment date.
 
 | Section | Meaning |
 | --- | --- |
-| [[Performance - Implemented|Performance-Implemented]] | Mechanism exists in current `main`. |
-| [[Performance - Researched|Performance-Researched]] | Real xemu evidence exists, but the mechanism is not in current `main`. |
-| [[Performance - Unproven|Performance-Unproven]] | Source-backed candidate; runtime value is not yet established. |
+| [Implemented](Performance-Implemented) |Mechanism exists in reviewed main; availability, default and limits are explicit. |
+| [Researched](Performance-Researched) |Evidence exists for a mechanism not delivered as described; rejected and superseded work remains useful. |
+| [Unproven](Performance-Unproven) |Remaining proposal scope lacks accepted runtime benefit; partial delivered components are separately identified. |
+| [Current register](Current-Change-Register) |All 43 later merges including tests/docs/removals, with individual source/PR records. |
+| [Research and retired work](Research-and-Retired-Work) |GitHub state, maintainer disposition and actual availability. |
 
-Mechanism type is separate from lifecycle. A page may describe a shortcut, cache, structural optimization, resource policy, or approximation; its lifecycle tells you how much xemu evidence exists.
-
-## Guides
-
-- [[Performance Methodology|Performance-Methodology]] — how performance claims are qualified.
-- [[Using Performance Controls|Using-Performance-Controls]] — requested/effective state, restart and cache hygiene.
-- [[Hot-Path Shortcuts|Hot-Path-Shortcuts]] — what qualifies as a true bypass/shortcut.
-- [[Using Hot-Path Shortcuts|Using-Hot-Path-Shortcuts]] — reference-route and bypass testing.
-- [[Debugging Lag & Hot-Path Analysis|Debugging-Lag-and-Hot-Path-Analysis]] — finding the real bottleneck.
-- [[Debugging Tools & Commands|Debugging-Tools-and-Commands]] — ETW/WPA/xperf/DWARF and attribution commands.
-- [[Pull Request Lessons|Pull-Request-Lessons]] — preserved evidence from completed, failed and held work.
+Caches, structural changes, resource policies and approximations are distinct mechanism types. A user toggle does not turn them all into shortcuts. [Hot-path shortcuts](Hot-Path-Shortcuts) covers guarded bypasses; [controls](Using-Performance-Controls) is the operating guide. [Methodology](Performance-Methodology), [measured evidence](Measured-Results) and [debugging tools](Debugging-Tools-and-Commands) support evaluation.

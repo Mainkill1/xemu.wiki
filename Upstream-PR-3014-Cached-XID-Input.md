@@ -1,4 +1,32 @@
 # Upstream PR #3014 — Cached host input outside the BQL
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
+
+[Upstream work](Upstream-Work) · [Actionable research](Upstream-Work-In-Need) · [Research and retired work](Research-and-Retired-Work)
+
+## Current disposition — November 1, 2026
+
+> **Reviewed:** November 1, 2026. Fork source: [`b7140848`](https://github.com/Mainkill1/xemu/tree/b71408480a3a979a9c584663e1d1f400904c8bb7) (full SHA `b71408480a3a979a9c584663e1d1f400904c8bb7`). Latest stable checked: [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373), September 30, source `458730bf5373f1f0d027450fef7443e3af7a3ae1`. GitHub state, branch recommendation, source presence and release availability are separate facts. See [current status](Current-Status) and [release versus main](Releases-and-Main).
+
+| Current field | November 1, 2026 observation |
+| --- | --- |
+| GitHub source | [Upstream #3014](https://github.com/xemu-project/xemu/pull/3014) |
+| GitHub state / draft | Closed, unmerged / Yes |
+| Current head | `d07fd5f8d75b3c3a1438cc9d4ef9a9617e725e6f` |
+| Originally reviewed head | `4b7b26fb43d63ab0059feab94a607d825fe3268e` |
+| Last metadata update (UTC) | 2026-10-13T00:09:33Z |
+| Head versus original review | Changed head, including input-source changes; historical review is not current-head code proof. |
+| Current action | Closed research; no verified rationale or replacement. |
+| Fork/release availability | No delivery of this closed cached-input proposal is claimed. Fork #160’s virtual-controller presence repair remains separate. |
+
+Closed without merge on October 13. Its current head differs from the reviewed September head, and the comparison includes changed input-provider files; the old review is not current-head proof. No verified closing rationale or replacement was established. Retain provider lifetime/freshness questions as research rather than an active upstream PR handoff. Fork #160’s virtual-controller presence behavior is a separate delivered mechanism.
+
+Source-change record: [original-to-current comparison](https://github.com/xemu-project/xemu/compare/4b7b26fb43d63ab0059feab94a607d825fe3268e...d07fd5f8d75b3c3a1438cc9d4ef9a9617e725e6f). The branch diverged/rebased; comparison-wide unrelated upstream changes are not all proposal changes.
+
+This refresh checked GitHub identity/state and the specific source boundaries named above. It did not rerun native games, XISO timings or integration qualification. Historical performance claims remain attached to their original heads.
+
+## Historical review — September 21, 2026
+
+The review below is preserved as written, including its original state, head, fork baseline and proposed handoff. Its present-tense statements apply to that dated review; the current disposition above governs today’s action.
 
 [[← Upstream Work|Upstream-Work]]
 

@@ -1,385 +1,70 @@
 # Span-Based Audio Fetch and Prepared Conversion Kernels
+<!-- wiki-review: 2026-11-01; source=b71408480a3a979a9c584663e1d1f400904c8bb7; release-availability=see current summary -->
 
-<!-- PERFORMANCE_LIFECYCLE_START -->
-> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Type:** Memory-loop restructuring  
-> **State:** Source-backed; runtime value is not established.
-<!-- PERFORMANCE_LIFECYCLE_END -->
+> **Reviewed:** November 1, 2026 · **Source:** [`b7140848`](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/vp.c)<br>
+> **State:** Partial delivery: live SGE descriptor mappings [#190](https://github.com/Mainkill1/xemu/pull/190) and bounded ADPCM payload mappings [#275](https://github.com/Mainkill1/xemu/pull/275).<br>
+> **Release availability:** Those mapping changes are main only at this review; absent from [v0.8.136-0-g458730bf5373](https://github.com/Mainkill1/xemu/releases/tag/v0.8.136-0-g458730bf5373) (September 30, 2026).
 
+Current main reuses callback-owned RAM mappings while reading fresh guest-written descriptor values and ADPCM payload words. A general `VoiceSpan` engine with bulk PCM conversion and SIMD kernels remains research. Mapping reuse must not be described as a cache of descriptor values or permission to reuse stale samples.
 
-> **Status:** Source-backed data-access restructuring candidate; not implemented and not benchmarked.
->
-> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579`
->
-> **Scope:** MCPX APU scatter/gather translation and PCM/ADPCM source fetching in `voice_get_samples()`.
+## Delivered components and remaining design
 
-Current non-streaming audio fetching can resolve guest audio addresses at a much finer granularity than the work being consumed. This candidate resolves a bounded contiguous span once, chooses a format-specific conversion route once, and processes all samples or compressed words that remain valid within that span.
+| Mechanism | Current state | Boundary |
+| --- | --- | --- |
+| SGE descriptor RAM mapping | Merged #190 | Reuse mapping, reload descriptor contents on each access |
+| ADPCM payload RAM mapping | Merged #275 | Bounded cached word reads; current table base and descriptor observed per word |
+| Decoded ADPCM block | Merged [#187](https://github.com/Mainkill1/xemu/pull/187) | Separate per-voice content cache with fresh-byte comparison |
+| Callback-local format decode | Merged [#191](https://github.com/Mainkill1/xemu/pull/191) | One local CFG_FMT value; see [Prepared Voice Controls](Hot-Path-Audio-Prepared-Voice-Control) |
+| General VoiceSpan / bulk PCM conversion | Unimplemented research | Must prove all mapping, stream, loop and completion boundaries |
+| Format-specific SIMD kernels | Unimplemented research | Separate measured experiment after scalar semantics are isolated |
 
-## Why this is applicable
+## Before mapping reuse
 
-`get_data_ptr()` reads a scatter/gather entry to translate an audio address. Current source uses it while fetching non-streaming PCM data and inside the loop that reads individual words of an ADPCM block.
-
-The conversion path also makes format/channel decisions close to the inner sample loop. These decisions and address translations often remain constant for multiple adjacent samples.
-
-This candidate is not the same as direct RAM pointer use everywhere. QEMU physical address spaces may contain RAM, MMIO, aliases or dynamically rerouted regions. A fast span must be proven to be ordinary mapped RAM with a bounded lifetime.
-
-## Why it may help
-
-Potentially avoided work includes:
-
-- scatter/gather entry reads per sample or per four-byte ADPCM word;
-- repeated physical-address translation;
-- repeated format/channel dispatch;
-- repeated source-stride calculation;
-- small per-sample helper calls;
-- barriers to compiler vectorization caused by general-purpose control flow.
-
-The expected primary metric is:
-
-```text
-address translations per decoded sample
+```mermaid
+flowchart LR
+    A[Next sample or ADPCM word] --> B[Read SGE descriptor through generic physical access]
+    B --> C[Resolve payload address]
+    C --> D[Read payload through general access path]
+    D --> E[Convert / decode]
+    E --> A
 ```
 
-Only after that structural overhead is removed does scalar versus auto-vectorized versus explicit SIMD conversion become a useful comparison.
-
-## Current flow
+## Current ADPCM fetch path
 
 ```mermaid
 flowchart TD
-    A[Need next sample or ADPCM word] --> B[Calculate guest audio address]
-    B --> C[Read scatter/gather entry]
-    C --> D[Resolve physical address]
-    D --> E[Read source bytes/word]
-    E --> F[Inspect format and channel mode]
-    F --> G[Convert/decode contribution]
-    G --> H{More requested data?}
-    H -->|Yes| A
-    H -->|No| I[Return samples and update position]
+    A[voice_get_samples needs a new block] --> B[mcpx_apu_read_adpcm_block]
+    B --> C[For each encoded word: read current SGE table base]
+    C --> D[mcpx_apu_sample_word_address]
+    D --> E[Reload descriptor through valid cached mapping or fallback]
+    E --> F[mcpx_apu_sample_read_word]
+    F --> G{RAM mapping / FlatView / bounds valid?}
+    G -->|Yes| H[Read current payload word with ldl_le_phys_cached]
+    G -->|No| I[Try bounded mapping or use ldl_le_phys]
+    H --> J[Next encoded word]
+    I --> J
+    J -->|More| C
+    J -->|Complete| K[mcpx_apu_adpcm_decode_cached]
+    K --> L[Bounds-check and emit requested samples]
 ```
 
-## Candidate flow
+`MCPXAPUSampleReadCache` owns an SGE mapping and payload mapping for one `voice_get_samples()` call. `g_auto` cleanup destroys both at callback exit. The streaming ADPCM path still copies from the established RAM path; it is not converted into a universal span engine. PCM still uses `get_data_ptr()` with the descriptor cache and its existing sample-format conversion loop.
 
-```mermaid
-flowchart TD
-    A[Current address, format and requested output] --> B[Resolve scatter/gather entry once]
-    B --> C[Calculate safe contiguous source span]
-    C --> D[Clamp at page/SGE, segment, loop, buffer and output boundaries]
-    D --> E[Select conversion/fetch kernel once]
-    E --> F[Process eligible samples or words in span]
-    F --> G[Advance source and output positions]
-    G --> H{Request complete?}
-    H -->|No| A
-    H -->|Yes| I[Publish position/completion/notification state]
-```
+## Mapping correctness contract
 
-## Safe span definition
+`mcpx_apu_sge_read_descriptor()` admits only a suitable RAM mapping, checks descriptor address and current `FlatView` identity, and reloads the descriptor word through `ldl_le_phys_cached()`. It does not cache the page-address value. On an unsuitable or changed mapping it rebuilds or uses `ldl_le_phys()`.
 
-The span must stop at every boundary that can change translation or semantics:
+`mcpx_apu_sample_read_word()` checks the payload range, four-byte footprint and current view. A cold payload mapping is bounded by remaining page bytes, and is avoided for one trailing word. Non-RAM, short or otherwise unsuitable mappings fall back to the ordinary physical read. `mcpx_apu_read_adpcm_block()` retains the previous per-word observation of the SGE base register and live descriptor. The helper also preserves existing 32-bit payload-address arithmetic.
 
-- scatter/gather page or entry boundary;
-- stream segment boundary;
-- source buffer end;
-- loop start/end transition;
-- ADPCM block boundary where required;
-- requested output capacity;
-- source stride/channel footprint;
-- guest range or physical mapping limit;
-- any point where notifier/completion behavior changes.
+These are address-translation savings under a limited lifetime. They do not establish that arbitrary guest pointers, PCM page crossings, or mutable voice state are safe to cache indefinitely.
 
-A span based only on byte contiguity is insufficient if one logical sample crosses the boundary or if the next sample changes loop/segment state.
+## Evidence and retained adverse result
 
-## Prepared conversion kernels
+[#190](https://github.com/Mainkill1/xemu/pull/190) and [#275](https://github.com/Mainkill1/xemu/pull/275) contain implementation and qualification history. [Issue #310](https://github.com/Mainkill1/xemu/issues/310) retains adverse Deck Morrowind cadence/tail observations for the accepted mapping stack despite faster component reads. A component-read reduction is not a demonstrated overall game gain. Keep that result visible when comparing future mapping changes; this documentation repair did not run a new campaign.
 
-A compact plan can select routes such as:
+## Remaining VoiceSpan design
 
-```text
-unsigned 8-bit mono
-signed 16-bit mono
-signed 16-bit stereo
-ADPCM block-word copy
-stream-backed versus SGE-backed source
-```
-
-The selected kernel receives already validated source and output bounds. It must not own loop, completion or notification policy; those remain in the caller.
-
-## Emulation boundary
-
-The guest observes audio content, playback position, looping and notifications. It does not observe whether xemu translated each word independently or processed a validated RAM span.
-
-Equivalent behavior requires:
-
-- identical sample conversion and ordering;
-- identical address wrapping and segment transitions;
-- identical current-buffer offset updates;
-- identical voice completion and notification timing at processing boundaries;
-- no reading beyond validated guest memory.
-
-## Seen in the wild
-
-**Direct QEMU precedent:** QEMU's memory APIs distinguish RAM mappings from generic address-space access. High-throughput devices commonly process bounded mapped spans when the region is safe, while retaining generic access/fallback behavior at boundaries or for non-RAM regions.
-
-**General codec precedent:** decoders normally select a sample-format/channel conversion loop outside the innermost sample iteration rather than redispatching the same format for each value.
-
-These precedents support the shape of the optimization, not a raw pointer shortcut without QEMU mapping and lifetime checks.
-
-## Code and ownership map
-
-| Area | Role |
-| --- | --- |
-| `hw/xbox/mcpx/apu/vp/vp.c::get_data_ptr()` | Current SGE translation |
-| `voice_get_samples()` | Fetch, conversion, loop and completion policy |
-| APU voice worker | Owns processing and current playback state |
-| Guest physical memory / SGE table | Source mapping that must remain live and bounded |
-
-A first implementation can keep generic physical reads at every span boundary and process only the interior with a direct bounded pointer.
-
-## Evidence and counters
-
-```text
-audio_source_bytes
-samples_decoded
-sge_translation_calls
-resolved_spans
-span_samples
-span_boundary_page
-span_boundary_loop
-span_boundary_segment
-span_fallback_non_ram
-kernel_unsigned8_mono
-kernel_signed16_mono
-kernel_signed16_stereo
-fetch_cpu_ns
-```
-
-Useful ratios:
-
-```text
-translations per sample
-average samples per span
-fallback percentage
-```
-
-## Risks
-
-- Crossing an SGE/page boundary with a stale pointer.
-- Assuming stereo/tightly packed data where source stride differs.
-- Reading past a loop or segment boundary before publishing completion state.
-- Caching a mapping across guest remap or snapshot restoration.
-- Treating MMIO/alias regions as ordinary RAM.
-- Changing sample conversion rounding or sign extension while specializing kernels.
-- Vectorizing before semantics are isolated, making failures harder to attribute.
-
-## Qualification
-
-1. Add focused tests for spans ending one byte/sample before and at every boundary.
-2. Exercise SGE entries that are contiguous in guest address but noncontiguous physically.
-3. Exercise mono/stereo and every supported PCM format.
-4. Exercise ADPCM blocks split across SGE boundaries.
-5. Exercise stream segments, looping, voice completion and notifications.
-6. Exercise snapshot save/restore and voice reset while a plan exists.
-7. Compare exact output samples/hashes with the reference path.
-8. Measure translations per sample and audio-worker CPU before considering SIMD.
-9. Retain a generic per-access fallback for unsupported mappings.
-
-## Disposition
-
-**Applicable and potentially high value, but structurally invasive.** Implement after smaller audio candidates establish reliable output and lifecycle oracles.
-
-## Related pages
-
-- [[Hot-Path Shortcuts|Hot-Path-Shortcuts]]
-- [[Prepared Voice Controls|Hot-Path-Audio-Prepared-Voice-Control]]
-- [[ADPCM Block Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]]
-- [[Mono Resampling|Hot-Path-Audio-Mono-Resampling]]
-- [[Memory & DMA|Memory-and-DMA]]
-- [[MCPX APU & Audio|MCPX-APU-and-Audio]]
-
-<!-- UNPROVEN_FULL_REFERENCE_START -->
-## Full technical reference
-
-> **Primary reference:** This subject page is the design and research reference for **Span-Based Audio Fetch**. Pull requests are implementation/test history only.  
-> **Lifecycle:** [[Performance - Unproven|Performance-Unproven]] · **Mechanism:** Memory-loop restructuring  
-> **Reviewed source:** `322986f4c5502b3fa887a9605ac8cd88e9b2c579` · **Acceptance class:** intended exact or behavior-preserving for its admitted scope
-
-### 1. Scope
-
-Resolve one bounded contiguous guest-memory span and one conversion kernel, then process many samples/ADPCM words instead of translating and dispatching each element.
-
-This entry remains **Unproven**: the source path and opportunity are concrete, but no accepted xemu runtime result has established that the candidate improves representative workloads. The page defines what must be bypassed, what remains mandatory, and how the hypothesis can be rejected.
-
-### 2. Source seams
-
-| File / function | Role |
-| --- | --- |
-| `hw/xbox/mcpx/apu/vp/vp.c` | get_data_ptr(), voice_get_samples() and PCM/ADPCM fetch loops |
-
-### 3. Current execution path
-
-```mermaid
-flowchart TD
-    N0["For each sample or compressed word"]
-    N1["Read scatter/gather entry"]
-    N0 --> N1
-    N2["Resolve physical address"]
-    N1 --> N2
-    N3["Select format conversion"]
-    N2 --> N3
-    N4["Load and convert"]
-    N3 --> N4
-    N5["Repeat"]
-    N4 --> N5
-```
-
-### 4. Candidate execution path
-
-```mermaid
-flowchart TD
-    N0["Resolve current address to bounded span"]
-    N1["Clamp to page/SGE/segment/loop/end boundary"]
-    N0 --> N1
-    N2["Select format kernel once"]
-    N1 --> N2
-    N3["Process all elements in span"]
-    N2 --> N3
-    N4["Resolve next span"]
-    N3 --> N4
-```
-
-### 5. Why it may help
-
-The current general address resolver is used at very fine granularity, including inside compressed-block word loops. Batching is useful because mappings and format do not normally change every sample. The first goal is scalar span processing; SIMD is a later independent experiment after address and format dispatch leave the inner loop.
-
-### 6. Work removed
-
-- Repeated scatter/gather entry reads
-- Repeated address arithmetic
-- Repeated physical-memory access setup
-- Repeated sample-format switch dispatch
-
-### 7. Work that remains mandatory
-
-- Boundary checks
-- Current guest bytes
-- Loop/end/completion behavior
-- Format-accurate conversion
-- Fallback for MMIO/non-RAM or fragmented spans
-
-### 8. Implementation sketch
-
-```c
-while (frames_remaining) {
-    AudioSpan span;
-    if (!resolve_audio_span(voice, guest_addr, frames_remaining,
-                            &span)) {
-        return fetch_reference_elementwise(voice, out,
-                                           frames_remaining);
-    }
-    convert_kernel(span.host_ptr, out, span.frames, span.stride);
-    guest_addr += span.guest_bytes;
-    out += span.output_values;
-    frames_remaining -= span.frames;
-}
-```
-
-The sketch defines the intended boundary; it is not a complete patch and does not replace source review, ownership design, or focused tests.
-
-### 9. Correctness contract
-
-- A span must stop before any mapping, SGE, page, segment, loop, buffer-end, requested-output, stride, or channel-footprint boundary.
-- The host pointer is valid only for the admitted mapping lifetime.
-- MMIO and dynamically rerouted regions must retain the general path.
-
-### 10. State, ownership, invalidation, and fallback
-
-Span state is short-lived and should not survive the processing call unless a mapping epoch exists. Kernel selection may be cached by voice format, but the address/span must be revalidated at each boundary.
-
-The maintained reference path remains the fallback whenever admission, capability, lifetime, or validation is uncertain. A fast result with an unproven dependency is not acceptable as an exact optimization.
-
-### 11. Advantages
-
-- Removes general work from the innermost sample loop
-- Enables compiler or explicit vectorization later
-- Keeps a clear elementwise fallback
-- Applies to both PCM and compressed fetch paths
-
-### 12. Costs and failure modes
-
-- Boundary bugs can read across mappings or buffers
-- Large setup cost may lose on tiny spans
-- Incorrect stride/channel assumptions corrupt samples
-- Host pointers cannot be retained blindly across remaps or restore
-
-### 13. Evidence counters
-
-Counters must be cheap, subsystem-owned, and snapshotted outside the hot loop. Record at least:
-
-- audio_elements_fetched
-- span_resolutions
-- frames_per_span
-- reference_fallbacks_by_reason
-- SGE_reads
-- format_dispatches
-- fetch_cpu_us
-- audio_deadline_misses
-
-A local reduction is not enough. Evidence must connect route reachability and removed work to fixed guest progress, CPU/GPU time where applicable, and p95/p99 behavior.
-
-### 14. Qualification matrix
-
-- Every supported PCM format and channel count
-- Page and SGE boundaries
-- Odd stride and interleaving
-- ADPCM block boundaries
-- Loop/end/completion boundaries
-- Streaming starvation
-- MMIO/non-RAM rejection
-- Snapshot/remap between callbacks
-- Scalar candidate vs reference output hashes
-
-Correctness runs may use validation layers, detailed comparisons, and fault injection. Performance acceptance must use optimized Release builds with matching symbols and minimal instrumentation.
-
-### 15. Acceptance rule
-
-Promote when spans are large/common, output and completion behavior match, and Release measurements reduce fetch cost without regressions.
-
-### 16. Rejection rule
-
-Reject or restrict if spans are usually tiny, setup dominates, or the mapping contract cannot safely expose bounded host pointers.
-
-### 17. Related architecture and history
-
-[[MCPX-APU-and-Audio|MCPX-APU-and-Audio]] · [[Performance-Unproven|Performance-Unproven]] · [[Hot-Path-Audio-ADPCM-Block-Reuse|Hot-Path-Audio-ADPCM-Block-Reuse]] · [[Memory-and-DMA|Memory-and-DMA]]
-
-PR pages may be linked as supporting evidence, but they are not substitutes for this reference.
-<!-- UNPROVEN_FULL_REFERENCE_END -->
-
-<!-- APU_SPAN_AUDIT_ENRICHMENT_START -->
-## Investigation starting point from the MCPX recheck
-
-This page should begin from the verified current pattern rather than rediscovering it:
-
-```text
-sample or ADPCM word
-    → determine voice-relative address
-    → load/interpret SGE entry
-    → calculate physical address
-    → read guest memory
-    → convert/decode
-    → repeat
-```
-
-The intended optimization boundary is the largest safe contiguous span. A span must end at every boundary that can change address, ownership, format, or voice behavior:
-
-```text
-guest page
-SGE entry
-voice buffer end
-loop point
-streaming segment
-ADPCM block (where required)
-format/channel-layout transition
-```
-
-### Proposed span contract
+The broader proposal resolves the largest safe contiguous span and selects one scalar conversion kernel outside the sample loop. This is **unimplemented pseudocode**:
 
 ```c
 typedef struct VoiceSpan {
@@ -391,63 +76,30 @@ typedef struct VoiceSpan {
     unsigned channels;
     unsigned segment;
 } VoiceSpan;
-
-bool resolve_voice_span(MCPXAPUState *d,
-                        const VoiceCursor *cursor,
-                        size_t requested_samples,
-                        VoiceSpan *span);
 ```
 
-The resolver must not retain a host pointer beyond the ownership window that proves the guest mapping and voice record remain stable. It must fall back to the reference path on MMIO/non-RAM mappings, unsupported interleave, ambiguous ownership, or a boundary it cannot represent.
-
-### Classification boundary
-
-This is an exact host optimization only if existing voice-lock/ownership semantics prove that the selected range cannot be remapped or modified in a way the current per-sample route would observe during the block.
-
-If the candidate merely assumes that mid-block guest writes do not matter, it becomes an approximation and must be tested/labeled separately.
-
-### Counters to add before implementation
-
-```text
-voice blocks
-PCM/ADPCM samples requested
-physical guest-memory reads
-SGE entry reads
-SGE resolutions
-spans produced
-average/p50/p95 span length
-span splits by page/SGE/loop/segment/ADPCM/format
-fallbacks by reason
-sample conversion/decode CPU time
-whole VP block time
+```mermaid
+flowchart LR
+    A[Resolve live source and bounded span] --> B[Clamp page / SGE / segment / loop / block / output limits]
+    B --> C[Select scalar conversion kernel]
+    C --> D[Convert admitted samples]
+    D --> E[Advance existing position / completion / notifier state]
+    E --> A
 ```
 
-### Negative controls
+A span ends before any page/SGE, source buffer, loop, streaming segment, required ADPCM block, requested-output, stride/channel footprint, mapping or notification boundary. It must retain ordinary behavior for MMIO/non-RAM, unsupported interleave and ambiguous ownership. Kernel selection does not own loop/completion policy. SIMD is a later independent experiment.
 
-- Remap an SGE at the next boundary.
-- Change guest bytes immediately before and during a block.
-- Cross a guest page and SGE entry.
-- Roll a streaming segment.
-- Hit a loop point.
-- Cross an ADPCM block boundary.
-- Lock/unlock or stop/reuse a voice.
-- Restore a snapshot in the middle of playback.
+The ownership window must prove which guest writes remain observable. Simply assuming all mid-block guest writes wait until the next block is an approximation and must be labeled and tested separately.
 
-### Experiment order
+## Reopening and qualification
 
-1. Add counters to the unchanged reference path.
-2. Introduce span resolution but keep the existing scalar converter/decoder.
-3. Compare guest-memory reads, SGE reads, samples and output state.
-4. Only after span reuse is proven, select a format-specific or SIMD kernel once per span.
-5. Test optimized Release performance without diagnostic tracing.
+Start with counters for elements fetched, SGE reads, address translations, span lengths and split/fallback reasons, plus VP/APU and whole-game cost. Introduce scalar spans before changing conversion arithmetic. Compare every PCM format/channel layout, odd strides, noncontiguous SGEs, ADPCM splits, starvation, loops, completion/notifiers, remaps, voice reuse and snapshots. Negative controls must change descriptor and payload bytes at the same address and around boundaries.
 
-### Acceptance rule
+Accept a future engine only when output/state contracts pass and matched Release measurements show useful overall cadence, tails or efficiency. If spans are usually tiny or ownership/setup cost dominates, narrow or stop the experiment. Proposed counters and `VoiceSpan` are not current-main APIs.
 
-Promote after real workloads show useful span lengths and fewer general memory operations, every declared boundary/negative-control test passes, and whole VP/APU or frame tails improve.
+## Source and related work
 
-### Rejection rule
-
-Reject or narrow the route if spans are usually one sample/block, if ownership cannot be proven, or if address-resolution work is not a meaningful contributor.
-
-See [APU / DSP Performance Investigations](APU-DSP-Performance-Investigations) for the shared campaign and [Prepared Voice Controls](Hot-Path-Audio-Prepared-Voice-Control) for the separate question of decoding voice record state once per safe block.
-<!-- APU_SPAN_AUDIT_ENRICHMENT_END -->
+- [Current fetch loops (`vp.c`)](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/vp.c)
+- [Live SGE descriptor mapping (`sge.h`)](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/sge.h)
+- [ADPCM payload mapping and block helper (`sample-memory.h`)](https://github.com/Mainkill1/xemu/blob/b71408480a3a979a9c584663e1d1f400904c8bb7/hw/xbox/mcpx/apu/vp/sample-memory.h)
+- [Memory & DMA](Memory-and-DMA) · [ADPCM Block Reuse](Hot-Path-Audio-ADPCM-Block-Reuse) · [MCPX APU & Audio](MCPX-APU-and-Audio)

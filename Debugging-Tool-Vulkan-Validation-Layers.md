@@ -9,7 +9,7 @@ The Khronos validation layer intercepts Vulkan calls and reports API misuse that
 | Supported OS | Windows, Linux, macOS through portability implementations, and Android |
 | Layer | `VK_LAYER_KHRONOS_validation` |
 | Download | Install the current [LunarG Vulkan SDK](https://vulkan.lunarg.com/sdk/home) or platform validation-layer package. |
-| Verify | `vulkaninfo --summary` and `vulkaninfo | Select-String VK_LAYER_KHRONOS_validation` on PowerShell |
+| Verify | `vulkaninfo --summary` and `vulkaninfo \| Select-String VK_LAYER_KHRONOS_validation` on PowerShell |
 | Output | Vulkan debug-messenger messages containing severity, type, message ID/VUID, objects, and call context |
 
 ## What it is good for
