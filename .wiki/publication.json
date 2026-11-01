@@ -2,7 +2,7 @@
   "published_date": "2026-11-01",
   "implementation_source": "b71408480a3a979a9c584663e1d1f400904c8bb7",
   "stable_release": "v0.8.136-0-g458730bf5373",
-  "reviewed_content_commit": "dd0d940c51166aa3236bf3fde777ac82862386b2",
+  "reviewed_content_commit": "39497ee588ee1bf5b55111be5537b3e81f3fed34",
   "publication_commit": "Use the wiki Git HEAD containing this record; self-reference is intentionally avoided.",
   "canonical_source": "https://github.com/Mainkill1/xemu.wiki.git",
   "validation": "12 checker tests; 288 Markdown files; 43 change records; 31 candidate areas plus 3 open-work entries; 17 direct counter rows plus 6 Auto-four cohorts source-checked; local Chromium at 1440/390px. Linked evidence retains scope and regressions.",
