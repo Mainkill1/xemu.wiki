@@ -5,6 +5,8 @@
 
 [← Compact shortlist and counters](Upstream-Contribution-Candidates). This page retains the detailed review, qualification limits and upstream overlap behind each compact row.
 
+The compact shortlist includes a **Fix / benefit** column with short game/symptom or resource/cadence bullets. Labels summarize the evidence below: a named title does not expand a bounded reproduction into an all-title fix, and proposed repairs retain HOLD.
+
 ## Counter scope and exceptions
 
 The compact page reuses observations from the owning fork PR descriptions. It does not benchmark current upstream or current fork main. CPU is summed process utilization; GPU is whole-device utilization, not emulator-exclusive GPU time. Source-labeled FPS in #76/#104 is kept separate from READ_3D guest rates; host presentation is not independently verified. GPU utilization growth or reduction alone is not a verdict.

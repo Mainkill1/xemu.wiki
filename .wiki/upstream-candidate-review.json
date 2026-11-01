@@ -75,6 +75,7 @@
     ],
     "missing_value": "dash, never zero",
     "numeric_source_check": "Every displayed raw counter value verified against its owning retained PR description; report heads and body hashes retained in upstream-metrics.json.",
-    "new_benchmarks": false
+    "new_benchmarks": false,
+    "benefit_column": "Fix / benefit: classification plus short game/symptom or measured CPU/cadence/work-reduction bullets on all34 candidate rows and all23 counter rows; mixed outcomes and proposed HOLD repairs remain explicit."
   }
 }
