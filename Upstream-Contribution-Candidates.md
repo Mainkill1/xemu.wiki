@@ -13,23 +13,23 @@ Each row is a separate retained campaign. **†** historical/diagnostic; **‡**
 
 | PR | Workload | CPU core-% | GPU device-% | Reported FPS | Guest/s | p99 ms |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [#335](https://github.com/Mainkill1/xemu/pull/335) | Deck / PGR2 | 380.947→363.672 | 51.43→57.67 | — | 7.388→9.001 | 346.647→221.125 |
-| [#336](https://github.com/Mainkill1/xemu/pull/336) | Deck / PGR2 | 364.131→276.695 | 58.34→59.53 | — | 9.505→14.974 | 199.448→102.395 |
-| [#296](https://github.com/Mainkill1/xemu/pull/296) | Deck / PGR2 | 251.5653→251.4226 | — | — | 18.1705→18.0346 | 77.2801→78.2095 |
-| [#191](https://github.com/Mainkill1/xemu/pull/191) | Deck / PGR2 | 252.845→250.937 | — | — | 17.623→17.739 | 79.532→77.919 |
-| [#283](https://github.com/Mainkill1/xemu/pull/283) | Deck / Morrowind † | 222.318→221.828 | 70.34→75.76 | — | 12.765→13.045 | 110.005→114.591 |
-| [#187](https://github.com/Mainkill1/xemu/pull/187) | Deck / PGR2 ‡ | 324.401→322.967 | — | — | 18.585→18.62 | — |
-| [#187](https://github.com/Mainkill1/xemu/pull/187) | Windows / Conker ‡ | 247.732→247.661 | — | — | 30→30 | — |
-| [#190](https://github.com/Mainkill1/xemu/pull/190) | Windows / Conker † | 250.915→241.573 | — | — | 30→30 | — |
-| [#190](https://github.com/Mainkill1/xemu/pull/190) | Deck / Morrowind † | — | — | — | 13.192→13.207 | — |
-| [#190](https://github.com/Mainkill1/xemu/pull/190) | Deck / Conker † | — | — | — | 8.348→8.325 | — |
-| [#275](https://github.com/Mainkill1/xemu/pull/275) | Deck / Morrowind ‡ | 221.962→219.785 | — | — | 13.01→12.676 | 100.145→116.647 |
-| [#158](https://github.com/Mainkill1/xemu/pull/158) | Windows / PGR2 † | — | — | — | 30.00017→30.00059 | 34.28→35.223 |
-| [#158](https://github.com/Mainkill1/xemu/pull/158) | Windows / Morrowind † | — | — | — | 29.213→29.135 | 50.01→50.03 |
-| [#76](https://github.com/Mainkill1/xemu/pull/76) | Windows / PGR2 shared † | — | — | 29.408→29.536 | — | 43.144→43.917 |
-| [#76](https://github.com/Mainkill1/xemu/pull/76) | Windows / PGR2 cross-GPU § | — | — | 29.536→25.39 | — | 43.917→56.18 |
-| [#104](https://github.com/Mainkill1/xemu/pull/104) | Windows / PGR2 † | — | — | 29.412→29.665 | — | 43.558→42.184 |
-| [#104](https://github.com/Mainkill1/xemu/pull/104) | Windows / Morrowind † | — | — | 28.312→28.963 | — | 50.046→50.034 |
+| [#335](https://github.com/Mainkill1/xemu/pull/335) | Deck / PGR2 | 380.947→<br>363.672 | 51.43→<br>57.67 | — | 7.388→<br>9.001 | 346.647→<br>221.125 |
+| [#336](https://github.com/Mainkill1/xemu/pull/336) | Deck / PGR2 | 364.131→<br>276.695 | 58.34→<br>59.53 | — | 9.505→<br>14.974 | 199.448→<br>102.395 |
+| [#296](https://github.com/Mainkill1/xemu/pull/296) | Deck / PGR2 | 251.5653→<br>251.4226 | — | — | 18.1705→<br>18.0346 | 77.2801→<br>78.2095 |
+| [#191](https://github.com/Mainkill1/xemu/pull/191) | Deck / PGR2 | 252.845→<br>250.937 | — | — | 17.623→<br>17.739 | 79.532→<br>77.919 |
+| [#283](https://github.com/Mainkill1/xemu/pull/283) | Deck / Morrowind † | 222.318→<br>221.828 | 70.34→<br>75.76 | — | 12.765→<br>13.045 | 110.005→<br>114.591 |
+| [#187](https://github.com/Mainkill1/xemu/pull/187) | Deck / PGR2 ‡ | 324.401→<br>322.967 | — | — | 18.585→<br>18.62 | — |
+| [#187](https://github.com/Mainkill1/xemu/pull/187) | Windows / Conker ‡ | 247.732→<br>247.661 | — | — | 30→<br>30 | — |
+| [#190](https://github.com/Mainkill1/xemu/pull/190) | Windows / Conker † | 250.915→<br>241.573 | — | — | 30→<br>30 | — |
+| [#190](https://github.com/Mainkill1/xemu/pull/190) | Deck / Morrowind † | — | — | — | 13.192→<br>13.207 | — |
+| [#190](https://github.com/Mainkill1/xemu/pull/190) | Deck / Conker † | — | — | — | 8.348→<br>8.325 | — |
+| [#275](https://github.com/Mainkill1/xemu/pull/275) | Deck / Morrowind ‡ | 221.962→<br>219.785 | — | — | 13.01→<br>12.676 | 100.145→<br>116.647 |
+| [#158](https://github.com/Mainkill1/xemu/pull/158) | Windows / PGR2 † | — | — | — | 30.00017→<br>30.00059 | 34.28→<br>35.223 |
+| [#158](https://github.com/Mainkill1/xemu/pull/158) | Windows / Morrowind † | — | — | — | 29.213→<br>29.135 | 50.01→<br>50.03 |
+| [#76](https://github.com/Mainkill1/xemu/pull/76) | Windows / PGR2 shared † | — | — | 29.408→<br>29.536 | — | 43.144→<br>43.917 |
+| [#76](https://github.com/Mainkill1/xemu/pull/76) | Windows / PGR2 cross-GPU § | — | — | 29.536→<br>25.39 | — | 43.917→<br>56.18 |
+| [#104](https://github.com/Mainkill1/xemu/pull/104) | Windows / PGR2 † | — | — | 29.412→<br>29.665 | — | 43.558→<br>42.184 |
+| [#104](https://github.com/Mainkill1/xemu/pull/104) | Windows / Morrowind † | — | — | 28.312→<br>28.963 | — | 50.046→<br>50.034 |
 
 **#182, earlier head / DSP JIT off:** CPU reduction **+3.530%**; guest-cadence change **+1.968%**. Absolute counters unreported in the retained summary. [Scope](Upstream-Contribution-Evidence#performance-candidates-with-their-actual-metric-scope).
 
