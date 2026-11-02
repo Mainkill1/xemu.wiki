@@ -8,6 +8,7 @@ Use [Debugging Lag and Hot Paths](Debugging-Lag-and-Hot-Path-Analysis) for the i
 
 | Name | OS | Description / use cases |
 | --- | --- | --- |
+| [DSP capture, replay and fuzzing](DSP-Capture-Replay-and-Differential-Testing) | Linux, Steam Deck tested; Windows unqualified | Experimental PR #384: production GP/EP state/PCM/I/O comparison, private capture and seeded failure reduction. Not merged or released. |
 | [Git](Debugging-Tool-Git) | Windows, Linux, macOS | Identifies the exact source commit and tree, checks for uncommitted changes, and bounds baseline/candidate diffs. |
 | [SHA-256 and artifact identity](Debugging-Tool-SHA-256) | Windows, Linux, macOS | Proves byte identity for executables, symbols, traces, configurations, captures, and test media. |
 | [Release symbols with objcopy and strip](Debugging-Tool-Release-Symbols) | Windows cross-build, Linux, macOS | Keeps a small optimized executable while retaining matching DWARF for source attribution. |

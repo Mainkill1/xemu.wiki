@@ -10,6 +10,8 @@ This page separates the **guest hardware contract** from xemu's **threading, sho
 
 ## Current controls and delivery
 
+For developer testing, see [DSP capture, replay and differential testing](DSP-Capture-Replay-and-Differential-Testing). The November 2 experimental [PR #384](https://github.com/Mainkill1/xemu/pull/384) adds opt-in GP/EP recording and isolated production replay/fuzzing; it is not merged or released. Its emulator-baseline results and incomplete external-context contract are documented separately from the current controls below.
+
 | Control | Current default / behavior | Release boundary |
 | --- | --- | --- |
 | Audio → Quality → DSP JIT engine | `audio.use_dsp_jit=true`; explicit saved false selects interpreter | Default changed by [#183](https://github.com/Mainkill1/xemu/pull/183), included in stable |

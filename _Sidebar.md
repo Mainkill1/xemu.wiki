@@ -29,6 +29,7 @@
 - [PGR2 routes](PGR2-Performance-Test-Routes)
 - [Debugging lag / hot paths](Debugging-Lag-and-Hot-Path-Analysis)
 - [Tools and commands](Debugging-Tools-and-Commands)
+- [DSP capture, replay and fuzzing](DSP-Capture-Replay-and-Differential-Testing)
 - [Development](Development)
 - [Upstream shortlist](Upstream-Work-In-Need)
 - [Wiki maintenance](Wiki-Maintenance)
