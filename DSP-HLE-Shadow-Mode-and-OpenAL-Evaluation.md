@@ -226,13 +226,20 @@ not implemented or qualified. DSP devices and their initialization remain.
 The public [test fixture and capture tools](https://github.com/Mainkill1/xemu-perf-tests/tree/75a04847cd229bd4b0bf7645e2ebf377df1e6bfd/tools/hle-audio-proof)
 generate known guest audio, capture an isolated host audio stream and record
 process CPU and memory. On a Steam Deck, the two-DSP sentinel fixture executed
-both marker programs under Default and neither under HLE on the earlier
-`8f9d36c7fbd5b6d8d4bb46c305a48e0c925bdf45` candidate. A separate
+both marker programs under Default and neither under HLE on the current
+`81ba023f4203b65a766d1c5ec16e4f878bb3f6a7` candidate. A separate
 asymmetric PCM fixture ran an active GP passthrough under JIT and compared its
 audio with the HLE output: after one shared phase alignment, all 48,000 stereo
 frames differed by at most one signed 16-bit unit. Both channels passed tone,
 gain, clipping and duration checks; the fixture also detected the old
 equal-gain monitor behavior as a negative control.
+
+A constant-predictor stereo Xbox ADPCM fixture also passed its expected
+positive left and negative right signal checks under both JIT and HLE; this is
+one compressed-audio case, not general ADPCM or game-audio qualification.
+A PGR2 HLE run did not reach its expected scene: the last captured image was a
+loading screen and the scene fingerprint timed out. The planned audio capture
+did not run, and the reason for the failed scene check is not established.
 
 In a balanced eight-run comparison of that same fixed, timer-paced fixture,
 median whole-emulator CPU was 120.90% of one core with JIT and 117.70% with
