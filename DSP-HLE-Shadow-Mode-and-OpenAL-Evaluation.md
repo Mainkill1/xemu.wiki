@@ -239,8 +239,8 @@ positive left and negative right signal checks under both JIT and HLE; this is
 one compressed-audio case, not general ADPCM or game-audio qualification.
 A PGR2 HLE run did not reach its expected scene: the last captured image was a
 loading screen and the scene fingerprint timed out. The planned audio capture
-did not run. One matching JIT control reached the scene and completed movement
-checks, making the engine choice a plausible cause; this single comparison does
+did not run. One matching JIT control reached the scene and produced movement
+screenshots, making the engine choice a plausible cause; this single comparison does
 not identify the missing behavior. The JIT diagnostic recorded nonzero stereo
 signal, but its evidence assessment was incomplete because the declared
 artifact path did not match the runner's timestamped diagnostic directory.
@@ -249,8 +249,9 @@ There is no HLE game-audio capture or parity result.
 A separate diagnostic build isolated the two processors. Public sentinel tests
 verified both switches. On one PGR2 attempt each, suppressing only GP frames
 reproduced the loading-screen timeout, while suppressing only EP frames passed
-the scene and movement checks. This identifies GP-associated behavior as the
-immediate concern for that workload; the EP-disabled run did not qualify audio.
+the scene check and produced movement screenshots. The automated checks verify
+the screenshots exist, not correct vehicle motion. This identifies GP-associated
+behavior as the immediate concern; the EP-disabled run did not qualify audio.
 A prior captured PGR2 GP frame made 32 scratch reads (2,008 bytes) and 25
 scratch writes (4,320 bytes); six writes changed data read earlier at the same
 address and length. Those results do not identify a particular required write.
