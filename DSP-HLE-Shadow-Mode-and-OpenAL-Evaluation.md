@@ -212,6 +212,37 @@ head/local changes. The live runner was `63b0f09`; final `ba7fb5e` adds parser
 tests and the reviewed admission/environment repairs, with retained records
 revalidated. Rebuilding ISO/ELF files can change hashes; record actual artifacts.
 
+## Experimental audio engine and bypass proof
+
+The unreleased [audio-engine branch](https://github.com/Mainkill1/xemu/tree/81ba023f4203b65a766d1c5ec16e4f878bb3f6a7)
+adds an Advanced audio engine selection: Default follows the existing DSP
+settings, JIT runs the existing DSP JIT, and experimental HLE skips GP and EP
+frame execution and routes the voice processor's front-left and front-right
+mixbins to the host output. Restart xemu after changing the setting. This is a
+prototype, not a replacement for general Xbox DSP programs: effects, EP
+encoding, additional output bins, DSP side effects and game compatibility are
+not implemented or qualified. DSP devices and their initialization remain.
+
+The public [test fixture and capture tools](https://github.com/Mainkill1/xemu-perf-tests/tree/75a04847cd229bd4b0bf7645e2ebf377df1e6bfd/tools/hle-audio-proof)
+generate known guest audio, capture an isolated host audio stream and record
+process CPU and memory. On a Steam Deck, the two-DSP sentinel fixture executed
+both marker programs under Default and neither under HLE on the earlier
+`8f9d36c7fbd5b6d8d4bb46c305a48e0c925bdf45` candidate. A separate
+asymmetric PCM fixture ran an active GP passthrough under JIT and compared its
+audio with the HLE output: after one shared phase alignment, all 48,000 stereo
+frames differed by at most one signed 16-bit unit. Both channels passed tone,
+gain, clipping and duration checks; the fixture also detected the old
+equal-gain monitor behavior as a negative control.
+
+In a balanced eight-run comparison of that same fixed, timer-paced fixture,
+median whole-emulator CPU was 120.90% of one core with JIT and 117.70% with
+HLE (four runs each); median peak RSS was 633,508 and 628,146 KiB respectively.
+Multiple threads can exceed 100%. This synthetic result is not game FPS,
+overall game performance, or proof of a memory saving. It does not establish
+correct playback for games or effect-heavy workloads. The asymmetric fixture's
+tested source was `81ba023f4203b65a766d1c5ec16e4f878bb3f6a7`; its emulator ELF SHA-256 was
+`0f19946ad29b887d07e584755addb5b3f98fcf48ec7333e03fdc3b6196ecc547`.
+
 ## OpenAL: useful candidate path, more contracts needed
 
 OpenAL Soft's [loopback API](https://openal-soft.org/openal-extensions/SOFT_loopback.txt)
