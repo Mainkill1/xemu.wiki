@@ -7,6 +7,8 @@ We are ready to develop narrowly scoped native DSP routines against executable i
 
 The [complete evidence package](https://github.com/Mainkill1/xemu/pull/385#issuecomment-6587533165) includes output arrays, identities, failure controls, setup failures and limitations. [Issue #383](https://github.com/Mainkill1/xemu/issues/383) retains the broader closure gates; [the tool guide](DSP-Capture-Replay-and-Differential-Testing) covers the underlying kit.
 
+The follow-on [concurrent shadow and OpenAL proof](DSP-HLE-Shadow-Mode-and-OpenAL-Evaluation) adds copied-input native execution alongside the real DSP frame, per-route coverage, partial fallback, detected candidate faults and rejected zero coverage. It also documents exact gain matches through OpenAL Soft on Deck and cloud. DSP remains authoritative; the historical isolated-process results below remain distinct.
+
 ## What the proof demonstrates
 
 ```text

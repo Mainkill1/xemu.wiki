@@ -24,6 +24,8 @@ The JIT setting selects an existing engine; it does not create the engine or sup
 
 For the November 2 executable development proof, see [HLE readiness and public DSP XISO](HLE-Readiness-and-Public-DSP-XISO-Proof): exact GP and scratch-DMA outputs, 100 capture replays, isolated native arithmetic and negative controls. This is experimental branch work, separate from the current audio defaults.
 
+The [concurrent shadow and OpenAL showcase](DSP-HLE-Shadow-Mode-and-OpenAL-Evaluation) adds live-frame/private-worker comparison with per-route coverage, fallback and injected mismatch controls. OpenAL Soft loopback matched the three synthetic gains on Deck and cloud; real effect/state and game qualification remain open. DSP still owns all live outputs.
+
 The APU is created as PCI device `mcpx-apu` and receives the Xbox RAM `MemoryRegion`. The device exposes a `0x80000` MMIO BAR with subregions for voice processing and the two DSP cores.
 
 Current layout in `mcpx_apu_realize()`:
