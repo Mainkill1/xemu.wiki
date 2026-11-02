@@ -239,7 +239,12 @@ positive left and negative right signal checks under both JIT and HLE; this is
 one compressed-audio case, not general ADPCM or game-audio qualification.
 A PGR2 HLE run did not reach its expected scene: the last captured image was a
 loading screen and the scene fingerprint timed out. The planned audio capture
-did not run, and the reason for the failed scene check is not established.
+did not run. One matching JIT control reached the scene and completed movement
+checks, making the engine choice a plausible cause; this single comparison does
+not identify the missing behavior. The JIT diagnostic recorded nonzero stereo
+signal, but its evidence assessment was incomplete because the declared
+artifact path did not match the runner's timestamped diagnostic directory.
+There is no HLE game-audio capture or parity result.
 
 In a balanced eight-run comparison of that same fixed, timer-paced fixture,
 median whole-emulator CPU was 120.90% of one core with JIT and 117.70% with
