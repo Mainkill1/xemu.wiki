@@ -246,6 +246,21 @@ signal, but its evidence assessment was incomplete because the declared
 artifact path did not match the runner's timestamped diagnostic directory.
 There is no HLE game-audio capture or parity result.
 
+A separate diagnostic build isolated the two processors. Public sentinel tests
+verified both switches. On one PGR2 attempt each, suppressing only GP frames
+reproduced the loading-screen timeout, while suppressing only EP frames passed
+the scene and movement checks. This identifies GP-associated behavior as the
+immediate concern for that workload; the EP-disabled run did not qualify audio.
+A prior captured PGR2 GP frame made 32 scratch reads (2,008 bytes) and 25
+scratch writes (4,320 bytes); six writes changed data read earlier at the same
+address and length. Those results do not identify a particular required write.
+
+The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
+describes a native reverb mode, but its implementation still executes GP code
+for handshakes and can execute EP code. It does not demonstrate complete DSP
+bypass. Its compatibility and performance claims have not been independently
+qualified here; no code was copied from it.
+
 In a balanced eight-run comparison of that same fixed, timer-paced fixture,
 median whole-emulator CPU was 120.90% of one core with JIT and 117.70% with
 HLE (four runs each); median peak RSS was 633,508 and 628,146 KiB respectively.
