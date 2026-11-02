@@ -256,6 +256,15 @@ A prior captured PGR2 GP frame made 32 scratch reads (2,008 bytes) and 25
 scratch writes (4,320 bytes); six writes changed data read earlier at the same
 address and length. Those results do not identify a particular required write.
 
+The public [GP arithmetic and DMA fixture](https://github.com/Mainkill1/xemu-perf-tests/tree/c7b1d00/tools/dsp-io-proof)
+now accepts the experimental HLE engine. On the Deck, Default/JIT passed all
+192 computed output words and the 192-word DMA comparison; HLE failed all 192
+outputs and the DMA comparison. The same expected program, input and guest
+readiness were observed in both runs. A deliberately wrong guest verdict failed
+under JIT even with correct DMA output. The fixture ISO SHA-256 was
+`9113027e234ba4784732ee4a2d16495ad14ae8a2f3d18039cc96e5cace337a4a`.
+This correctness gate has no CPU or memory performance measurement.
+
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
 for handshakes and can execute EP code. It does not demonstrate complete DSP
