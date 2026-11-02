@@ -16,6 +16,7 @@ Start here to see what this fork contains, how to use it, and what the recorded 
 | How does xemu work? | [Architecture](Architecture) · [System](System-Architecture) · [Graphics](NV2A-Graphics-Architecture) · [Audio](MCPX-APU-and-Audio) · [CPU](CPU-and-vCPU-Execution) |
 | How do I investigate or contribute? | [Development](Development) · [Methodology](Performance-Methodology) · [Upstream work](Upstream-Work-In-Need) |
 | How do I test GP/EP processing offline? | [Experimental DSP capture, replay and fuzzing tools](DSP-Capture-Replay-and-Differential-Testing) (PR #384; not merged) |
+| Is there executable proof for starting HLE work? | [Public DSP XISO, 100 replays and native arithmetic comparison](HLE-Readiness-and-Public-DSP-XISO-Proof) (experimental branches) |
 | Which fork changes are worth offering upstream? | [Contribution candidates: PR, summary and measured benefits](Upstream-Contribution-Candidates) |
 
 The latest stable checked is **v0.8.136-0-g458730bf5373**, published September 30. November main contains later audio, depth foundations, testing and CPU work; these are not automatically present in that download. [Release details](Releases-and-Main).

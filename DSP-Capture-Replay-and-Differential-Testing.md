@@ -9,6 +9,8 @@ The [source manual](https://github.com/Mainkill1/xemu/blob/8f51d2373a178e92610bb
 
 ## Available abilities
 
+The follow-on [HLE readiness and public XISO proof](HLE-Readiness-and-Public-DSP-XISO-Proof) demonstrates guest GP/DMA input/output validation, 100 isolated replays, three isolated native gain routes and intentional mismatch detection. [#385](https://github.com/Mainkill1/xemu/pull/385) adds exact-program capture selection for that workload; [xemu-perf-tests #69](https://github.com/Mainkill1/xemu-perf-tests/pull/69) contains its public source. Live game routing remains unqualified.
+
 | Tool / mechanism | Current scope |
 | --- | --- |
 | Native checkpoints | Separate JIT and interpreter state; export avoids peripheral reads with side effects; restore invalidates instruction caches |
