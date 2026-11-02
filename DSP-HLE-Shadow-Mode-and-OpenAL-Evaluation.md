@@ -1,5 +1,5 @@
 # DSP HLE shadow mode and OpenAL evaluation
-<!-- wiki-review: 2026-11-02; source=c127c00d70e1b755bd9dbad44be8317fb2d82f1d; release-availability=experimental PR branches only -->
+<!-- wiki-review: 2026-11-02; source=b44c54e3bd07ba0dd0956eb626ab565553f0780f; release-availability=experimental PR branches only -->
 
 The public DSP test now runs native gain candidates alongside the original
 emulated DSP frame, compares their outputs, and records native/fallback coverage.
@@ -9,6 +9,8 @@ still passed. OpenAL Soft loopback separately matched the same 192 outputs on
 both the Deck and cloud host.
 
 This establishes a working development process for gradually testing HLE.
+The subsequent [balanced performance campaign](https://github.com/Mainkill1/xemu/pull/386#issuecomment-6588843208) measures **81.11% lower
+native CPU cost** for the fixed gain-output/export workload on Deck.
 The DSP still owns every live output and side effect. These synthetic gains
 are not measured expensive game routes, and no game HLE or performance
 qualification follows from this result.
@@ -17,8 +19,8 @@ Reviewed November 2, 2026. Experimental, ready-for-review branches, all HOLD:
 
 | Layer | Review home | Candidate |
 | --- | --- | --- |
-| Concurrent emulator shadow | [xemu #386](https://github.com/Mainkill1/xemu/pull/386), depends on #385/#384 | `c127c00d70e1b755bd9dbad44be8317fb2d82f1d` |
-| Host validation and controls | [test #71](https://github.com/Mainkill1/xemu-perf-tests/pull/71), depends on #69 | `ba7fb5e6599568ad468e0f79a614efcaa646ca6d` |
+| Concurrent emulator shadow and fixed-work benchmark | [xemu #386](https://github.com/Mainkill1/xemu/pull/386), depends on #385/#384 | `b44c54e3bd07ba0dd0956eb626ab565553f0780f` |
+| Host validation, balanced performance and process resources | [test #71](https://github.com/Mainkill1/xemu-perf-tests/pull/71), depends on #69 | `227bf60a2c715c96bda965d1d2c172a481ddee32` |
 | Isolated OpenAL probe | [test #70](https://github.com/Mainkill1/xemu-perf-tests/pull/70), depends on #69 | `5b26766b7c76e115048475deeb22241f51bce346` |
 
 The owning [emulator PR](https://github.com/Mainkill1/xemu/pull/386) retains
@@ -78,18 +80,102 @@ sample 1: DSP `ffffff`, candidate `fffffe`. All shadow records report
 The full run recorded native leaf wall times of 990, 970 and 950 ns; the original
 whole GP/EP frame recorded 26,304,325 ns. These scopes differ, include first-use
 effects, and lack balanced repetitions: **do not divide them into a speedup**.
-Individual before/after performance timings are NOT COMPARABLE; no percentage
-improvement is established. Game cadence, tails, CPU and resource tests remain
-required before integration.
+Those original single-frame clocks are NOT COMPARABLE. The separate fixed-work
+campaign below establishes comparable route-projection costs. Game cadence,
+frame tails, audio and representative resource tests remain required before integration.
 
 Fresh focused checks: 11/11 emulator DSP targets; 32 replay/DMA subtests,
-including four shadow cases; 5/5 host/native tests; 2/2 OpenAL tests without
+including four shadow cases; 6/6 host/native tests; 3/3 benchmark tests with
+the linked worker; 3/3 actual resource-process tests; 2/2 OpenAL tests without
 skips. Independent review found no blocking worker/lifetime/OpenAL defect.
 It identified host fault-observation and inherited-environment gaps; both
 were repaired and rechecked. All retained raw shadow records pass the final
 host parser. The first live candidate lacked stats because QMP quit did not
 unrealize the device; that run remains INCOMPLETE. Reporting now occurs at a
 paused, idle APU boundary, with final validated snapshots used by the host.
+
+## CPU, memory and operation proof
+
+The headless benchmark links the production DSP block JIT and the exact native
+gain kernel used by the shadow worker. On Deck/CPU3/powersave, fixed ABBA/BAAB
+order gives 32 samples per mode, 50,000 blocks each, and 100 warmups. Each mode
+completes 1.6 million blocks and checks 307.2 million GP words plus 307.2 million
+export words. Every block computes 192 gain results and exports 768 bytes.
+Startup/warmup are excluded from these clocks; input transport, materialization,
+modeled export and verification are included.
+
+| Metric, median unless stated | DSP | Native | Improvement |
+| --- | --- | --- | --- |
+| CPU per block |7.673µs|1.449µs|81.11% lower cost|
+| Wall per block |7.714µs|1.458µs|81.10% lower cost|
+| p95 batch wall/block |11.217µs|2.113µs|81.16% lower cost|
+| p99 batch wall/block |11.270µs|2.117µs|81.22% lower cost|
+| Executable peak RSS |28,624KiB|21,258KiB|7.19MiB /25.73% lower|
+| Emulated instructions/block |588|0|Native computes192 gain results|
+
+An untimed trace counts 193 DSP instructions in each gain region; timed runs
+use the block JIT. Both busy workers use about 99.45% of one core: CPU time per
+equal work reveals efficiency. Balanced-group CPU improvements range77.88–82.14%.
+p95/p99 describe **batch-average cost/block**, not individual block/frame tails.
+
+Separate balanced hardware counters, 4 processes/mode × 50,000 blocks, show
+median 3,713,928,445→352,704,230.5 retired user-mode host instructions
+(90.50% fewer). These include loading, JIT/setup, trace and warmup; they are
+not kernel-only counts. Semantic gains and emulated instructions are different
+from these measured host hardware instructions.
+
+The original program must first match the real XISO answers. Warm repetition
+then changes only its post-halt backedge at P:1238 from 1235 to 0; the gain
+instructions remain identical. Repeat-image SHA256:
+`add7adf2c77268439bbdabb048848bcf86ef6c8f95940847f530326fa13f3d88`.
+Benchmark ELF: `610347fc3be7f12d730d6cb429e93193190d90520086f2e5dfb5174bf263f4da`.
+Native uses a modeled export, not full DSP register/IRQ/DMA emulation. This
+is a measured output/export-projection improvement, not full-state HLE qualification.
+
+Primary memory comes from executable Linux VmRSS/VmHWM. Review reproduced
+pre-exec launcher contamination in ru_maxrss; that older metric is retained
+separately, and the corrected campaign keeps the original workload/order.
+The 7.19 MiB difference concerns separate workers that can avoid a DSP context.
+Live HLE retaining DSP for fallback has **no demonstrated RAM saving**.
+
+### Measure it
+
+Build `dsp-gain-bench` from xemu branch `test/dsp-gain-shadow`; use
+`bench_gain.py` from test branch `test/dsp-shadow-runner`:
+
+```sh
+python3 bench_gain.py --worker /absolute/path/to/dsp-gain-bench \
+  --guest-report /path/to/passing/report.json --program-header program.h \
+  --output /path/to/new-performance --iterations 50000 --warmup 100 \
+  --pairs 16 --cpu 3
+```
+
+A loader wrapper requires `--worker-binary /path/to/actual/ELF`. Reports retain
+every sample, both program identities, executable/input/runner hashes, cold
+setup cost, checked words, exports, operations and CPU/memory data. Exact work
+and counters must match requested iterations before campaign completion.
+
+### Whole-emulator shadow cost
+
+`run_guest.py --resources` separately records child-only CPU and samples
+executable VmHWM every 50 ms. Compare with/without `--shadow` in fixed balanced
+order. Current Deck/OpenGL/JIT/dummy-audio results, 4 runs per condition:
+
+| Launch-through-quit median | Off | On | Interpretation |
+| --- | --- | --- | --- |
+| CPU seconds |18.448685|18.542938|+0.51% observed cost; inconclusive|
+| Wall seconds |11.089476|11.089378|Essentially unchanged at this resolution|
+| Sampled peak RSS,KiB |633,564|630,956|No memory-saving claim|
+| One-core-scale CPU usage |167.24%|166.30%|Multithreaded process|
+
+All guest GP/DMA checks pass; on runs compare 192 native words with DSP still
+authoritative. CPU ranges overlap: off 18.221–19.532 s; on 18.244–20.614 s. Boot,
+polling and 50 ms exit observation dominate this test. Row 5 was interrupted by
+a full Deck filesystem during private HDD copying; five rows/failure were
+retained, generated task-owned HDD copies removed, then remaining rows resumed
+unchanged. Original user HDD stayed untouched. The interruption and variation
+prevent a conclusive observer-overhead estimate; **no net live emulator
+speedup is established**. Whole-game FPS/audio/state/tail qualification remains open.
 
 ## Run the shadow proof
 
