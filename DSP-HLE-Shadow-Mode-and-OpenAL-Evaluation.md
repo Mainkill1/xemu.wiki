@@ -409,6 +409,22 @@ The candidate does not send predicted audio to the user or establish a
 speedup. Full EP control state, DMA, interrupts, other programs and HLE game
 audio remain unqualified.
 
+The recorder can capture up to 64 consecutive frames with
+`XEMU_EP_REPLAY_COUNT`. A PGR2 Deck run with recorder commit `2024d02a03`
+produced 64 private captures and every frame replayed independently. Fifty-three
+frames had seven transactions; eleven had an additional 96-byte scratch
+read before the usual mixer overlay. The sequence exposed a six-frame program
+counter and a two-slot buffer toggle; the earlier single-frame assumption
+about those fields was wrong for 53 frames. Candidate `936646a5d0` accounts
+for these transitions and checks all eight observed mutable P-memory words.
+Its actual native shadow code matched all 32,768 FIFO samples, 114,944 XRAM
+words and 512 checked P-memory words across the 64 offline captures. All 64
+FIFO frames contained nonzero output. This is one short captured game sequence,
+not a general EP implementation or proof of hardware parity. The recorder job
+was `audio-pgr2-ep-frame-sequence-20261103-v1` and its executable SHA-256 was
+`65fbd2c1ea6bbe859c28b6a57aaa8a2274cd72d9e27f49ffd02186e90e36d1b5`.
+Live qualification of the revised shadow remains pending.
+
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
 for handshakes and can execute EP code. It does not demonstrate complete DSP
