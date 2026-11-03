@@ -258,7 +258,7 @@ address and length. Those results do not identify a particular required write.
 Six 128-byte writes in that captured frame were spaced 2,048 bytes apart;
 four nonzero payloads matched post-frame mixbuf blocks, not any pre-frame
 mixbuf block. The other two writes were silent and do not identify a channel.
-That is evidence for one frame, not a general routing or audio-parity proof.
+Across the same capture, all 19 nonzero scratch-write payloads matched post-frame XRAM; 18 had unique matches and one had multiple matches. The other six writes were all zero. This is a correlation from one frame, not a general routing, loading-stall, or audio-parity proof.
 
 Across a separate instrumented PGR2 JIT run, including boot, the GP performed
 8,794,798 scratch reads and 7,099,035 scratch writes. The counting build passed
