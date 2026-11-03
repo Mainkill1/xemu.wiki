@@ -318,9 +318,14 @@ locally mutated replays, plus 160 comparisons in the earlier six-output corpus.
 Both corpora derive from captured emulator frames with fixed recorded scratch
 reads. The game assets and raw recordings are private, and neither those
 checks nor this single instrumented game run show hardware parity, complete
-audio, or a speedup. The two live runs did not count nonzero route outputs, so
-their match totals alone do not establish how often signal-bearing data was
-tested. A later branch revision adds that separate count.
+audio, or a speedup. A third Deck run with commit `1b2e3f3975` and executable
+SHA-256 `f9773c5e35f87af2a32c98c7d0112b51b3563e7f396d54f0d3c7449af7e0b3c9`
+added a nonzero-route counter. At the last report, it showed 1,085,816
+matches and zero mismatches, but **zero matched routes with nonzero output**.
+Consequently the live comparisons establish only silent-route parity for
+this workload. Signal-bearing arithmetic was exercised by the varied-input
+replays, not demonstrated by these game runs. The third job was
+`audio-pgr2-gp-decimate-nonzero-20261103-v1`.
 
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
