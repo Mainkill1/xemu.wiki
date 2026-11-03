@@ -24,6 +24,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP filter-entry handoff | `gp-frame-entry-project.h`, `gp_frame_filter_entry_project` (**worktree-only**) | Project `0x33` to `0x185` for odd X:`0x84`; even values are rejected. |
 | GP first-filter bridge | `gp-filter-hle.c`, `gp_filter_hle_start_verified`, `gp_filter_hle_tail_verified` (**worktree-only changes**) | Bridge the first filter's entry and tail to existing native slices in offline strict replay. |
 | GP eight-channel filter | `gp-filter-hle.c` and `gp-frame-entry-project.h`, `gp_filter_transition_project` (**worktree-only changes**) | Generalize first/tail handling across eight channels and project seven active-channel transitions. Inactive channels remain unqualified. |
+| GP meter entry | `gp-frame-entry-project.h`, `gp_frame_meter_entry_project` (**worktree-only**) | Project post-filter setup for odd and even control paths before the meter. |
 
 Filter admission, from the committed file:
 
@@ -102,7 +103,9 @@ The 33-cycle filter-entry handoff matched **16/16** captured states, **4,096/4,0
 
 The first-filter bridge matched **16/16** captured states and **2,048/2,048** synthetic audio/history/accumulator cases at each of its start and tail boundaries. All **16/16** mixed full frames matched and still needed **29,524 DSP steps** total. At that stage strict replay completed the first 32-sample filter with zero DSP steps and stopped at `0x1c4`. The 64-process test used **3.598 s CPU**, **3.717 s wall** and **150,232 KiB** maximum child peak RSS.
 
-The later eight-channel run matched **112/112** transitions, **112/112** first-sample states and **112/112** tail states; 128 synthetic variants per check produced **43,008** full-state matches. Strict replay completed eight filters and seven transitions per frame across 16 frames with zero DSP steps, then stopped at `0x417`. It recorded **288 filter calls with nonzero output**—not 288 channels or frames. All **16/16** mixed frames matched, with **21,684 DSP steps** still needed. The combined test used **27.168 s CPU**, **27.501 s wall** and **150,892 KiB** maximum child peak RSS. JIT remains the offline state/reference backend; this is not hardware or speedup proof.
+The eight-channel run matched **112/112** transitions, **112/112** first-sample states and **112/112** tail states; 128 synthetic variants per check produced **43,008** full-state matches. At that stage strict replay completed eight filters and seven transitions per frame across 16 frames with zero DSP steps, then stopped at `0x417`. It recorded **288 filter calls with nonzero output**—not 288 channels or frames. All **16/16** mixed frames matched, with **21,684 DSP steps** still needed. The combined test used **27.168 s CPU**, **27.501 s wall** and **150,892 KiB** maximum child peak RSS.
+
+The later meter-entry projection matched **16/16** captured and **4,096/4,096** synthetic control/count/address/accumulator states, including odd and even paths; **16/16** mixed frames matched. Strict replay completed eight filters and one native meter per frame with zero DSP steps, then stopped at `0x43e`; mixed frames still needed **21,444 DSP steps**. The combined test used **2.773 s CPU**, **2.878 s wall** and **150,888 KiB** maximum child peak RSS. JIT remains the offline state/reference backend; this is not hardware or speedup proof.
 
 ## Compact resource reference
 
