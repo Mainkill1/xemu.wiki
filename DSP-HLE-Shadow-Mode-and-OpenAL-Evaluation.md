@@ -331,6 +331,8 @@ Branch commits [`be6f8909f3`](https://github.com/Mainkill1/xemu/commit/be6f8909f
 
 In that private sequence, execution-time DMA descriptors reproduced the destination and length of all 400 recorded scratch writes. After resolving the mix-buffer alias, their payloads matched the recorded **post-frame** XRAM; only 96 also matched entry XRAM. None of the 304 nonzero write payloads exactly matched any recorded scratch-read payload, while the four decimation positions were silent in all 16 frames. These observations show which outputs need further native computation; using the recorded post-state as an oracle is not an implementation or a hardware test.
 
+The branch also contains a [bounded 16-sample GP feedback helper](https://github.com/Mainkill1/xemu/blob/3c450f1ee3/hw/xbox/mcpx/apu/dsp/gp-feedback-hle.h). A private instruction-stepped replay of 16 PGR2 frames produced 176 calls with nonzero output: the production helper matched all 2,816 samples and final feedback states. Replay I/O and serialized post-state fields matched apart from cycle budget, which instruction stepping does not model. Twelve additional synthetic input/coefficient variants matched the JIT; a synthetic vector is checked into the unit test. The helper rejects saturation and invalid inputs, is not connected to live execution, and does not establish game-audio parity, hardware accuracy, or a speedup. Raw game-derived state remains private.
+
 The same experimental branch also has an opt-in **eight-channel filter-frame
 shadow**. Set `XEMU_GP_FILTER_FRAME_SHADOW=1` with the JIT engine to compare
 private 32-sample outputs, eight history words, and the last-input temporary
