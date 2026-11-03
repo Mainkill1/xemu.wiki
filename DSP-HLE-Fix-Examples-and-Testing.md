@@ -1,0 +1,92 @@
+# DSP HLE fixes: examples and testing
+
+**Experimental development work, not a complete DSP replacement.** The running xemu HLE mode still uses the DSP JIT for unsupported work. Some files below are uncommitted worktree-only changes, unavailable at public source links. A match against xemu's JIT is not Xbox-hardware, Dolby, 5.1 or full game-audio proof.
+
+[Operation and DSP-PC inventory](DSP-HLE-Operation-Inventory) · [Current results and complete measurement tables](DSP-HLE-Shadow-Mode-and-OpenAL-Evaluation)
+
+## Fix examples
+
+These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs identify instructions in an identified emulated program; they are not guest audio API command IDs.
+
+| Fix | Location | Purpose and limit |
+| --- | --- | --- |
+| Program and filter guard | [`gp-filter-hle.c`](https://github.com/Mainkill1/xemu/blob/bb0de1e40c44aedbfccdcb699be48b80247bdfd6/hw/xbox/mcpx/apu/dsp/gp-filter-hle.c), `gp_filter_hle_try_run` | Admit a known program and selected filter positions; otherwise keep the DSP route. |
+| Saturated 24-bit gain | `gp-gain-hle.h`, `gp_gain_hle` (**worktree-only**) | Compute 16 output samples in native code, staging output until input validation succeeds. |
+| Native EP program validation | `ep-native-engine.h`, `ep_native_engine_validate_program` (**worktree-only**) | Clear prior approval before checking current program memory; changes revoke verification. |
+| Transactional EP FIFO | `ep-native-engine.h`, `ep_native_engine_process_fifo` (**worktree-only**) | Stage engine state and PCM; commit the staged state only after the all-or-nothing FIFO callback succeeds. |
+| DMA side effects | `dsp-replay.c`, `dsp_replay_native_dma_start` (**worktree-only changes**) | Invoke the existing peripheral and re-read state before restoring it, so DMA changes are preserved. |
+| GP frame entry | `gp-frame-entry-project.h`, `gp_frame_entry_project` (**worktree-only**) | Project one guarded start-frame acknowledgement in offline replay. Strict replay next reaches an unhandled PC. |
+
+Filter admission, from the committed file:
+
+```c
+if (!hle || cycles != 1000 || cpu->pc < 0x185 || cpu->pc > 0x413) {
+    return false;
+}
+```
+
+Gain saturation, from the uncommitted `gp-gain-hle.h`:
+
+```c
+int64_t word = gp_mix2_floor_shift(product, 24);
+word = word < -0x800000 ? -0x800000 :
+       word > 0x7fffff ? 0x7fffff : word;
+staged[i] = (uint32_t)word & 0xffffff;
+```
+
+Program validation, from the uncommitted `ep-native-engine.h`:
+
+```c
+engine->program_verified = false;
+if (!check) {
+    return false;
+}
+engine->program_verified = check(opaque, engine->state.jit.pram);
+```
+
+A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
+
+## Run focused tests
+
+The following commands require the **experimental worktree and an existing configured `build/`**. Some targets and scripts below are uncommitted and will not exist at the public commit. Build configuration and DSP provider dependencies follow the local project setup.
+
+```sh
+ninja -C build test-xbox-ep-mix-hle test-xbox-ep-native-engine \
+  test-xbox-gp-gain-hle test-xbox-gp-mac-hle test-xbox-mcpx-apu-dsp-replay
+build/test-xbox-ep-mix-hle
+build/test-xbox-ep-native-engine
+build/test-xbox-gp-gain-hle
+build/test-xbox-gp-mac-hle
+```
+
+Use **existing private captures** for replay; they can contain game program and audio data. The strict mode stops at the first unhandled operation instead of executing a DSP instruction, but still constructs a JIT backend for state and DMA.
+
+```sh
+build/test-xbox-mcpx-apu-dsp-replay --replay-gp-hle-strict /path/to/private/gp-frame
+build/test-xbox-mcpx-apu-dsp-replay --replay-native-ep-candidate /path/to/private/ep-frame
+build/test-xbox-mcpx-apu-dsp-replay --replay-native-ep-sequence \
+  --repeat 100 /path/to/private/ep-frame.bin.*
+```
+
+Offline DSP-vs-native synthetic checks require private host-ABI GP pairs and use the DSP JIT as the reference. Rejected cases are unsupported, not matches.
+
+```sh
+build/test-xbox-mcpx-apu-dsp-replay --fuzz-gp-gain /path/to/private/gain-pairs --variants 4096
+build/test-xbox-mcpx-apu-dsp-replay --fuzz-gp-mac /path/to/private/mac-pairs --variants 4096
+build/test-xbox-mcpx-apu-dsp-replay --fuzz-gp-decimate /path/to/private/decimate-pairs --variants 4096
+```
+
+The captured GP frame-entry comparison matched 16/16 entries against four DSP steps and 16/16 mixed native/stepped full frames. Those full frames still required **30,980 DSP steps** total; the combined test used **0.719 s CPU**, **0.736 s wall** and at most **31,056 KiB** sampled RSS. This is not a game or speed comparison.
+
+## Compact resource reference
+
+These measurements have different scopes and are not interchangeable. The following earlier results are retained for context, not proof of current-head performance:
+
+| Offline test | Median CPU | Sampled process peak RSS | Scope |
+| --- | ---: | ---: | --- |
+| EP standalone mixer, 256 stereo frames | 2.6056 µs/block | 1,612 KiB | Native-only fixture, five runs; no DSP baseline. |
+| GP gain, 16 samples | 0.7893 µs/projection | 1,776 KiB | Native full-state projection, fixed input; no DSP baseline. |
+| GP multiply-accumulate, 16 samples | 0.7797 µs/projection | 1,804 KiB | Native full-state projection, fixed input; no DSP baseline. |
+| EP verified 64-frame chain | 36.32 µs/frame | 30,004 KiB | Linked replay process, including verification; no DSP execution or baseline. |
+
+A separate synthetic FIFO microbenchmark measured **86.86 → 115.39 ns/write**, an increase of **28.52 ns / 32.83% cost**, with mock dirty marking. It is not an overall emulator or game comparison. See the [overview](DSP-HLE-Shadow-Mode-and-OpenAL-Evaluation) for all workloads, earlier results, variations and limitations.

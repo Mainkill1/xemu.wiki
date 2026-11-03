@@ -32,6 +32,8 @@
 - [DSP capture, replay and fuzzing](DSP-Capture-Replay-and-Differential-Testing)
 - [HLE readiness and public XISO proof](HLE-Readiness-and-Public-DSP-XISO-Proof)
 - [Concurrent DSP shadow and OpenAL proof](DSP-HLE-Shadow-Mode-and-OpenAL-Evaluation)
+- [DSP HLE operation inventory](DSP-HLE-Operation-Inventory)
+- [DSP HLE fix examples and testing](DSP-HLE-Fix-Examples-and-Testing)
 - [Development](Development)
 - [Upstream shortlist](Upstream-Work-In-Need)
 - [Wiki maintenance](Wiki-Maintenance)

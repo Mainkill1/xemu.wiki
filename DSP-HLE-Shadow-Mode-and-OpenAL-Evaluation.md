@@ -12,6 +12,13 @@
 | Does OpenAL provide DSP emulation? | No. A standalone loopback probe matched a small gain test; integration and game behavior are untested. |
 | Can users try this now? | No. The work is on experimental branches and remains on hold. |
 
+## Route and code guides
+
+| Guide | Contents |
+| --- | --- |
+| [DSP HLE operation inventory](DSP-HLE-Operation-Inventory) | Identified GP/EP operations, program PCs, implementation and limits. |
+| [HLE fix examples and testing](DSP-HLE-Fix-Examples-and-Testing) | Short source examples, test commands and compact measurements. |
+
 ## What is implemented
 
 | Area | Experimental behavior | Limitation |
@@ -52,7 +59,8 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | QEMU guest-RAM FIFO test | Passed monitor and AC97 paths, split-page output and invalid late-span checks. | Focused QEMU RAM test; not full live-path or game-audio validation. |
 | Offline GP gain captures | **80/80** full CPU and memory-state pairs matched across **16** private files; all 80 inputs and outputs were nonzero, with zero rejections or mismatches. | Both states' full program SHA-256 values were checked. Identity checks do not establish hardware correctness. The private pair format is host-ABI-specific. |
 | Offline GP multiply-accumulate captures | **192/192** full-state pairs matched across **16** private files, all with nonzero input and output. | Program identity was verified. This is an offline JIT-free harness, not proof of game compatibility or speedup. |
-| Strict offline GP replay | **0/16** saved frames completed: each stopped at unhandled PC `0x2b`, before any DSP steps or native operations. Combined test: **0.206 s CPU**, **0.211 s wall**, **27,252 KiB** peak RSS. | `--replay-gp-hle-strict` stops instead of stepping the DSP when a projection is missing. It still constructs a JIT backend for state and DMA. This is not playback or performance evidence; full DSP bypass remains unfinished. |
+| Offline GP frame-entry projection | **16/16** captured entry states and **16/16** mixed native/stepped full frames matched. The latter still required **30,980 DSP steps**. | Worktree-only and offline. Strict replay now reaches unhandled PC `0x2d`; full bypass remains unfinished. |
+| Strict offline GP replay, earlier run | **0/16** saved frames completed: each stopped at unhandled PC `0x2b`, before any DSP steps or native operations. Combined test: **0.206 s CPU**, **0.211 s wall**, **27,252 KiB** peak RSS. | `--replay-gp-hle-strict` stops instead of stepping the DSP when a projection is missing. It still constructs a JIT backend for state and DMA. This is not playback or performance evidence; full DSP bypass remains unfinished. |
 | OpenAL loopback | Cloud and Deck each matched all **192 gain outputs**. | A standalone probe can reproduce this simple gain case. No game or performance benefit is established. |
 
 ## Offline DSP-versus-HLE fuzz checks
