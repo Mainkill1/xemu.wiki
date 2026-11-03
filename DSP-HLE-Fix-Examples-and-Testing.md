@@ -29,6 +29,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP final meter exit | `gp-frame-entry-project.h`, `gp_meter_final_project` (**worktree-only**) | Write the last meter and restore loop/stack state when LC = 1. |
 | GP post-meter dispatch | `gp-frame-entry-project.h`, `gp_post_meter_dispatch_project` (**worktree-only**) | Guard the X:`0x1df` = 3 route and project stack setup to `0x8d1`; other control routes remain unsupported. |
 | GP post-meter DMA return | `gp-frame-entry-project.h`, `gp_dma_return_project` (**worktree-only**) | Project `0x8d9` to `0x8df`; replay writes the verified DMA next-block through the existing peripheral before the native sequence. |
+| GP DMA return to gain | `gp-frame-entry-project.h`, `gp_dma_to_gain_project` (**worktree-only**) | Set six address-modulo registers and load the gain buffer pointer before the native gain entry at `0x493`. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -139,6 +140,8 @@ The post-meter dispatch matched **16/16** saved states and **4,096/4,096** varie
 The later DMA return matched **16/16** saved pairs and **4,096/4,096** varied states against four stepped DSP JIT instructions. All **16/16** mixed frames matched with **20,628 DSP steps** remaining. Strict partial frames executed the return and second native DMA sequence—**32–33 sequence transactions per frame**—with zero DSP steps, then stopped at `0x8e7`. The guard rejects nonzero accumulator upper bits, changed instructions and DMA not stopped/frozen; fuzz exposed the accumulator pointer mismatch. The 48-process campaign used **1.426 s CPU**, **1.451 s wall** and **31,276 KiB** maximum child peak RSS. Live HLE remains JIT-backed; no hardware or speedup proof.
 
 The newer native-state replay candidate constructs no DSP JIT. Against a separate JIT-backed reference, **16/16** saved partial-frame snapshots, errors, statistics and ordered DMA I/O matched; both stop at `0x8e7`, with zero candidate DSP steps. The first test incorrectly required 32 transactions for every frame and failed on a frame with 33; after correction, all 16 passed. The final campaign included 16 dual-path tests and 16 separate JIT strict checks: **0.427 s CPU**, **0.438 s wall** and **27,608 KiB** maximum child peak RSS. These are partial frames and combined test costs, not playback or a performance comparison.
+
+The later DMA-to-gain projection matched **16/16** saved and **4,096/4,096** varied states against 12 stepped JIT instructions. **16/16** native-state partial-frame comparisons matched without a candidate JIT; strict replay executed the first gain then stopped at `0x498`. **16/16** mixed full frames matched with **20,436 DSP steps** remaining. The 80-process campaign used **2.189 s CPU**, **2.226 s wall** and **30,988 KiB** maximum child peak RSS; this is not a performance comparison.
 
 ## Compact resource reference
 
