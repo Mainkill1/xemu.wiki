@@ -27,6 +27,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP meter entry | `gp-frame-entry-project.h`, `gp_frame_meter_entry_project` (**worktree-only**) | Project post-filter setup for odd and even control paths before the meter. |
 | GP meter transition | `gp-frame-entry-project.h`, `gp_meter_transition_project` (**worktree-only**) | Store the completed meter and prepare the next channel. |
 | GP final meter exit | `gp-frame-entry-project.h`, `gp_meter_final_project` (**worktree-only**) | Write the last meter and restore loop/stack state when LC = 1. |
+| GP post-meter dispatch | `gp-frame-entry-project.h`, `gp_post_meter_dispatch_project` (**worktree-only**) | Guard the X:`0x1df` = 3 route and project stack setup to `0x8d1`; other control routes remain unsupported. |
 
 Filter admission, from the committed file:
 
@@ -129,7 +130,9 @@ The later meter-entry projection matched **16/16** captured and **4,096/4,096** 
 
 The meter channel transition matched **80/80** private captured pairs and **20,480/20,480** varied states against six stepped DSP JIT instructions per case. The 80-process test used **5.650 s CPU**, **5.682 s wall** and **30,596 KiB** maximum child peak RSS. At that stage a strict partial-frame test passed assertions on **16/16** saved frames, then stopped at final meter exit `0x43e`.
 
-The later final-exit projection matched **16/16** saved pairs and **4,096/4,096** varied states against four stepped DSP JIT instructions. Strict partial frames passed **16/16** with six meter calls, five transitions and one final exit each, zero DSP steps, then stopped at `0x422`. **16/16** mixed full frames matched with **20,900 DSP steps** remaining. The 48-process campaign used **1.395 s CPU**, **1.422 s wall** and **31,116 KiB** maximum child peak RSS. This is not a completed strict frame, hardware validation or speedup proof.
+The final-exit projection matched **16/16** saved pairs and **4,096/4,096** varied states against four stepped DSP JIT instructions. At that stage strict partial frames passed **16/16** with zero DSP steps, then stopped at `0x422`. **16/16** mixed full frames matched with **20,900 DSP steps** remaining. The 48-process campaign used **1.395 s CPU**, **1.422 s wall** and **31,116 KiB** maximum child peak RSS.
+
+The newer post-meter dispatch matched **16/16** saved states and **4,096/4,096** varied states against 13 stepped DSP JIT instructions. **16/16** mixed frames matched with **20,692 DSP steps** remaining. All 16 strict partial frames reached the second native DMA stop/freeze with zero DSP instructions, then stopped at `0x8d9`. The 48-process campaign used **2.146 s CPU**, **2.170 s wall** and **31,216 KiB** maximum child peak RSS. Live HLE still uses JIT; this is not hardware validation or speedup proof.
 
 ## Compact resource reference
 
