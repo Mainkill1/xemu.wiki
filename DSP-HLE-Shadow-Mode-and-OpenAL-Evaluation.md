@@ -289,7 +289,7 @@ effect, not performance; bare Xbox hardware has not been tested.
 
 ### Live shadow check for one GP decimation route
 
-The experimental [audio-engine branch](https://github.com/Mainkill1/xemu/tree/e421efc967)
+The experimental [audio-engine branch](https://github.com/Mainkill1/xemu/tree/1b2e3f3975)
 contains a read-only shadow comparison for four decimation routes of one
 identified GP program. Set `XEMU_GP_DECIMATE_SHADOW=1` and use the JIT engine.
 For supported states it predicts private samples, observes actual scratch DMA
@@ -307,12 +307,20 @@ showed 180,895 recognized frames skipped, 38,657 frames with other program
 identities, and no invalidated frames. Screenshot checks establish capture
 presence, not motion or audio correctness. The early candidate supported only
 the six-output phase; the subsequent `e421efc967` adds five-output phases and
-20-byte DMA checks. That newer code matched 320 route comparisons across 80
+20-byte DMA checks. A second Deck run with that commit and executable SHA-256
+`f7aa4f31bc6a6fdc7d698137db9369e9e063c227ad07a8de9df0840cf5b991cb`
+reported **1,085,624 matching routes, zero mismatches, and no skipped frames
+among 271,406 recognized frames** at its last periodic record. Its runner job
+was `audio-pgr2-gp-decimate-allphases-20261103-v1`; 38,593 earlier frames used
+other program identities. Its screenshot checks likewise establish capture
+presence only. That candidate also matched 320 route comparisons across 80
 locally mutated replays, plus 160 comparisons in the earlier six-output corpus.
 Both corpora derive from captured emulator frames with fixed recorded scratch
 reads. The game assets and raw recordings are private, and neither those
 checks nor this single instrumented game run show hardware parity, complete
-audio, or a speedup. The newer candidate still needs its own live game run.
+audio, or a speedup. The two live runs did not count nonzero route outputs, so
+their match totals alone do not establish how often signal-bearing data was
+tested. A later branch revision adds that separate count.
 
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
