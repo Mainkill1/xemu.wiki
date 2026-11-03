@@ -1,6 +1,8 @@
 # DSP HLE: status, tests and OpenAL
 
-**Status: experimental and incomplete.** The audio-engine branch has a Default / JIT / HLE selector and guarded native implementations for selected DSP work. Other work still uses the DSP JIT. Full DSP bypass, correct game audio and a game speedup have not been proven. This is **not ready for user testing**.
+**Status: experimental and incomplete.** The audio-engine branch has a Default / JIT / HLE selector and guarded native implementations for selected DSP work. The running xemu HLE mode still uses the DSP JIT. Full DSP bypass, correct game audio and a game speedup have not been proven. This is **not ready for user testing**.
+
+**Current direction:** Build JIT-free HLE using existing captured DSP commands and offline comparisons. No further live-game campaigns are planned. The last active Deck run finished after the runner refused a stop request; no new live-game runs were started after this direction.
 
 | Question | Current answer |
 | --- | --- |
@@ -19,6 +21,7 @@
 | GP filter, meter and delay | Guarded native operations run for recognized states. | These are selected paths, not a complete GP implementation. |
 | GP block dispatcher | Opt-in experiment attempts native operations at JIT block boundaries. | An initial Deck run froze; two handoff diagnostics completed. Keep on hold; JIT fallback remains. |
 | Shadow comparison | Compares native results with DSP results while the DSP remains authoritative. | A match covers only the observed inputs and states. |
+| Offline EP mixer | Uncommitted exporter, batch script and standalone native fixture runner test existing captures. | The standalone runner does not load or execute the DSP JIT; this does not make xemu's HLE mode JIT-free. |
 
 The current work is on the [audio-engine branch](https://github.com/Mainkill1/xemu/tree/feature/audio-hle-engine-control). These features are not a released HLE engine.
 
@@ -33,6 +36,7 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | GP block Deck game, no yield | Watchdog stopped an unresponsive run after **88.7 s**; scene and audio capture were not reached. | The experimental block path is not qualified. |
 | GP block Deck game, lock-yield diagnostic | Completed in **237.72 s**; declared scene checks passed and runner evidence was complete. Last periodic report: **2,830,000 native calls**, **432,024,051 guest cycles**. | The artificial yield supports lock starvation as a hypothesis and shows native-path reachability. It does not prove full audio parity or performance. |
 | GP block Deck game, voice-lock handoff | OpenGL diagnostic completed in **237.20 s**; declared screen checks passed and runner evidence was complete. Last periodic report: **2,910,000 native calls**, **444,421,709 guest cycles**. | Uncommitted and unqualified. Two earlier Vulkan attempts did not reach the scene. |
+| Offline EP mixer captures | **78/80** structurally supported captures matched PCM, mixed words and meters; **64** matching frames had nonzero PCM. **2** transition frames were unsupported. | Each matched case checks 512 PCM samples, 512 mixed words and 4 meters. **14** matching frames have an unrecognized serving identity; matching output alone does not authorize bypass. |
 | OpenAL loopback | Cloud and Deck each matched all **192 gain outputs**. | A standalone probe can reproduce this simple gain case. No game or performance benefit is established. |
 
 ## CPU and memory measurements
@@ -47,6 +51,10 @@ These are **different workloads**, not one benchmark. CPU percentages use one CP
 | Deck whole-emulator shadow fixture, sampled peak RSS | Shadow off 633,564 KiB | Shadow on 630,956 KiB | −0.41% | Not evidence of a memory saving. |
 | Earlier Deck timer-paced audio fixture, process CPU | JIT 120.90% of one core | HLE 117.70% | −3.20 percentage points | Four runs per mode on an older implementation; not a game comparison. |
 | Earlier Deck timer-paced audio fixture, peak RSS | JIT 633,508 KiB | HLE 628,146 KiB | −0.85% | Synthetic fixture; no demonstrated game memory saving. |
+| Offline EP mixer on Ryzen AI Max+ 395/Linux, CPU | No matched DSP baseline | Native **2.6056 µs** per 256-stereo-frame block | Not comparable | One nonzero captured fixture; five runs of 200,000 repeats; startup excluded. |
+| Offline EP mixer on the same host, median sampled peak RSS | No matched DSP baseline | Native **1,612 KiB** | Not comparable | Standalone runner only; no game memory-saving claim. |
+
+The existing capture metadata records **8 or 9 DSP slice calls** and **8,589–8,783 guest cycles**. Guest cycles are not host CPU time. The native runner links only libc and does not load or execute the DSP JIT.
 
 ### Offline GP replay
 
@@ -68,9 +76,9 @@ See the [research evidence archive](DSP-HLE-Research-Evidence-Archive) for exact
 
 ## What remains
 
-1. Fix the Deck hang and cover the remaining GP and EP behavior, including DMA, interrupts, state and fallback.
-2. Compare real game audio against the DSP path, including effects and synchronization.
-3. Run matched XISO and representative game comparisons with CPU, memory, cadence and frame-time measurements.
+1. Complete JIT-free GP and EP behavior using the existing captures, including DMA, interrupts and state; investigate the two unsupported transitions and unknown program identities.
+2. Compare native audio with recorded DSP outputs, including effects and synchronization; retain JIT fallback until behavior is proven.
+3. Develop matched offline CPU and memory comparisons. XISO timing and game performance remain unqualified; no new live-game campaigns are planned.
 4. Validate any OpenAL effect against the corresponding Xbox behavior before considering integration.
 
 ## Testing and related work
@@ -78,6 +86,7 @@ See the [research evidence archive](DSP-HLE-Research-Evidence-Archive) for exact
 | Resource | Purpose |
 | --- | --- |
 | [Capture, replay and differential testing](DSP-Capture-Replay-and-Differential-Testing) | Record inputs and compare DSP state and outputs offline. |
+| Uncommitted offline tools | `scripts/dsp-ep-mix-replay.py` batches captures; `test-dsp-replay --export-ep-mix` exports a fixture; `test-xbox-ep-mix-hle --fixture ... --repeat ...` runs it without the JIT. |
 | [Public DSP XISO proof](HLE-Readiness-and-Public-DSP-XISO-Proof) | Run the public guest fixture and replay checks. |
 | [OpenAL probe instructions](https://github.com/Mainkill1/xemu-perf-tests/blob/5b26766b7c76e115048475deeb22241f51bce346/tools/dsp-io-proof/OPENAL.md) | Run the separate loopback experiment. |
 | [Test-kit issue #383](https://github.com/Mainkill1/xemu/issues/383) | DSP testing work and remaining validation. |
