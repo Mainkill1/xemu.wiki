@@ -17,7 +17,7 @@
 | Audio engine selection | Advanced settings offer Default, JIT and HLE; a restart is required. | HLE is incomplete and can fall back to JIT. |
 | EP mixer | A guarded native route serves matching program states. | Other programs and unsupported states use JIT; audio parity is not established. |
 | GP filter, meter and delay | Guarded native operations run for recognized states. | These are selected paths, not a complete GP implementation. |
-| GP block dispatcher | Opt-in experiment attempts native operations at JIT block boundaries. | Steam Deck game runs froze; keep this experiment on hold. |
+| GP block dispatcher | Opt-in experiment attempts native operations at JIT block boundaries. | An initial Deck run froze; an artificial lock-yield diagnostic completed. Keep on hold. |
 | Shadow comparison | Compares native results with DSP results while the DSP remains authoritative. | A match covers only the observed inputs and states. |
 
 The current work is on the [audio-engine branch](https://github.com/Mainkill1/xemu/tree/feature/audio-hle-engine-control). These features are not a released HLE engine.
@@ -30,7 +30,8 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | Fixed gain workload on Deck | Native median CPU cost **1.449 µs/block**, DSP **7.673 µs/block**: **81.11% lower**. | A synthetic output/export workload improved; this is not a game speedup or full DSP equivalence. |
 | EP live shadow in PGR2 | Last periodic report: **25,176 matches**, including **24,041 nonzero**, with zero reported mismatches. | Observed projections matched while DSP output remained authoritative. Unknown programs were skipped. |
 | GP block replay | **16 captured frames matched**, including **702 native calls** and **104,376 projected guest cycles**. | The captured offline inputs matched; this does not prove live-game stability. |
-| GP block Deck game | Watchdog stopped an unresponsive run; the scene and audio capture were not reached. | The experimental block path is not qualified. |
+| GP block Deck game, no yield | Watchdog stopped an unresponsive run after **88.7 s**; scene and audio capture were not reached. | The experimental block path is not qualified. |
+| GP block Deck game, lock-yield diagnostic | Completed in **237.72 s**; declared scene checks passed and runner evidence was complete. Last periodic report: **2,830,000 native calls**, **432,024,051 guest cycles**. | The artificial yield supports lock starvation as a hypothesis and shows native-path reachability. It does not prove full audio parity or performance. |
 | OpenAL loopback | Cloud and Deck each matched all **192 gain outputs**. | A standalone probe can reproduce this simple gain case. No game or performance benefit is established. |
 
 ## CPU and memory measurements
@@ -54,9 +55,11 @@ Ryzen AI Max+ 395/Linux, 16 captured frames, balanced ABBA/BAAB, two runs per mo
 | --- | ---: | ---: | ---: | --- |
 | Meter continuation | 46.594 → 46.068 ms | −0.27%; range −6.86% to +10.51% | 30,866 → 30,872 KiB (+0.02%) | No speedup established. |
 | Delay continuation | 45.343 → 46.076 ms | −1.06%; range −6.42% to +5.10% | 30,892 → 30,858 KiB (−0.11%) | No speedup established. |
-| Block dispatcher | 45.843 → 45.424 ms | +2.00%; range −8.35% to +8.01% | 30,856 → 31,006 KiB (+0.49%) | No speedup established; live Deck run hung. |
+| Block dispatcher | 45.843 → 45.424 ms | +2.00%; range −8.35% to +8.01% | 30,856 → 31,006 KiB (+0.49%) | No speedup established; initial no-yield Deck run hung. |
 
 Positive paired improvement means lower CPU time. These offline results do not establish game FPS or audio correctness. A separate instrumented PGR2 Deck run measured **200.27%** median CPU and **658.39 MiB** peak RSS, but has no matched baseline and cannot establish improvement.
+
+The lock-yield diagnostic used `bb0de1e40c` plus uncommitted tracing and an artificial **100 µs** APU unlock/yield. Run `20261103-082131883-066833d926654d8aa07b8a21ee452f67` measured **211.83%** median sampled process CPU and **660.81 MiB** peak RSS. It was instrumented and has no matched baseline, so these numbers do not establish a speedup or correct game audio.
 
 See the [research evidence archive](DSP-HLE-Research-Evidence-Archive) for exact commits, hashes, run IDs, controls, failures and detailed measurements. Some game captures are private.
 
