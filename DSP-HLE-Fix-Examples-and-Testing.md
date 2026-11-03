@@ -76,6 +76,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP post-DMA audio entry | `gp-frame-entry-project.h`, `gp_post_dma_audio_entry_project` (**worktree-only**) | Select the verified active control path and initialize DSP address modes. |
 | GP post-DMA delay setup | `gp-frame-entry-project.h`, `gp_post_dma_delay_entry_project` (**worktree-only**) | Load delay pointers and coefficients and restore verified status flags. |
 | GP post-DMA next delay | `gp-frame-entry-project.h`, `gp_post_dma_delay_next_project` (**worktree-only**) | Save the first delay state and set pointers and coefficients for the second channel. |
+| GP post-DMA final delay return | `gp-frame-entry-project.h`, `gp_post_dma_delay_final_project` (**worktree-only**) | Save the second delay state and choose the observed active next stage. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -187,6 +188,8 @@ The post-DMA audio entry matched **3,328/3,328** varied states from 13 saved ent
 The post-DMA delay setup matched **3,328/3,328** varied states from 13 saved entries. Fuzzing exposed a status-flag mismatch that was fixed. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames needed **3,145 DSP steps**. The combined test used **20.416 s CPU**, **20.515 s wall**, and **31,640 KiB** maximum child RSS. This is test cost, not a speed comparison.
 
 The first post-DMA delay return matched **3,328/3,328** varied states from 13 saved entries. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames needed **2,857 DSP steps**. The combined test used **22.013 s CPU**, **22.114 s wall**, and **31,672 KiB** maximum child RSS. This is test cost, not a speed comparison.
+
+The final post-DMA delay return matched **3,328/3,328** varied states from 13 saved entries. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames needed **2,697 DSP steps**. The combined test used **22.510 s CPU**, **22.611 s wall**, and **31,352 KiB** maximum child RSS. This is test cost, not a speed comparison.
 
 A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
 
