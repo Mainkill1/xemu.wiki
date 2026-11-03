@@ -43,6 +43,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP MAC continuation and exit | `gp-frame-entry-project.h`, `gp_mac_next_project`, `gp_mac_final_project` (**worktree-only**) | Return to the next MAC or restore loop stack and flags on the guarded final exit. |
 | GP second MAC setup | `gp-frame-entry-project.h`, `gp_mac_second_setup_project` (**worktree-only**) | Prepare tested buffer pointer, gain, nested loop and stack for the next native MAC. |
 | GP nested MAC continuation | `gp-frame-entry-project.h`, `gp_mac_nested_next_project` (**worktree-only**) | Load the next gain and restore destination pointer and nested stack on the guarded return. |
+| GP outer MAC continuation | `gp-frame-entry-project.h`, `gp_mac_outer_next_project` (**worktree-only**) | Exit the inner loop, advance source/destination pointers and set the next gain and stack. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -190,7 +191,9 @@ The MAC final exit matched **3,328/3,328** varied states from 13 saved starts ag
 
 The second MAC setup matched **3,328/3,328** varied states from 13 saved starts against 11 stepped JIT instructions. **16/16** JIT-free partial and mixed full frames matched; strict frames recorded 13 setups and 65 MAC calls, then stopped 13× at next return `0x49f`, 2× at `0x4e2` and 1× at `0x501`. Mixed frames needed **16,281 DSP steps**. Combined test cost was **2.828 s CPU**, **2.870 s wall** and **31,124 KiB** maximum child peak RSS.
 
-The later nested MAC continuation matched **3,328/3,328** varied states from 13 saved starts against six stepped JIT instructions. **16/16** JIT-free partial and mixed full frames matched; strict frames recorded 13 nested returns and 78 MAC calls, then stopped 13× at the next nested exit `0x49f`, 2× at `0x4e2` and 1× at `0x501`. Mixed frames needed **15,897 DSP steps**. Combined test cost was **1.964 s CPU**, **2.002 s wall** and **31,040 KiB** maximum child peak RSS. These costs are not a comparative benchmark; live HLE remains JIT-backed.
+The nested MAC continuation matched **3,328/3,328** varied states from 13 saved starts against six stepped JIT instructions. **16/16** JIT-free partial and mixed full frames matched; strict frames recorded 13 nested returns and 78 MAC calls, then stopped 13× at the next nested exit `0x49f`, 2× at `0x4e2` and 1× at `0x501`. Mixed frames needed **15,897 DSP steps**. Combined test cost was **1.964 s CPU**, **2.002 s wall** and **31,040 KiB** maximum child peak RSS.
+
+The later outer MAC continuation matched **3,328/3,328** varied states from 13 saved starts against eight stepped JIT instructions. Fuzz exposed an incorrect pointer assumption that was corrected. **16/16** JIT-free partial and mixed full frames matched; strict frames recorded 39 outer returns, 52 nested returns and 156 MAC calls, then stopped 13× at the final outer exit `0x49f`, 2× at `0x4e2` and 1× at `0x501`. Mixed frames needed **15,513 DSP steps**. Combined test cost was **2.369 s CPU**, **2.407 s wall** and **31,064 KiB** maximum child peak RSS. These costs are not a comparative benchmark; live HLE remains JIT-backed.
 
 ## Compact resource reference
 
