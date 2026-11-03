@@ -46,6 +46,7 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | Offline chained EP replay | **64/64** and **16/16** sequential frames matched recorded PCM and serialized DSP state; all 80 had nonzero PCM. The chain now uses the reusable native engine. | Predicted state carries between frame starts. Missing, reversed and duplicate frames were rejected. This does not prove full audio parity. |
 | Offline EP FIFO replay | The same **64/64** and **16/16** nonzero frames matched through the staged FIFO callback; altered PCM was rejected. | Uses replay callbacks, not a live guest FIFO. No audio-parity or speedup claim. |
 | Offline EP memory access | **24** synthetic location/value combinations matched the existing DSP JIT backend. The nonzero **64/64** and **16/16** saved frame sequences still matched with program revalidation. | Focused synthetic and captured-state comparisons, not full game-audio parity. |
+| Offline EP startup | **2/2** consecutive saved setup frames matched full state without DSP execution. Changed program, expected state and frame order were rejected. | Tightly guarded to one captured startup sequence. The following initial code-load/mixer frame is not implemented; live HLE still uses JIT. |
 | QEMU guest-RAM FIFO test | Passed monitor and AC97 paths, split-page output and invalid late-span checks. | Focused QEMU RAM test; not full live-path or game-audio validation. |
 | Offline GP gain captures | **80/80** full CPU and memory-state pairs matched across **16** private files; all 80 inputs and outputs were nonzero, with zero rejections or mismatches. | Both states' full program SHA-256 values were checked. Identity checks do not establish hardware correctness. The private pair format is host-ABI-specific. |
 | Offline GP multiply-accumulate captures | **192/192** full-state pairs matched across **16** private files, all with nonzero input and output. | Program identity was verified. This is an offline JIT-free harness, not proof of game compatibility or speedup. |
@@ -73,6 +74,8 @@ These are **different workloads**, not one benchmark. CPU percentages use one CP
 | Offline EP FIFO chain, median sampled peak RSS | No matched DSP baseline | **29,984 KiB** | Not comparable | Whole linked replay process; no JIT execution, speedup or game memory-saving claim. |
 | Offline EP verified chain, CPU | No matched DSP baseline | Native **36.32 µs** per 256-stereo-frame block | Not comparable | Five runs of 100 repeats over 64 frames; includes per-frame program verification, FIFO and full-state checks; excludes capture loading. |
 | Offline EP verified chain, median sampled peak RSS | No matched DSP baseline | **30,004 KiB** | Not comparable | Whole linked replay process; no DSP execution or speedup claim. |
+| Offline EP startup replay, CPU | No matched DSP baseline | Native **30.46 µs** per startup frame | Not comparable | Five runs of 1,000 two-frame repeats; includes program hashing and full-state verification; excludes capture loading and startup. |
+| Offline EP startup replay, median sampled peak RSS | No matched DSP baseline | **24,416 KiB** | Not comparable | Whole linked test process; no DSP execution or speedup claim. |
 | Synthetic guest-RAM FIFO write, CPU | Direct **86.86 ns/write** | Staged **115.39 ns/write** | **+28.52 ns / +32.83% cost** | 12 ABBA/BAAB runs per mode, 200,000 writes/run; 1,024-byte FIFO with page/ring wrap and mock dirty callback. Not a DSP/JIT or overall emulator comparison. |
 | Offline GP gain on Ryzen AI Max+ 395/Linux, CPU | No matched DSP baseline | Native **0.7893 µs** per 16-sample projection | Not comparable | Five runs of 200,000 repeats per pair; fixed input and full state copying included. |
 | Offline GP gain on the same host, median sampled peak RSS | No matched DSP baseline | Native **1,776 KiB** | Not comparable | Standalone runner; no game memory-saving claim. |
@@ -101,7 +104,7 @@ See the [research evidence archive](DSP-HLE-Research-Evidence-Archive) for exact
 
 ## What remains
 
-1. Complete JIT-free GP and EP behavior using the existing captures, including standalone-engine live FIFO integration, GP integration, DMA, interrupts and state; investigate the two unsupported transitions and unknown program identities.
+1. Complete JIT-free GP and EP behavior using the existing captures, including the initial code-load/mixer frame, standalone-engine live FIFO integration, GP integration, DMA, interrupts and state; investigate unknown program identities.
 2. Compare native audio with recorded DSP outputs, including effects and synchronization; retain JIT fallback until behavior is proven.
 3. Develop matched offline CPU and memory comparisons. XISO timing and game performance remain unqualified; no new live-game campaigns are planned.
 4. Validate any OpenAL effect against the corresponding Xbox behavior before considering integration.
