@@ -54,6 +54,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP post-gain add handoffs | `gp-frame-entry-project.h`, `gp_post_gain_add_project` (**worktree-only**) | Enter add through tested return sites `0x66b` and `0x671`, with pointer reload or direct continuation. |
 | GP post-gain copy | `gp-frame-entry-project.h`, `gp_post_gain_copy_setup_project`, `gp_post_gain_copy_loop_project` (**worktree-only**) | Set up and perform a guarded 16-sample copy, preserving ordered overlap and recognized aliases. |
 | GP post-gain copy continuation | `gp-frame-entry-project.h`, `gp_post_gain_copy_next_project` (**worktree-only**) | Set loop state for the next copy at the tested return site. |
+| GP copy to feedback | `gp-frame-entry-project.h`, `gp_copy_to_feedback_project` (**worktree-only**) | Reload audio and set feedback pointer, accumulator, flags and return stack. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -223,7 +224,9 @@ The post-gain add handoffs matched **6,656/6,656** varied states across 13 start
 
 The post-gain copy setup and loop each matched **3,328/3,328** varied cases from 13 saved starts against five and 32 stepped DSP instructions. Loop variants included overlap, self-copy and aliases. **16/16** JIT-free partial and mixed full frames matched; at that stage strict totals were 13 setups and 13 copies. Stops were 13× `0x492`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **10,073 DSP steps**. Combined test cost was **2.219 s CPU**, **2.261 s wall** and **31,276 KiB** maximum child peak RSS.
 
-The later post-gain copy continuation matched **3,328/3,328** varied cases from 13 saved starts against three stepped DSP instructions. **16/16** JIT-free partial and mixed full frames matched; strict totals were 13 handoffs and 26 copies. Stops were 13× next `0x492`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **10,025 DSP steps**. Combined test cost was **1.760 s CPU**, **1.799 s wall** and **31,128 KiB** maximum child peak RSS. These costs are not a comparative benchmark; live HLE remains JIT-backed.
+The post-gain copy continuation matched **3,328/3,328** varied cases from 13 saved starts against three stepped DSP instructions. **16/16** JIT-free partial and mixed full frames matched; at that stage strict totals were 13 handoffs and 26 copies. Stops were 13× next `0x492`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **10,025 DSP steps**. Combined test cost was **1.760 s CPU**, **1.799 s wall** and **31,128 KiB** maximum child peak RSS.
+
+The later copy-to-feedback handoff matched **3,328/3,328** varied cases from 13 saved starts against six stepped DSP instructions. **16/16** JIT-free partial and mixed full frames matched; strict totals were 13 handoffs and 45 native feedback calls. Stops were 13× next `0x792`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **9,929 DSP steps**. Combined test cost was **1.833 s CPU**, **1.871 s wall** and **31,152 KiB** maximum child peak RSS. These costs are not a comparative benchmark; live HLE remains JIT-backed.
 
 ## Compact resource reference
 
