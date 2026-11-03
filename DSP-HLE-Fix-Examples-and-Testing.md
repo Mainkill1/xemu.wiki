@@ -36,6 +36,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP feedback-to-copy and stride copy | `gp-frame-entry-project.h`, `gp_feedback_to_copy_project`, `gp_stride_copy_project` (**worktree-only**) | Project the second feedback return and preserve ordered in-place copy behavior; guarded to the tested alias-buffer range and state. |
 | GP copy acknowledgement and mix setup | `gp-frame-entry-project.h`, `gp_copy_ack_project`, `gp_ack_to_mix_project` (**worktree-only**) | Acknowledge DMA EOL through the existing peripheral, then prepare the tested mixing loop. |
 | GP interpolation/mix loop | `gp-frame-entry-project.h`, `gp_mix_loop_project` (**worktree-only**) | Project six fixed-point values and accumulator/flags; reject overlap or unqualified clipping/delta. |
+| GP mix-end dispatch | `gp-frame-entry-project.h`, `gp_mix_end_control_project` (**worktree-only**) | Follow two guarded control branches after the mixing loop. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -159,7 +160,9 @@ The feedback-to-copy handoff and stride copy each matched **16/16** captured sta
 
 The copy acknowledgement and mix setup each matched **16/16** saved pairs and **4,096/4,096** variants against four and 15 stepped DSP instructions, respectively. **16/16** native-state partial comparisons matched without candidate DSP steps, stopping at `0x5a9`; **16/16** mixed full frames matched with **19,284 DSP steps** remaining. An initial mix guard accepted only one frame; after 15 safe rejections were inspected, the guard was widened to the observed control range and all passed. The 96-process campaign used **4.189 s CPU**, **4.247 s wall** and **31,088 KiB** maximum child peak RSS.
 
-The later mix-loop projection matched **16/16** captured pairs and **4,096/4,096** bounded signed-sample variants against 42 stepped JIT instructions. An extra extreme case passed and one unqualified difference was rejected. **16/16** JIT-free candidate partial comparisons matched the JIT-backed strict reference and stopped at `0x5b1`; **16/16** mixed full frames matched with **18,612 DSP steps** remaining. The 80-process campaign used **2.438 s CPU**, **2.485 s wall** and **30,924 KiB** maximum child peak RSS. These combined test costs are not a performance comparison; live HLE remains JIT-backed.
+The mix-loop projection matched **16/16** captured pairs and **4,096/4,096** bounded signed-sample variants against 42 stepped JIT instructions. An extra extreme case passed and one unqualified difference was rejected. **16/16** JIT-free candidate partial comparisons matched the JIT-backed strict reference and stopped at `0x5b1`; **16/16** mixed full frames matched with **18,612 DSP steps** remaining. The 80-process campaign used **2.438 s CPU**, **2.485 s wall** and **30,924 KiB** maximum child peak RSS.
+
+The later mix-end dispatch matched **16/16** captured and **4,096/4,096** synthetic states against eight stepped JIT instructions, including both control branches; synthetic validation exposed and fixed a carry-flag mismatch. **16/16** JIT-free partial comparisons matched the reference: 15 stopped at `0x4e2`, one at `0x501`. **16/16** mixed full frames matched with **18,484 DSP steps** remaining. The 80-process campaign used **2.239 s CPU**, **2.275 s wall** and **30,864 KiB** maximum child peak RSS. These combined test costs are not a performance comparison; live HLE remains JIT-backed.
 
 ## Compact resource reference
 
