@@ -66,6 +66,13 @@ These runs execute both the DSP JIT reference and the native candidate. Rejected
 
 The EP inputs covered 8 boundaries, 10 isolated front/center/rear channels, 5 impulses, 5 clipping patterns, 8 front/rear phase patterns, 32 inputs decoded from synthetic mono/stereo Xbox ADPCM blocks, and 4,028 random cases. Separate existing voice and resampler tests passed 33 subtests for mono/stereo PCM/ADPCM, voice completion and notifier transitions, and converters; they are not DSP/HLE comparisons.
 
+The following separate GP stress run used 16 captured entry states per operation and 256 synthetic inputs per state. Rejections remain unhandled, not passes; CPU and wall times are summed across processes, and RSS is the maximum sampled process peak.
+
+| Operation | Matched / attempted | Rejected / mismatched | JIT instructions | CPU | Summed wall | Max sampled RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gain | **4,080 / 4,096** | 16 / 0 | 200,704 | 1.180 s | 1.217 s | 30,236 KiB |
+| Multiply-accumulate | **3,696 / 4,096** | 400 / 0 | 262,144 | 1.019 s | 1.072 s | 30,260 KiB |
+
 The oracle is xemu's JIT, not Xbox hardware. Phase patterns do not validate Dolby bitstreams or 5.1 output. These checks cover one EP program and two GP operations; live HLE remains JIT-backed and incomplete.
 
 ## CPU and memory measurements
