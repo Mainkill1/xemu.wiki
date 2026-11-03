@@ -28,6 +28,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP meter transition | `gp-frame-entry-project.h`, `gp_meter_transition_project` (**worktree-only**) | Store the completed meter and prepare the next channel. |
 | GP final meter exit | `gp-frame-entry-project.h`, `gp_meter_final_project` (**worktree-only**) | Write the last meter and restore loop/stack state when LC = 1. |
 | GP post-meter dispatch | `gp-frame-entry-project.h`, `gp_post_meter_dispatch_project` (**worktree-only**) | Guard the X:`0x1df` = 3 route and project stack setup to `0x8d1`; other control routes remain unsupported. |
+| GP post-meter DMA return | `gp-frame-entry-project.h`, `gp_dma_return_project` (**worktree-only**) | Project `0x8d9` to `0x8df`; replay writes the verified DMA next-block through the existing peripheral before the native sequence. |
 
 Filter admission, from the committed file:
 
@@ -132,7 +133,9 @@ The meter channel transition matched **80/80** private captured pairs and **20,4
 
 The final-exit projection matched **16/16** saved pairs and **4,096/4,096** varied states against four stepped DSP JIT instructions. At that stage strict partial frames passed **16/16** with zero DSP steps, then stopped at `0x422`. **16/16** mixed full frames matched with **20,900 DSP steps** remaining. The 48-process campaign used **1.395 s CPU**, **1.422 s wall** and **31,116 KiB** maximum child peak RSS.
 
-The newer post-meter dispatch matched **16/16** saved states and **4,096/4,096** varied states against 13 stepped DSP JIT instructions. **16/16** mixed frames matched with **20,692 DSP steps** remaining. All 16 strict partial frames reached the second native DMA stop/freeze with zero DSP instructions, then stopped at `0x8d9`. The 48-process campaign used **2.146 s CPU**, **2.170 s wall** and **31,216 KiB** maximum child peak RSS. Live HLE still uses JIT; this is not hardware validation or speedup proof.
+The post-meter dispatch matched **16/16** saved states and **4,096/4,096** varied states against 13 stepped DSP JIT instructions. **16/16** mixed frames matched with **20,692 DSP steps** remaining. At that stage all 16 strict partial frames reached the second native DMA stop/freeze with zero DSP instructions, then stopped at `0x8d9`. The 48-process campaign used **2.146 s CPU**, **2.170 s wall** and **31,216 KiB** maximum child peak RSS.
+
+The later DMA return matched **16/16** saved pairs and **4,096/4,096** varied states against four stepped DSP JIT instructions. All **16/16** mixed frames matched with **20,628 DSP steps** remaining. Strict partial frames executed the return and second native DMA sequence—**32 total sequence transactions**—with zero DSP steps, then stopped at `0x8e7`. The guard rejects nonzero accumulator upper bits, changed instructions and DMA not stopped/frozen; fuzz exposed the accumulator pointer mismatch. The 48-process campaign used **1.426 s CPU**, **1.451 s wall** and **31,276 KiB** maximum child peak RSS. Live HLE remains JIT-backed; no hardware or speedup proof.
 
 ## Compact resource reference
 
