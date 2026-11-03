@@ -34,6 +34,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP gain to feedback | `gp-frame-entry-project.h`, `gp_gain_to_feedback_project` (**worktree-only**) | Project the second `0x498` return to native feedback entry `0x788`. |
 | GP first feedback return | `gp-frame-entry-project.h`, `gp_feedback_next_project` (**worktree-only**) | Project the first `0x792` return back to `0x788`. |
 | GP feedback-to-copy and stride copy | `gp-frame-entry-project.h`, `gp_feedback_to_copy_project`, `gp_stride_copy_project` (**worktree-only**) | Project the second feedback return and preserve ordered in-place copy behavior; guarded to the tested alias-buffer range and state. |
+| GP copy acknowledgement and mix setup | `gp-frame-entry-project.h`, `gp_copy_ack_project`, `gp_ack_to_mix_project` (**worktree-only**) | Acknowledge DMA EOL through the existing peripheral, then prepare the tested mixing loop. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -153,7 +154,9 @@ The gain-to-feedback projection matched **16/16** captured and **4,096/4,096** v
 
 The first feedback-return projection matched **16/16** captured and **4,096/4,096** varied states against two stepped JIT instructions. **16/16** JIT-free candidate partial frames matched the JIT-backed reference, executing two native gain and two feedback blocks with zero candidate DSP steps before stopping at the then-unsupported second return site `0x792`. **16/16** mixed full frames matched with **20,276 DSP steps** remaining. The 80-process campaign used **1.649 s CPU**, **1.687 s wall** and **31,092 KiB** maximum child peak RSS.
 
-The later feedback-to-copy handoff and stride copy each matched **16/16** captured states and **4,096/4,096** varied states against 11 and 32 JIT steps respectively; copy cases included boundary addresses. **16/16** native-state partial frames matched without candidate JIT, then stopped at `0x60a`. **16/16** mixed full frames matched with **19,588 DSP steps** remaining. The 96-process campaign used **3.091 s CPU**, **3.147 s wall** and **31,068 KiB** maximum child peak RSS. These combined test costs are not a performance comparison; live HLE remains JIT-backed.
+The feedback-to-copy handoff and stride copy each matched **16/16** captured states and **4,096/4,096** varied states against 11 and 32 JIT steps respectively; copy cases included boundary addresses. **16/16** native-state partial frames matched without candidate JIT, then stopped at `0x60a`. **16/16** mixed full frames matched with **19,588 DSP steps** remaining. The 96-process campaign used **3.091 s CPU**, **3.147 s wall** and **31,068 KiB** maximum child peak RSS.
+
+The later copy acknowledgement and mix setup each matched **16/16** saved pairs and **4,096/4,096** variants against four and 15 stepped DSP instructions, respectively. **16/16** native-state partial comparisons matched without candidate DSP steps, stopping at `0x5a9`; **16/16** mixed full frames matched with **19,284 DSP steps** remaining. An initial mix guard accepted only one frame; after 15 safe rejections were inspected, the guard was widened to the observed control range and all passed. The 96-process campaign used **4.189 s CPU**, **4.247 s wall** and **31,088 KiB** maximum child peak RSS. These test costs are not a performance comparison; live HLE remains JIT-backed.
 
 ## Compact resource reference
 
