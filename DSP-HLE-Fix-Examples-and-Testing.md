@@ -18,7 +18,8 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP frame entry | `gp-frame-entry-project.h`, `gp_frame_entry_project` (**worktree-only**) | Project one guarded start-frame acknowledgement in offline replay. Strict replay next reaches an unhandled PC. |
 | GP frame counter | `gp-frame-entry-project.h`, `gp_frame_counter_project` (**worktree-only**) | Read the existing emulated counter at `0xffffb3` and project the guarded write to X:`0x7f`. |
 | GP frame DMA setup | `gp-frame-entry-project.h`, `gp_frame_setup_project` (**worktree-only**) | Project setup from `0x31` to `0x10a` before native DMA stop/freeze. |
-| GP DMA handoff | `gp-frame-entry-project.h`, `gp_frame_dma_prepare_project` (**worktree-only**) | Prepare DMA next-block from `0x112` to `0x118`; strict replay executes the native sequence before stopping at `0x120`. |
+| GP DMA handoff | `gp-frame-entry-project.h`, `gp_frame_dma_prepare_project` (**worktree-only**) | Prepare DMA next-block from `0x112` to `0x118`; strict replay executes the native sequence. |
+| GP DMA completion | `gp-frame-entry-project.h`, `gp_frame_dma_complete_project` (**worktree-only**) | Project guarded end-of-list acknowledgement and return from `0x120` to `0x12c`. |
 
 Filter admission, from the committed file:
 
@@ -85,7 +86,9 @@ The later counter projection matched **16/16** full-state cases, including nonze
 
 After a nonzero-accumulator test exposed and fixed A0/A2 clearing, the DMA setup projection matched **16/16** full-state cases with nonzero A0/A2 and **16/16** mixed full frames, which still required **30,884 DSP steps**. At that stage strict replay stopped at `0x112` with zero DSP steps. The rerun's 48-process combined campaign used **0.961 s CPU**, **1.068 s wall** and **150,276 KiB** maximum child peak RSS reported by the resource API; this is not a performance comparison.
 
-The newer DMA handoff matched **16/16** state cases and **16/16** mixed full frames, with **30,820 DSP steps** still required across those frames. Strict replay executed **16 native DMA sequences** with **16 recorded transactions** and zero DSP steps, then stopped at `0x120`. The combined 48-process check used **0.958 s CPU**, **1.059 s wall** and **150,520 KiB** maximum child peak RSS. This is not speed or physical-hardware proof; JIT remains in use for test state and remaining operations.
+The DMA handoff matched **16/16** state cases and **16/16** mixed full frames, with **30,820 DSP steps** still required across those frames. At that stage strict replay executed **16 native DMA sequences** with **16 recorded transactions** and zero DSP steps, then stopped at `0x120`. The combined 48-process check used **0.958 s CPU**, **1.059 s wall** and **150,520 KiB** maximum child peak RSS. This is not speed or physical-hardware proof; JIT remains in use for test state and remaining operations.
+
+The later DMA completion projection matched **16/16** full-state pairs and **16/16** mixed frames against the JIT reference. Those frames still needed **30,740 DSP steps** total. Strict replay uses zero DSP steps to this point and stops at `0x12c`. Its 48-process campaign used **0.938 s CPU**, **1.034 s wall** and **150,588 KiB** maximum child peak RSS; this is not a performance comparison.
 
 ## Compact resource reference
 
