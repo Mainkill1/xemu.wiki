@@ -423,7 +423,7 @@ FIFO frames contained nonzero output. This is one short captured game sequence,
 not a general EP implementation or proof of hardware parity. The recorder job
 was `audio-pgr2-ep-frame-sequence-20261103-v1` and its executable SHA-256 was
 `65fbd2c1ea6bbe859c28b6a57aaa8a2274cd72d9e27f49ffd02186e90e36d1b5`.
-The subsequent Deck PGR2 job `audio-pgr2-ep-mix-sequence-shadow-20261103-v1` with this candidate reported 25,141 matched frames at its last periodic report, including 24,060 with nonzero output. It matched 12,872,192 FIFO samples, 45,153,236 checked XRAM words and 201,128 checked P-memory words with zero mismatches, while skipping 4,858 unknown-program frames. The DSP remained authoritative. Synthetic cases also showed status-register changes that are not yet modeled, so this is not a serving-path qualification or game speedup.
+The subsequent Deck PGR2 job `audio-pgr2-ep-mix-sequence-shadow-20261103-v1` with this candidate reported 25,141 matched frames at its last periodic report, including 24,060 with nonzero output. It matched 12,872,192 FIFO samples, 45,153,236 checked XRAM words and 201,128 checked P-memory words with zero mismatches, while skipping 4,858 unknown-program frames. The DSP remained authoritative. Synthetic cases also showed changes to the DSP status-register limit flag. A hypothesis that any output clipping sets the flag failed in 3 of 60 synthetic replays, so the flag is not yet modeled. This is not a serving-path qualification or game speedup.
 
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
