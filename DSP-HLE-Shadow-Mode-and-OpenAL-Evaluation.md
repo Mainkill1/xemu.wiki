@@ -327,6 +327,10 @@ this workload. Signal-bearing arithmetic was exercised by the varied-input
 replays, not demonstrated by these game runs. The third job was
 `audio-pgr2-gp-decimate-nonzero-20261103-v1`.
 
+Branch commits [`be6f8909f3`](https://github.com/Mainkill1/xemu/commit/be6f8909f3) and `76eaf26b19` extend the decimation observer to compare two ordered scratch writes that cross a ring boundary. Synthetic tests cover splits within a sample, bad or missing chunks, duplicates, reordered chunks, overlapping routes and address overflow. A live Deck campaign is in progress; the earlier 16-frame private capture did not contain split decimation transfers.
+
+In that private sequence, execution-time DMA descriptors reproduced the destination and length of all 400 recorded scratch writes. After resolving the mix-buffer alias, their payloads matched the recorded **post-frame** XRAM; only 96 also matched entry XRAM. None of the 304 nonzero write payloads exactly matched any recorded scratch-read payload, while the four decimation positions were silent in all 16 frames. These observations show which outputs need further native computation; using the recorded post-state as an oracle is not an implementation or a hardware test.
+
 The same experimental branch also has an opt-in **eight-channel filter-frame
 shadow**. Set `XEMU_GP_FILTER_FRAME_SHADOW=1` with the JIT engine to compare
 private 32-sample outputs, eight history words, and the last-input temporary
