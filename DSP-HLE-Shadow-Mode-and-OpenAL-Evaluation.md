@@ -354,6 +354,35 @@ The job was `audio-pgr2-gp-filter-frame-shadow-20261103-v1`, and the tested
 executable SHA-256 was
 `6893428c860a0f272d85817f53f6c5a0a32fd8dd05c562f6642e875d4323e6a0`.
 
+### EP replay and stereo-mix shadow
+
+The [DSP replay recorder](https://github.com/Mainkill1/xemu/blob/31226f928a/docs/devel/xemu-gp-replay.rst)
+now accepts `XEMU_EP_REPLAY_PATH` and `XEMU_EP_REPLAY_DELAY_MS`, and preserves
+GP/EP identity in the recording. It retains existing GP-format compatibility.
+Recordings contain program, state and potentially audio data, so keep them
+private. In one PGR2 Deck capture, the EP JIT replay matched its native state
+and seven ordered transactions across nine calls: six scratch reads and one
+1,024-byte FIFO write. The FIFO payload had 980 nonzero bytes. This is one
+emulator frame, not Xbox-hardware or full-game audio validation.
+
+The [public EP fixture](https://github.com/Mainkill1/xemu-perf-tests/tree/71626a7/tools/dsp-io-proof)
+also runs the existing known-input arithmetic/DMA program on EP. On the Deck,
+both linear and circular variants passed in JIT with all 192 outputs and DMA
+words matching; the circular descriptor advanced to 544. HLE failed all 192
+outputs and the circular offset remained at 800. The test is a correctness
+gate; neither variant has been run on physical Xbox hardware.
+
+An experimental [EP mixer candidate](https://github.com/Mainkill1/xemu/blob/ac20449bdf/hw/xbox/mcpx/apu/dsp/ep-mix-hle.h)
+predicts stereo samples from five inputs for one identified program and loaded
+overlay. It includes fixed-point rounding and saturation. Across 40 privately
+derived replay cases with synthetic inputs, its C implementation matched all
+20,480 samples; 2,454 full-range test samples required saturation. Those
+cases reuse one captured overlay and do not validate EP control state, DMA,
+interrupts, or other programs. `XEMU_EP_MIX_SHADOW=1` enables an opt-in live
+comparison that guards program and overlay identities and the observed I/O
+sequence. It does not send the predicted audio to the user or establish a
+speedup. Live qualification is pending.
+
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
 for handshakes and can execute EP code. It does not demonstrate complete DSP
