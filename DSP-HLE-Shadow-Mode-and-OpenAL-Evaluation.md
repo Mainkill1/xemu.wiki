@@ -52,6 +52,7 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | QEMU guest-RAM FIFO test | Passed monitor and AC97 paths, split-page output and invalid late-span checks. | Focused QEMU RAM test; not full live-path or game-audio validation. |
 | Offline GP gain captures | **80/80** full CPU and memory-state pairs matched across **16** private files; all 80 inputs and outputs were nonzero, with zero rejections or mismatches. | Both states' full program SHA-256 values were checked. Identity checks do not establish hardware correctness. The private pair format is host-ABI-specific. |
 | Offline GP multiply-accumulate captures | **192/192** full-state pairs matched across **16** private files, all with nonzero input and output. | Program identity was verified. This is an offline JIT-free harness, not proof of game compatibility or speedup. |
+| Strict offline GP replay | **0/16** saved frames completed: each stopped at unhandled PC `0x2b`, before any DSP steps or native operations. Combined test: **0.206 s CPU**, **0.211 s wall**, **27,252 KiB** peak RSS. | `--replay-gp-hle-strict` stops instead of stepping the DSP when a projection is missing. It still constructs a JIT backend for state and DMA. This is not playback or performance evidence; full DSP bypass remains unfinished. |
 | OpenAL loopback | Cloud and Deck each matched all **192 gain outputs**. | A standalone probe can reproduce this simple gain case. No game or performance benefit is established. |
 
 ## Offline DSP-versus-HLE fuzz checks
