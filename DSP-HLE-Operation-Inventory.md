@@ -15,6 +15,7 @@ Source inventory was checked against branch commit [`bb0de1e40c`](https://github
 | Filter | [Program and PC admission](DSP-HLE-Fix-Examples-and-Testing#filter-admission) |
 | Gain | [24-bit saturation](DSP-HLE-Fix-Examples-and-Testing#gain-saturation) |
 | Multiply-accumulate | [Fixed-point MAC](DSP-HLE-Fix-Examples-and-Testing#multiply-accumulate) |
+| Special effect controls | [Control and ramp examples](DSP-HLE-Fix-Examples-and-Testing#special-effect-controls) |
 | Decimation | [Phase and gain](DSP-HLE-Fix-Examples-and-Testing#decimation) |
 | EP mixer | [Program identity guard](DSP-HLE-Fix-Examples-and-Testing#ep-program-identity) |
 | Frame state and handoffs | [Meter, add and matrix examples](DSP-HLE-Fix-Examples-and-Testing#frame-state-and-handoffs) |
@@ -70,6 +71,8 @@ Source inventory was checked against branch commit [`bb0de1e40c`](https://github
 | Acknowledgement to mix | `0x60c` → `0x5a9` | `gp-frame-entry-project.h`: `gp_ack_to_mix_project` — **worktree-only** | Guarded 42-guest-cycle route prepares the mixing loop for control `0xce`–`0xdd` and increments it. 16/16 saved states and 4,096/4,096 variants matched 15 stepped DSP instructions. |
 | Interpolation/mix loop | `0x5a9` → `0x5b1` | `gp-frame-entry-project.h`: `gp_mix_loop_project` — **worktree-only** | Guarded 48-guest-cycle six-value fixed-point projection covers source/destination, accumulator and flags. Overlap or unqualified clipping/delta is rejected. 16/16 saved and 4,096/4,096 bounded synthetic states matched 42 JIT steps. |
 | Mix-end control dispatch | `0x5b1` → `0x4e2` (nonzero second control), or `0x501` (zero) | `gp-frame-entry-project.h`: `gp_mix_end_control_project` — **worktree-only** | Guarded 26-guest-cycle projection accepts first control `0x1000`/`0x2000` and second control `0`–`0x100`. 16/16 captured and 4,096/4,096 varied states matched eight JIT steps. |
+| Control `0x100` | `0x4e2` → `0x4a0` | `gp-frame-entry-project.h`: `gp_control_100_project` — **worktree-only** | Clears the control, updates the tested effect state and starts the native add loop. One saved input and 256 varied states matched the DSP; offline only. |
+| Zero control reset and ramp | `0x501` → `0x4f4` | `gp-frame-entry-project.h`: `gp_control_zero_project` — **worktree-only** | Resets the tested effect pointers and prepares the native gain ramp. One saved input and 256 varied states matched the DSP; offline only. |
 | Control to gain ramp | `0x4e2` → `0x4f4` | `gp-frame-entry-project.h`: `gp_control_to_ramp_project` — **worktree-only** | Guarded 31-guest-cycle setup; 13/13 captured and 3,328/3,328 varied states matched the stepped DSP reference. Other controls remain unsupported. |
 | Gain ramp | `0x4f4` → `0x4f9` | `gp-frame-entry-project.h`: `gp_ramp_loop_project` — **worktree-only** | Guarded 80-guest-cycle 16-sample native ramp supports tested ±`0x10000` steps and signed clipping. 13/13 captured and 3,328/3,328 varied states matched the stepped DSP reference. |
 | Ramp to audio add | `0x4f9` → `0x4a0` | `gp-frame-entry-project.h`: `gp_ramp_to_add_project` — **worktree-only** | Guarded 32-guest-cycle handoff writes completed gain/control, restores loop stack and sets up native add. 13/13 captured and 3,328/3,328 varied states matched 10 stepped JIT operations. |
@@ -120,7 +123,7 @@ Source inventory was checked against branch commit [`bb0de1e40c`](https://github
 
 The DMA handoffs also cover the third and fourth channels at corresponding program offsets; each fourth-channel stage matched 3,328 varied states.
 
-The opt-in block dispatcher covers only a subset of these projections and remains experimental. Its [committed dispatch logic](https://github.com/Mainkill1/xemu/blob/bb0de1e40c44aedbfccdcb699be48b80247bdfd6/hw/xbox/mcpx/apu/dsp/dsp_jit.c) uses the provider for unsupported work. Strict offline replay completes **13 of 16** saved GP frames with zero DSP steps and matches their recorded final state. Two stop at `0x4e2` and one at `0x501`. The worktree-only candidate uses `dsp_init_gp_native_state` without constructing a DSP JIT; its separate comparison path constructs a JIT reference. This is limited offline GP evidence, not complete DSP-free playback.
+The opt-in block dispatcher covers only a subset of these projections and remains experimental. Its [committed dispatch logic](https://github.com/Mainkill1/xemu/blob/bb0de1e40c44aedbfccdcb699be48b80247bdfd6/hw/xbox/mcpx/apu/dsp/dsp_jit.c) uses the provider for unsupported work. Strict offline replay completes **15 of 16** saved GP frames with zero DSP steps and matches their recorded final state. One control `0x80` frame stops at `0x4e2`. The worktree-only candidate uses `dsp_init_gp_native_state` without constructing a DSP JIT; its separate comparison path constructs a JIT reference. This is limited offline GP evidence, not complete DSP-free playback.
 
 ## EP routes
 

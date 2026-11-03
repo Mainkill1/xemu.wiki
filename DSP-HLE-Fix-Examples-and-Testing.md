@@ -38,6 +38,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP interpolation/mix loop | `gp-frame-entry-project.h`, `gp_mix_loop_project` (**worktree-only**) | Project six fixed-point values and accumulator/flags; reject overlap or unqualified clipping/delta. |
 | GP mix-end dispatch | `gp-frame-entry-project.h`, `gp_mix_end_control_project` (**worktree-only**) | Follow two guarded control branches after the mixing loop. |
 | GP control to ramp | `gp-frame-entry-project.h`, `gp_control_to_ramp_project`, `gp_ramp_loop_project` (**worktree-only**) | Prepare and execute the tested 16-sample gain ramp, including signed clipping. |
+| GP special controls | `gp-frame-entry-project.h`, `gp_control_100_project`, `gp_control_zero_project` (**worktree-only**) | Handle a tested control-`0x100` effect transition and zero-control ramp reset. |
 | GP ramp to add | `gp-frame-entry-project.h`, `gp_ramp_to_add_project` (**worktree-only**) | Write completed gain/control, restore loop stack and set up the existing native add. |
 | GP add continuation and MAC setup | `gp-frame-entry-project.h`, `gp_add_next_project`, `gp_add_final_to_mac_project` (**worktree-only**) | Continue the guarded add loop and set up the tested multiply-accumulate route. |
 | GP MAC continuation and exit | `gp-frame-entry-project.h`, `gp_mac_next_project`, `gp_mac_final_project` (**worktree-only**) | Return to the next MAC or restore loop stack and flags on the guarded final exit. |
@@ -109,6 +110,26 @@ word = word < -0x800000 ? -0x800000 :
        word > 0x7fffff ? 0x7fffff : word;
 staged[i] = (uint32_t)word & 0xffffff;
 ```
+
+### Special effect controls
+
+These excerpts are from uncommitted `gp-frame-entry-project.h`, after program and state guards. For control `0x100`, the path clears the control and prepares the add loop:
+
+```c
+after->jit.xram[0x3da] = 0;
+after->jit.xram[0x3d9] = 0x2000;
+after->jit.cpu.pc = 0x4a0;
+```
+
+For zero control, the tested path prepares a decreasing gain ramp:
+
+```c
+after->jit.cpu.registers[DSP_REG_Y0] = 0xff0000;
+after->jit.cpu.registers[DSP_REG_A1] = 0x7f0000;
+after->jit.cpu.registers[DSP_REG_B1] = 0x7f0000;
+```
+
+These snippets show only part of each operation; guards, memory writes, flags and stack setup remain necessary. Control `0x80` is still unsupported in strict native replay.
 
 ### Multiply-accumulate
 
@@ -187,11 +208,11 @@ after->jit.cpu.registers[DSP_REG_R0] = before->jit.xram[0x1f1];
 
 | Saved-input check | Result | CPU / wall | Peak child RSS |
 | --- | --- | --- | --- |
-| Frame-tail finish and halt, varied states | 3,328 / 3,328 matched per stage | Included below | Included below |
-| JIT-free candidate full frames | 13 / 16 matched recorded final state with zero DSP steps | Included below | Included below |
-| Mixed full frames | 16 / 16 matched; 153 DSP steps remained | 17.944 / 18.002 s | 31,888 KiB |
+| Special controls `0x100` and zero, varied states | 256 / 256 matched per control | Included below | Included below |
+| JIT-free candidate full frames | 15 / 16 matched recorded final state with zero DSP steps | Included below | Included below |
+| Mixed full frames | 16 / 16 matched; 113 DSP steps remained | 18.289 / 18.355 s | 32,008 KiB |
 
-These are combined offline test costs, not a native-versus-DSP performance comparison. The full progression and resource measurements are in the [evidence archive](DSP-HLE-Research-Evidence-Archive#offline-gp-replay-campaign-history). The resource figures are from a combined offline test campaign and are not comparable to earlier campaigns. The three remaining JIT-free partial frames stop at `0x4e2` (two) and `0x501` (one). The JIT-backed strict run completed the same 13 frames, and the separate native-state candidate matched its status, state and I/O without constructing a JIT.
+These are combined offline test costs, not a native-versus-DSP performance comparison. The full progression and resource measurements are in the [evidence archive](DSP-HLE-Research-Evidence-Archive#offline-gp-replay-campaign-history). The resource figures are from a combined offline test campaign and are not comparable to earlier campaigns. The remaining JIT-free partial frame stops at `0x4e2` for control `0x80`. The JIT-backed strict run completed the same 15 frames, and the separate native-state candidate matched its status, state and I/O without constructing a JIT.
 
 A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
 
