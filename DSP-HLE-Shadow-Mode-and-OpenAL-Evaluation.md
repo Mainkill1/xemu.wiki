@@ -279,6 +279,41 @@ including launch failure; it leaves the source disk and existing output
 directories untouched. That cleanup is available in
 [test branch commit 6c71fca](https://github.com/Mainkill1/xemu-perf-tests/tree/6c71fca/tools/dsp-io-proof).
 
+The [circular DMA fixture](https://github.com/Mainkill1/xemu-perf-tests/tree/ea1ad8b/tools/dsp-io-proof)
+also checks a 192-word transfer that wraps a 1,024-byte ring and the
+descriptor's updated offset. On the Deck, Default/JIT matched all 192 words
+and wrote offset 544; the experimental HLE path matched none and left offset
+800. A separate intentionally corrupted-offset fixture made the host check
+fail even when the data matched. These checks establish a missing HLE side
+effect, not performance; bare Xbox hardware has not been tested.
+
+### Live shadow check for one GP decimation route
+
+The experimental [audio-engine branch](https://github.com/Mainkill1/xemu/tree/e421efc967)
+contains a read-only shadow comparison for four decimation routes of one
+identified GP program. Set `XEMU_GP_DECIMATE_SHADOW=1` and use the JIT engine.
+For supported states it predicts private samples, observes actual scratch DMA
+writes, and compares the samples, descriptor offsets, and next phases after
+the real DSP has run. Unknown programs and unsupported states are skipped;
+no predicted output is used for playback or written to guest memory. Counts
+are printed periodically to standard error.
+
+On the Deck, a PGR2 run with candidate `a7768f87e8`, executable SHA-256
+`8bf8c7c223789287600bc1a71076c16076bf73bfc4244c7fdad648a2cf293ede`,
+and runner job `audio-pgr2-gp-decimate-shadow-report-20261103-v1` reached its
+declared screenshot checks. The last periodic record showed **361,788 matching
+route comparisons and zero mismatches**, from 90,447 eligible frames. It also
+showed 180,895 recognized frames skipped, 38,657 frames with other program
+identities, and no invalidated frames. Screenshot checks establish capture
+presence, not motion or audio correctness. The early candidate supported only
+the six-output phase; the subsequent `e421efc967` adds five-output phases and
+20-byte DMA checks. That newer code matched 320 route comparisons across 80
+locally mutated replays, plus 160 comparisons in the earlier six-output corpus.
+Both corpora derive from captured emulator frames with fixed recorded scratch
+reads. The game assets and raw recordings are private, and neither those
+checks nor this single instrumented game run show hardware parity, complete
+audio, or a speedup. The newer candidate still needs its own live game run.
+
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
 for handshakes and can execute EP code. It does not demonstrate complete DSP
