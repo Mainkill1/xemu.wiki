@@ -33,7 +33,32 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | GP block Deck game | Watchdog stopped an unresponsive run; the scene and audio capture were not reached. | The experimental block path is not qualified. |
 | OpenAL loopback | Cloud and Deck each matched all **192 gain outputs**. | A standalone probe can reproduce this simple gain case. No game or performance benefit is established. |
 
-The single-run game CPU and memory samples are not matched comparisons. The offline GP block timing varied from **−8.35% to +8.01%** by frame and does not establish a speedup. See the [research evidence archive](DSP-HLE-Research-Evidence-Archive) for exact commits, hashes, run IDs, controls, failures and detailed measurements. Some game captures are private.
+## CPU and memory measurements
+
+These are **different workloads**, not one benchmark. CPU percentages use one CPU core as 100%; a multithreaded process can exceed 100%. RSS is resident memory. Changes below are candidate minus baseline; negative means less CPU time or memory.
+
+| Workload and metric | Baseline | Candidate | Change | Limit |
+| --- | ---: | ---: | ---: | --- |
+| Deck synthetic gain, CPU per block | DSP 7.673 µs | Native 1.449 µs | −81.11% | Fixed output/export work; not full DSP state or game performance. |
+| Deck synthetic gain, peak RSS | DSP 28,624 KiB | Native 21,258 KiB | −25.73% | Separate workers; the live hybrid still retains the DSP. |
+| Deck whole-emulator shadow fixture, CPU time | Shadow off 18.449 s | Shadow on 18.543 s | +0.51% | Four runs per mode; ranges overlap and an interruption limits the result. |
+| Deck whole-emulator shadow fixture, sampled peak RSS | Shadow off 633,564 KiB | Shadow on 630,956 KiB | −0.41% | Not evidence of a memory saving. |
+| Earlier Deck timer-paced audio fixture, process CPU | JIT 120.90% of one core | HLE 117.70% | −3.20 percentage points | Four runs per mode on an older implementation; not a game comparison. |
+| Earlier Deck timer-paced audio fixture, peak RSS | JIT 633,508 KiB | HLE 628,146 KiB | −0.85% | Synthetic fixture; no demonstrated game memory saving. |
+
+### Offline GP replay
+
+Ryzen AI Max+ 395/Linux, 16 captured frames, balanced ABBA/BAAB, two runs per mode. CPU times include startup and JIT compilation. Each comparison changes only the named dispatch; all reported captures matched. Paired percentages are calculated per frame, so they differ from a ratio of the median CPU values.
+
+| Candidate | Median CPU, baseline → candidate | Median paired CPU improvement | Median peak RSS, baseline → candidate | Limitation |
+| --- | ---: | ---: | ---: | --- |
+| Meter continuation | 46.594 → 46.068 ms | −0.27%; range −6.86% to +10.51% | 30,866 → 30,872 KiB (+0.02%) | No speedup established. |
+| Delay continuation | 45.343 → 46.076 ms | −1.06%; range −6.42% to +5.10% | 30,892 → 30,858 KiB (−0.11%) | No speedup established. |
+| Block dispatcher | 45.843 → 45.424 ms | +2.00%; range −8.35% to +8.01% | 30,856 → 31,006 KiB (+0.49%) | No speedup established; live Deck run hung. |
+
+Positive paired improvement means lower CPU time. These offline results do not establish game FPS or audio correctness. A separate instrumented PGR2 Deck run measured **200.27%** median CPU and **658.39 MiB** peak RSS, but has no matched baseline and cannot establish improvement.
+
+See the [research evidence archive](DSP-HLE-Research-Evidence-Archive) for exact commits, hashes, run IDs, controls, failures and detailed measurements. Some game captures are private.
 
 ## What remains
 
