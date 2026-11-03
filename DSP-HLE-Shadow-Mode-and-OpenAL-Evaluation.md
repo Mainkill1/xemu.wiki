@@ -1,6 +1,8 @@
 # DSP HLE shadow mode and OpenAL evaluation
 <!-- wiki-review: 2026-11-02; source=b44c54e3bd07ba0dd0956eb626ab565553f0780f; release-availability=experimental PR branches only -->
 
+**Current experimental engine:** The [audio-engine branch](https://github.com/Mainkill1/xemu/tree/8f40afe515) uses a guarded native EP mixer for recognized frames when HLE is selected and executes other EP work and GP through the JIT. This is an interim hybrid, not complete DSP replacement. A Deck game diagnostic is underway; audio parity, memory concurrency safety, XISO timings and game performance remain unqualified. Earlier direct-mix measurements below describe earlier branch versions.
+
 The public DSP test now runs native gain candidates alongside the original
 emulated DSP frame, compares their outputs, and records native/fallback coverage.
 On Steam Deck all three routes matched **192/192 words**. A deliberately corrupted
