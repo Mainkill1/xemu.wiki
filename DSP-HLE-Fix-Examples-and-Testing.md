@@ -40,7 +40,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP control to ramp | `gp-frame-entry-project.h`, `gp_control_to_ramp_project`, `gp_ramp_loop_project` (**worktree-only**) | Prepare and execute the tested 16-sample gain ramp, including signed clipping. |
 | GP ramp to add | `gp-frame-entry-project.h`, `gp_ramp_to_add_project` (**worktree-only**) | Write completed gain/control, restore loop stack and set up the existing native add. |
 | GP add continuation and MAC setup | `gp-frame-entry-project.h`, `gp_add_next_project`, `gp_add_final_to_mac_project` (**worktree-only**) | Continue the guarded add loop and set up the tested multiply-accumulate route. |
-| GP MAC continuation | `gp-frame-entry-project.h`, `gp_mac_next_project` (**worktree-only**) | Return from `0x49f` to the next MAC at `0x49b`; final exit remains unhandled. |
+| GP MAC continuation and exit | `gp-frame-entry-project.h`, `gp_mac_next_project`, `gp_mac_final_project` (**worktree-only**) | Return to the next MAC or restore loop stack and flags on the guarded final exit. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -182,7 +182,9 @@ The ramp-to-add handoff matched **13/13** captured and **3,328/3,328** varied st
 
 The add continuation and final-add-to-MAC projections each matched **13/13** saved pairs and **3,328/3,328** varied states against stepped JIT. **16/16** native-versus-JIT partial and mixed full-frame comparisons matched; the partial run recorded 52 adds, 39 add continuations and 13 MAC operations. Thirteen frames stopped at `0x49f`, two at `0x4e2`, one at `0x501`; mixed frames still needed **16,729 DSP steps** total. Combined test cost was **3.540 s CPU**, **3.599 s wall** and **31,116 KiB** maximum child peak RSS.
 
-The later MAC continuation matched **3,328/3,328** varied states across 13 captured starts. **16/16** native-versus-JIT partial and mixed full frames matched; strict runs recorded 39 continuations and 52 MAC operations, then stopped 13× at the final `0x49f` exit, 2× at `0x4e2` and 1× at `0x501`. Mixed frames still needed **16,489 DSP steps**. Combined test cost was **1.941 s CPU**, **1.983 s wall** and **30,976 KiB** maximum child peak RSS. These are combined test costs, not a performance comparison; live HLE remains JIT-backed.
+The MAC continuation matched **3,328/3,328** varied states across 13 captured starts. **16/16** native-versus-JIT partial and mixed full frames matched; at that stage strict runs recorded 39 continuations and 52 MAC operations, then stopped 13× at the final `0x49f` exit, 2× at `0x4e2` and 1× at `0x501`. Mixed frames still needed **16,489 DSP steps**. Combined test cost was **1.941 s CPU**, **1.983 s wall** and **30,976 KiB** maximum child peak RSS.
+
+The later MAC final exit matched **3,328/3,328** varied states from 13 saved starts against two stepped JIT instructions. **16/16** native-versus-JIT partial and mixed full frames matched, with 13 final calls and **16,457 DSP steps** remaining. Stops were 13×`0x625`, 2×`0x4e2`, 1×`0x501`. Combined test cost was **1.388 s CPU**, **1.430 s wall** and **31,108 KiB** maximum child peak RSS. These are combined test costs, not a performance comparison; live HLE remains JIT-backed.
 
 ## Compact resource reference
 
