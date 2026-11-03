@@ -372,7 +372,7 @@ words matching; the circular descriptor advanced to 544. HLE failed all 192
 outputs and the circular offset remained at 800. The test is a correctness
 gate; neither variant has been run on physical Xbox hardware.
 
-An experimental [EP mixer candidate](https://github.com/Mainkill1/xemu/blob/ac20449bdf/hw/xbox/mcpx/apu/dsp/ep-mix-hle.h)
+An experimental [EP mixer candidate](https://github.com/Mainkill1/xemu/blob/03f790cfcd/hw/xbox/mcpx/apu/dsp/ep-mix-hle.h)
 predicts stereo samples from five inputs for one identified program and loaded
 overlay. It includes fixed-point rounding and saturation. Across 40 privately
 derived replay cases with synthetic inputs, its C implementation matched all
@@ -380,8 +380,34 @@ derived replay cases with synthetic inputs, its C implementation matched all
 cases reuse one captured overlay and do not validate EP control state, DMA,
 interrupts, or other programs. `XEMU_EP_MIX_SHADOW=1` enables an opt-in live
 comparison that guards program and overlay identities and the observed I/O
-sequence. It does not send the predicted audio to the user or establish a
-speedup. Live qualification is pending.
+sequence. The first Deck run of `ac20449bdf` had **zero eligible frames**;
+its match count therefore gives no live validation. A follow-up adds guarded
+rejection diagnostics and compares the input and mixed 24-bit XRAM buffers
+as well as FIFO bytes. In synthetic exact-tie probes, the original model's
+rounding differed from the DSP in 258 of 512 intermediate words, even though
+the 16-bit FIFO output matched. Commit `fc0cb74015` corrects the model to
+round ties to even; 10,240 further synthetic tie samples match the JIT in
+private replay tests. The shadow comparison also checks five input buffers,
+two 24-bit mix buffers, and four peak/RMS meter words. Sixty synthetic replay
+cases matched all 30,720 FIFO samples and 107,760 checked XRAM words; these
+still share the single captured overlay.
+
+In a subsequent PGR2 Deck run of `03f790cfcd`, the last periodic report showed
+**20,980 matching EP frames, 20,057 with nonzero output, and zero mismatches**:
+10,741,760 FIFO samples and 37,680,080 XRAM words matched. The diagnostic
+identity masks eight P-memory words observed changing within the capture; it
+still requires the exact overlay and I/O sequence. It skipped 4,196 recognized
+frames with different scratch activity and 4,823 unknown-program frames.
+This is a non-serving comparison, not a safe general program-dispatch guard.
+Screenshot checks established capture presence only. Across the entire
+instrumented run, including boot, median process CPU was 202.621% of one core
+over 437 samples and peak sampled working set was 656.434 MiB; this single
+run is not a matched performance comparison. The job was
+`audio-pgr2-ep-mix-masked-shadow-20261103-v1`, and the executable SHA-256 was
+`9f5607eae1e9d58311eb104c78eafb8e628ba4d2550fe5e800bf928f69e598c6`.
+The candidate does not send predicted audio to the user or establish a
+speedup. Full EP control state, DMA, interrupts, other programs and HLE game
+audio remain unqualified.
 
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
