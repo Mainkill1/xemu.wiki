@@ -255,6 +255,16 @@ behavior as the immediate concern; the EP-disabled run did not qualify audio.
 A prior captured PGR2 GP frame made 32 scratch reads (2,008 bytes) and 25
 scratch writes (4,320 bytes); six writes changed data read earlier at the same
 address and length. Those results do not identify a particular required write.
+Six 128-byte writes in that captured frame were spaced 2,048 bytes apart;
+four nonzero payloads matched post-frame mixbuf blocks, not any pre-frame
+mixbuf block. The other two writes were silent and do not identify a channel.
+That is evidence for one frame, not a general routing or audio-parity proof.
+
+Across a separate instrumented PGR2 JIT run, including boot, the GP performed
+8,794,798 scratch reads and 7,099,035 scratch writes. The counting build passed
+the public fixture's known 768-byte write check and the game scene check.
+These are total callback counts from an instrumented run, not stage-exclusive
+costs, representative game performance, or a comparison against HLE.
 
 The public [GP arithmetic and DMA fixture](https://github.com/Mainkill1/xemu-perf-tests/tree/c7b1d00/tools/dsp-io-proof)
 now accepts the experimental HLE engine. On the Deck, Default/JIT passed all
