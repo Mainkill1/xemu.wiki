@@ -54,6 +54,20 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | Offline GP multiply-accumulate captures | **192/192** full-state pairs matched across **16** private files, all with nonzero input and output. | Program identity was verified. This is an offline JIT-free harness, not proof of game compatibility or speedup. |
 | OpenAL loopback | Cloud and Deck each matched all **192 gain outputs**. | A standalone probe can reproduce this simple gain case. No game or performance benefit is established. |
 
+## Offline DSP-versus-HLE fuzz checks
+
+These runs execute both the DSP JIT reference and the native candidate. Rejected cases are unsupported, not passes. Resource figures cover the combined run and are **not a speed comparison**.
+
+| Workload | Matched / attempted | Rejected / mismatched | User + system CPU | Wall | Sampled peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| EP startup mixer | **4,096 / 4,096**; 4,095 nonzero outputs | 0 / 0 | 24.725 + 1.364 s | 26.172 s | 31,412 KiB |
+| GP gain | **4,095 / 4,096** | 1 / 0 | 0.842 + 0.060 s | 0.915 s | 29,116 KiB |
+| GP multiply-accumulate | **3,754 / 4,096** | 342 / 0 | 0.727 + 0.048 s | 0.788 s | 29,864 KiB |
+
+The EP inputs covered 8 boundaries, 10 isolated front/center/rear channels, 5 impulses, 5 clipping patterns, 8 front/rear phase patterns, 32 inputs decoded from synthetic mono/stereo Xbox ADPCM blocks, and 4,028 random cases. Separate existing voice and resampler tests passed 33 subtests for mono/stereo PCM/ADPCM, voice completion and notifier transitions, and converters; they are not DSP/HLE comparisons.
+
+The oracle is xemu's JIT, not Xbox hardware. Phase patterns do not validate Dolby bitstreams or 5.1 output. These checks cover one EP program and two GP operations; live HLE remains JIT-backed and incomplete.
+
 ## CPU and memory measurements
 
 These are **different workloads**, not one benchmark. CPU percentages use one CPU core as 100%; a multithreaded process can exceed 100%. RSS is resident memory. Changes below are candidate minus baseline; negative means less CPU time or memory.
