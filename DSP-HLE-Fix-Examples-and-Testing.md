@@ -69,6 +69,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP matrix mixer continuation | `gp-frame-entry-project.h`, `gp_matrix_mix_next_project` (**worktree-only**) | Restore pointers and gains and choose the tested control-4 path for a second mix. |
 | GP second mixer to copy | `gp-frame-entry-project.h`, `gp_matrix_mix_to_copy_project` (**worktree-only**) | Load buffers and prepare the copy loop after the second mixer. |
 | GP duplicate-sample copy | `gp-frame-entry-project.h`, `gp_matrix_duplicate_copy_project` (**worktree-only**) | Copy each of 16 input samples twice in DSP order, preserving overlap behavior. |
+| GP duplicate-copy return | `gp-frame-entry-project.h`, `gp_matrix_duplicate_return_project` (**worktree-only**) | Restore the verified return stack and prepare the next add. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -152,6 +153,8 @@ The matrix mixer continuation matched **3,328/3,328** varied states from 13 star
 The second mixer-to-copy setup matched **3,328/3,328** varied states from 13 starts. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames needed **8,025 DSP steps**. The combined test used **10.432 s CPU**, **10.521 s wall**, and **31,216 KiB** maximum child RSS. This is test cost, not a speed comparison.
 
 The duplicate-sample copy matched **3,328/3,328** varied states from 13 starts, including overlapping buffers. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames needed **4,953 DSP steps**, down from 8,025 for the preceding replay. The combined test used **10.559 s CPU**, **10.637 s wall**, and **31,196 KiB** maximum child RSS. This is test cost, not a speed comparison.
+
+The duplicate-copy return matched **3,328/3,328** varied states from 13 starts. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames needed **4,825 DSP steps**. The combined test used **11.229 s CPU**, **11.310 s wall**, and **31,312 KiB** maximum child RSS. This is test cost, not a speed comparison.
 
 A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
 
