@@ -84,6 +84,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP decimation DMA completion | `gp-frame-entry-project.h`, `gp_decimate_dma_wait_entry_project`, `gp_decimate_dma_wait_complete_project` (**worktree-only**) | Enter the wait and acknowledge completed transfers through the DMA peripheral. |
 | GP next decimation channel | `gp-frame-entry-project.h`, `gp_decimate_next_channel_project` (**worktree-only**) | Select the tested active channel and prepare pointers, gain, phase and status. |
 | GP decimation frame exit | `gp-frame-entry-project.h`, `gp_decimate_frame_exit_project` (**worktree-only**) | Return from the fourth channel to the frame tail. |
+| GP frame-tail counter | `gp-frame-entry-project.h`, `gp_frame_tail_counter_project` (**worktree-only**) | Read the emulated counter and prepare a comparison; only zero is qualified. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 ### Filter admission
@@ -184,10 +185,10 @@ after->jit.cpu.registers[DSP_REG_R0] = before->jit.xram[0x1f1];
 
 | Saved-input check | Result | CPU / wall | Peak child RSS |
 | --- | --- | --- | --- |
-| Decimation frame exit, varied states | 3,328 / 3,328 matched | Included below | Included below |
-| Native partial and mixed full frames | 16 / 16 each matched; mixed replay needed 889 DSP steps | 14.648 / 14.694 s | 31,276 KiB |
+| Frame-tail counter, varied states | 3,328 / 3,328 matched | Included below | Included below |
+| Native partial and mixed full frames | 16 / 16 each matched; mixed replay needed 841 DSP steps | 15.056 / 15.103 s | 31,404 KiB |
 
-These are combined offline test costs, not a native-versus-DSP performance comparison. The full progression and resource measurements are in the [evidence archive](DSP-HLE-Research-Evidence-Archive#offline-gp-replay-campaign-history). The resource figures are from a combined offline test campaign and are not comparable to earlier campaigns. Strict partial replay stops at `0x39` in 13 frames, `0x4e2` in two, and `0x501` in one.
+These are combined offline test costs, not a native-versus-DSP performance comparison. The full progression and resource measurements are in the [evidence archive](DSP-HLE-Research-Evidence-Archive#offline-gp-replay-campaign-history). The resource figures are from a combined offline test campaign and are not comparable to earlier campaigns. Strict partial replay stops at `0x3e` in 13 frames, `0x4e2` in two, and `0x501` in one.
 
 A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
 
