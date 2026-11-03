@@ -264,6 +264,10 @@ readiness were observed in both runs. A deliberately wrong guest verdict failed
 under JIT even with correct DMA output. The fixture ISO SHA-256 was
 `9113027e234ba4784732ee4a2d16495ad14ae8a2f3d18039cc96e5cace337a4a`.
 This correctness gate has no CPU or memory performance measurement.
+The GP fixture runner removes its own temporary writable HDD copy on exit,
+including launch failure; it leaves the source disk and existing output
+directories untouched. That cleanup is available in
+[test branch commit 6c71fca](https://github.com/Mainkill1/xemu-perf-tests/tree/6c71fca/tools/dsp-io-proof).
 
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
