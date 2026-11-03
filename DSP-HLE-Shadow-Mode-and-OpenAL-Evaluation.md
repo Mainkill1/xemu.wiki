@@ -258,7 +258,7 @@ address and length. Those results do not identify a particular required write.
 Six 128-byte writes in that captured frame were spaced 2,048 bytes apart;
 four nonzero payloads matched post-frame mixbuf blocks, not any pre-frame
 mixbuf block. The other two writes were silent and do not identify a channel.
-Across the same capture, all 19 nonzero scratch-write payloads matched post-frame XRAM; 18 had unique matches and one had multiple matches. The other six writes were all zero. This is a correlation from one frame, not a general routing, loading-stall, or audio-parity proof.
+Across the same capture, all 19 nonzero scratch-write payloads matched post-frame XRAM; 18 had unique matches and one had multiple matches. The other six writes were all zero. A subsequent Deck diagnostic, `audio-pgr2-gp-followup-frame-sequence-20261103-v1`, captured 16 consecutive GP frames and all replayed. Across them, all 304 nonzero scratch-write payloads matched post-frame XRAM: 288 had unique matches and 16 had multiple matches. The captures also included 96 all-zero writes. These are correlations from one short game sequence, not a general routing, loading-stall, or audio-parity proof.
 
 Across a separate instrumented PGR2 JIT run, including boot, the GP performed
 8,794,798 scratch reads and 7,099,035 scratch writes. The counting build passed
