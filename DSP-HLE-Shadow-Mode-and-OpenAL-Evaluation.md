@@ -66,6 +66,13 @@ These runs execute both the DSP JIT reference and the native candidate. Rejected
 
 The EP inputs covered 8 boundaries, 10 isolated front/center/rear channels, 5 impulses, 5 clipping patterns, 8 front/rear phase patterns, 32 inputs decoded from synthetic mono/stereo Xbox ADPCM blocks, and 4,028 random cases. Separate existing voice and resampler tests passed 33 subtests for mono/stereo PCM/ADPCM, voice completion and notifier transitions, and converters; they are not DSP/HLE comparisons.
 
+| Separate voice test suite | Coverage and result | CPU | Wall | Sampled peak RSS |
+| --- | --- | ---: | ---: | ---: |
+| VP state | **8/8 subtests**, including **600 combinations**: mono/stereo PCM/ADPCM × 15 buffer lengths × 5 pitches × 2 converters; completion and notification assertions. | 0.066 s | 0.144 s | 26,764 KiB |
+| VP throughput and voice | **25/25 subtests**, including mono/stereo ADPCM, mono PCM, changing encoded data and different worker counts. | 2.442 s | 1.333 s | 46,144 KiB |
+
+The throughput test is multithreaded, so combined CPU can exceed wall time. These tests do not establish hardware or Dolby correctness or performance gains.
+
 The following separate GP stress run used 16 captured entry states per operation and 256 synthetic inputs per state. Rejections remain unhandled, not passes; CPU and wall times are summed across processes, and RSS is the maximum sampled process peak.
 
 | Operation | Matched / attempted | Rejected / mismatched | JIT instructions | CPU | Summed wall | Max sampled RSS |
