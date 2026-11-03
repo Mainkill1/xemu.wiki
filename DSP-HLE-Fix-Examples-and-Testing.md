@@ -38,6 +38,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP interpolation/mix loop | `gp-frame-entry-project.h`, `gp_mix_loop_project` (**worktree-only**) | Project six fixed-point values and accumulator/flags; reject overlap or unqualified clipping/delta. |
 | GP mix-end dispatch | `gp-frame-entry-project.h`, `gp_mix_end_control_project` (**worktree-only**) | Follow two guarded control branches after the mixing loop. |
 | GP control to ramp | `gp-frame-entry-project.h`, `gp_control_to_ramp_project`, `gp_ramp_loop_project` (**worktree-only**) | Prepare and execute the tested 16-sample gain ramp, including signed clipping. |
+| GP ramp to add | `gp-frame-entry-project.h`, `gp_ramp_to_add_project` (**worktree-only**) | Write completed gain/control, restore loop stack and set up the existing native add. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -165,7 +166,9 @@ The mix-loop projection matched **16/16** captured pairs and **4,096/4,096** bou
 
 The mix-end dispatch matched **16/16** captured and **4,096/4,096** synthetic states against eight stepped JIT instructions, including both control branches; synthetic validation exposed and fixed a carry-flag mismatch. **16/16** JIT-free partial comparisons matched the reference: 15 stopped at `0x4e2`, one at `0x501`. **16/16** mixed full frames matched with **18,484 DSP steps** remaining. The 80-process campaign used **2.239 s CPU**, **2.275 s wall** and **30,864 KiB** maximum child peak RSS.
 
-The later ramp setup and loop each matched **13/13** captured and **3,328/3,328** varied states against the stepped JIT. They cover signed samples and tested increasing/decreasing ±`0x10000` ramps. An initial guard admitted only 5/13 captured entries; trace inspection led to broader tested guards and all 13 then matched. **16/16** JIT-free partial comparisons matched: 13 stopped after the ramp at `0x4f9`, two at `0x4e2` on other controls and one at `0x501`. **16/16** mixed full frames matched with **17,247 DSP steps** remaining. The 90-process campaign used **3.189 s CPU**, **3.237 s wall** and **31,276 KiB** maximum child peak RSS. These are combined test costs, not a performance comparison; live HLE remains JIT-backed.
+The ramp setup and loop each matched **13/13** captured and **3,328/3,328** varied states against the stepped JIT. They cover signed samples and tested increasing/decreasing ±`0x10000` ramps. An initial guard admitted only 5/13 captured entries; trace inspection led to broader tested guards and all 13 then matched. At that stage **16/16** JIT-free partial comparisons matched: 13 stopped after the ramp at `0x4f9`, two at `0x4e2` on other controls and one at `0x501`. **16/16** mixed full frames matched with **17,247 DSP steps** remaining. The 90-process campaign used **3.189 s CPU**, **3.237 s wall** and **31,276 KiB** maximum child peak RSS.
+
+The later ramp-to-add handoff matched **13/13** captured and **3,328/3,328** varied states against 10 stepped JIT operations. **16/16** JIT-free partial comparisons matched: 13 executed the handoff and one native add before stopping at `0x4a6`; two stopped at `0x4e2` and one at `0x501`. **16/16** mixed full frames matched with **17,097 DSP steps** remaining. The 77-process campaign used **2.536 s CPU**, **2.577 s wall** and **31,016 KiB** maximum child peak RSS. These combined test costs are not a performance comparison; live HLE remains JIT-backed.
 
 ## Compact resource reference
 
