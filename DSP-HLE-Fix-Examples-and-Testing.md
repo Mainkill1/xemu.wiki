@@ -76,7 +76,7 @@ build/test-xbox-mcpx-apu-dsp-replay --fuzz-gp-mac /path/to/private/mac-pairs --v
 build/test-xbox-mcpx-apu-dsp-replay --fuzz-gp-decimate /path/to/private/decimate-pairs --variants 4096
 ```
 
-The captured GP frame-entry comparison matched 16/16 entries against four DSP steps and 16/16 mixed native/stepped full frames. Those full frames still required **30,980 DSP steps** total; the combined test used **0.719 s CPU**, **0.736 s wall** and at most **31,056 KiB** sampled RSS. This is not a game or speed comparison.
+The captured GP frame-entry comparison matched 16/16 entries against four DSP steps and 16/16 mixed native/stepped full frames. Those full frames still required **30,980 DSP steps** total; the combined test used **0.719 s CPU**, **0.736 s wall** and peak process RSS of **31,056 KiB**. This is not a game or speed comparison.
 
 ## Compact resource reference
 
