@@ -61,6 +61,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP matrix loop returns | `gp-frame-entry-project.h`, `gp_matrix_loop_next_project` (**worktree-only**) | Preserve coefficient, buffer and loop state through tested matrix continuations and final exit. |
 | GP matrix-to-add setup | `gp-frame-entry-project.h`, `gp_matrix_add_setup_project` (**worktree-only**) | Load two buffers and set the guarded four-channel loop and return stack. |
 | GP matrix add returns | `gp-frame-entry-project.h`, `gp_matrix_add_next_project` (**worktree-only**) | Continue the four-channel add and restore the loop stack on exit. |
+| GP matrix-to-feedback setup | `gp-frame-entry-project.h`, `gp_matrix_feedback_setup_project` (**worktree-only**) | Set buffer, feedback state pointer and loop stack; reject unverified accumulator states. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -128,6 +129,8 @@ after->jit.cpu.registers[DSP_REG_R0] = before->jit.xram[0x1f1];
 The setup also restores the loop and return stack. **13 captured and 3,328 varied states** matched four stepped DSP instructions. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed replay still needed **9,241 DSP steps**. The combined offline campaign used **2.622 s CPU**, **2.668 s wall**, and **31,156 KiB** maximum child RSS. This is test cost, not a speed comparison.
 
 The matrix add returns matched **13,312/13,312** varied states across 13 saved starts and four phases. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames still needed **9,017 DSP steps**. The combined test used **3.913 s CPU**, **3.970 s wall**, and **31,124 KiB** maximum child RSS. This is test cost, not a speed comparison.
+
+The matrix-to-feedback setup matched **3,328/3,328** varied states from 13 saved starts. A varied accumulator exposed a mismatch, so the guard rejects unverified accumulator values. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames still needed **8,905 DSP steps**. The combined test used **4.784 s CPU**, **4.842 s wall**, and **31,096 KiB** maximum child RSS. This is test cost, not a speed comparison.
 
 A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
 
