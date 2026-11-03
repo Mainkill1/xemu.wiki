@@ -63,12 +63,15 @@ Latest follow-up results after the GP clipping fixes:
 | Workload | Matched / attempted | Rejected / mismatched | Combined CPU | Wall | Sampled peak RSS |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | EP startup mixer | **4,096 / 4,096** | 0 / 0 | 26.089 s | 26.172 s | 31,412 KiB |
+| EP mixer after DSP VM conversion roundtrip | **4,096 / 4,096**; 4,095 nonzero outputs | 0 / 0 | 26.175 s | 26.283 s | 32,068 KiB |
 | GP gain, 16 captured entries | **4,096 / 4,096** | 0 / 0 | 1.187 s | 1.241 s | 29,344 KiB |
 | GP multiply-accumulate, one synthetic entry | **4,096 / 4,096** | 0 / 0 | 0.764 s | 0.767 s | 29,952 KiB |
 | GP decimation, updated generator, one synthetic entry | **4,096 / 4,096** | 0 / 0 | 2.497 s | 2.507 s | 30,452 KiB |
 | GP decimation, historical run, four program counters | **3,072 / 4,096** | 1,024 / 0 | 3.587 s | 3.728 s | 30,528 KiB |
 
 The updated decimation run covers all **36 gain/phase combinations** at one synthetic entry and executed **855,984 DSP steps**. Its resource figures are combined validation costs, not a speed comparison. The historical four-counter run covered all six phases but coupled each phase to one gain; it did not cover the full cross-product and is superseded for the updated code. Its CPU and wall totals sum separate process times, and RSS is the maximum sampled process peak. The gain totals use the same resource accounting. Older campaigns remain below for traceability.
+
+The EP VM-conversion test round-tripped both JIT and native DSP states before comparing PCM and complete state from one captured startup entry. Some test jobs ran concurrently. It is separate from the earlier no-roundtrip run and does not test a full machine save/load.
 
 | Workload | Matched / attempted | Rejected / mismatched | User + system CPU | Wall | Sampled peak RSS |
 | --- | ---: | ---: | ---: | ---: | ---: |
