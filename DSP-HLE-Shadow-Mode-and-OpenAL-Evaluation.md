@@ -327,6 +327,33 @@ this workload. Signal-bearing arithmetic was exercised by the varied-input
 replays, not demonstrated by these game runs. The third job was
 `audio-pgr2-gp-decimate-nonzero-20261103-v1`.
 
+The same experimental branch also has an opt-in **eight-channel filter-frame
+shadow**. Set `XEMU_GP_FILTER_FRAME_SHADOW=1` with the JIT engine to compare
+private 32-sample outputs, eight history words, and the last-input temporary
+for each guarded channel with the actual DSP after a frame. It rejects
+unsupported program identities, descriptors and arithmetic domains, counts
+nonzero matched channels, and does not feed audio or update guest memory.
+The [candidate](https://github.com/Mainkill1/xemu/blob/99842e2a12/hw/xbox/mcpx/apu/dsp/gp-filter-frame-hle.h)
+matched 10,240 samples and 2,560 history words across 40 private varied-input
+replays; half also varied coefficients and initial history. They derive from
+one captured emulator frame with fixed recorded scratch reads. The source
+includes a synthetic nontrivial JIT-derived test vector. These are development
+checks, not a hardware, complete-audio or performance qualification.
+
+A PGR2 Deck run of commit `f7c2c8513a` with both shadow diagnostics enabled
+reported **2,091,120 matched filter-channel frames, including 300,276 with
+nonzero output, and zero mismatches** at its final periodic report. It had
+261,390 eligible recognized frames and no skipped or invalidated recognized
+frames; 38,609 earlier frames had different program identities. The runner
+passed its declared screenshot-presence checks, which do not validate motion
+or audio. Across the whole instrumented run, including boot, the median of
+437 process CPU samples was 202.292% of one core and peak sampled working
+set was 660.352 MiB. This is a single diagnostic run with both native and DSP
+paths executing; it is not a matched comparison and establishes no speedup.
+The job was `audio-pgr2-gp-filter-frame-shadow-20261103-v1`, and the tested
+executable SHA-256 was
+`6893428c860a0f272d85817f53f6c5a0a32fd8dd05c562f6642e875d4323e6a0`.
+
 The public [Xemu Symphony fork](https://github.com/Synkronicity/Xemu-Symphony/tree/b6f7eb612e034275bc9e0b3c960c88368fde1c93)
 describes a native reverb mode, but its implementation still executes GP code
 for handshakes and can execute EP code. It does not demonstrate complete DSP
