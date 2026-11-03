@@ -159,6 +159,8 @@ The duplicate-copy return matched **3,328/3,328** varied states from 13 starts. 
 
 The post-duplicate add returns matched **6,656/6,656** varied states across 13 starts and two phases. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames needed **4,649 DSP steps**. The combined test used **12.545 s CPU**, **12.631 s wall**, and **31,680 KiB** maximum child RSS. This is test cost, not a speed comparison.
 
+The second duplicate-copy return matched **3,328/3,328** varied states from 13 starts. **16/16** JIT-free partial and **16/16** mixed full frames matched; mixed frames needed **4,521 DSP steps**. The combined test used **13.074 s CPU**, **13.166 s wall**, and **31,408 KiB** maximum child RSS. This is test cost, not a speed comparison.
+
 A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
 
 ## Run focused tests
