@@ -58,6 +58,17 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 
 These runs execute both the DSP JIT reference and the native candidate. Rejected cases are unsupported, not passes. Resource figures cover the combined run and are **not a speed comparison**.
 
+Latest follow-up results after the GP clipping fixes:
+
+| Workload | Matched / attempted | Rejected / mismatched | Combined CPU | Wall | Sampled peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| EP startup mixer | **4,096 / 4,096** | 0 / 0 | 26.089 s | 26.172 s | 31,412 KiB |
+| GP gain, 16 captured entries | **4,096 / 4,096** | 0 / 0 | 1.187 s | 1.241 s | 29,344 KiB |
+| GP multiply-accumulate, one synthetic entry | **4,096 / 4,096** | 0 / 0 | 0.764 s | 0.767 s | 29,952 KiB |
+| GP decimation, four program counters | **3,072 / 4,096** | 1,024 / 0 | 3.587 s | 3.728 s | 30,528 KiB |
+
+The gain and decimation totals sum separate process times and use the maximum sampled process RSS. The older pre-fix campaigns remain below for traceability.
+
 | Workload | Matched / attempted | Rejected / mismatched | User + system CPU | Wall | Sampled peak RSS |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | EP startup mixer | **4,096 / 4,096**; 4,095 nonzero outputs | 0 / 0 | 24.725 + 1.364 s | 26.172 s | 31,412 KiB |
@@ -80,7 +91,7 @@ The following separate GP stress run used 16 captured entry states per operation
 | Gain | **4,080 / 4,096** | 16 / 0 | 200,704 | 1.180 s | 1.217 s | 30,236 KiB |
 | Multiply-accumulate | **3,696 / 4,096** | 400 / 0 | 262,144 | 1.019 s | 1.072 s | 30,260 KiB |
 
-The oracle is xemu's JIT, not Xbox hardware. Phase patterns do not validate Dolby bitstreams or 5.1 output. These checks cover one EP program and two GP operations; live HLE remains JIT-backed and incomplete.
+The oracle is xemu's JIT, not physical Xbox hardware. Phase patterns do not validate Dolby decoding or 5.1 output. These checks cover one EP program and selected GP operations; coverage is incomplete and live HLE remains JIT-backed.
 
 ## CPU and memory measurements
 
