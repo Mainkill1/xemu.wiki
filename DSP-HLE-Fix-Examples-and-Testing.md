@@ -129,7 +129,17 @@ after->jit.cpu.registers[DSP_REG_A1] = 0x7f0000;
 after->jit.cpu.registers[DSP_REG_B1] = 0x7f0000;
 ```
 
-These snippets show only part of each operation; guards, memory writes, flags and stack setup remain necessary. Control `0x80` is still unsupported in strict native replay.
+These snippets show only part of each operation; guards, memory writes, flags and stack setup remain necessary. The guarded `0x80` path is now supported for the tested inputs in offline replay; unqualified inputs are rejected.
+
+For control `0x80`, the worktree-only effect helper computes the tested bounded wrap in native code:
+
+```c
+uint32_t loops = delta < 0 ? ((uint32_t)(-delta) + stride - 1) / stride : 0;
+int64_t final = (int64_t)delta + (int64_t)loops * stride;
+if (loops > 4096 || final < 0 || final > 0x7fffff) return false;
+```
+
+This excerpt omits the program/state guards and DSP register updates. It does not establish correctness for rejected inputs or live playback.
 
 ### Multiply-accumulate
 
@@ -208,11 +218,11 @@ after->jit.cpu.registers[DSP_REG_R0] = before->jit.xram[0x1f1];
 
 | Saved-input check | Result | CPU / wall | Peak child RSS |
 | --- | --- | --- | --- |
-| Special controls `0x100` and zero, varied states | 256 / 256 matched per control | Included below | Included below |
-| JIT-free candidate full frames | 15 / 16 matched recorded final state with zero DSP steps | Included below | Included below |
-| Mixed full frames | 16 / 16 matched; 113 DSP steps remained | 18.289 / 18.355 s | 32,008 KiB |
+| Control `0x80`, entry / effect / ramp setup / signed ramp | 256 / 512 / 256 / 256 varied cases matched | Included below | Included below |
+| JIT-free candidate full frames | 16 / 16 matched recorded final state and I/O with zero DSP steps | Included below | Included below |
+| Mixed full frames | 16 / 16 matched; zero DSP steps | 1.128 / 1.161 s | 30,392 KiB |
 
-These are combined offline test costs, not a native-versus-DSP performance comparison. The full progression and resource measurements are in the [evidence archive](DSP-HLE-Research-Evidence-Archive#offline-gp-replay-campaign-history). The resource figures are from a combined offline test campaign and are not comparable to earlier campaigns. The remaining JIT-free partial frame stops at `0x4e2` for control `0x80`. The JIT-backed strict run completed the same 15 frames, and the separate native-state candidate matched its status, state and I/O without constructing a JIT.
+These are combined offline test costs, not a native-versus-DSP performance comparison. The full progression and resource measurements are in the [evidence archive](DSP-HLE-Research-Evidence-Archive#offline-gp-replay-campaign-history). The resource figures are from a combined offline test campaign and are not comparable to earlier campaigns. The JIT-backed strict run completed all 16 frames, and the separate native-state candidate matched its status, state and I/O without constructing a JIT.
 
 A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
 
