@@ -183,10 +183,10 @@ after->jit.cpu.registers[DSP_REG_R0] = before->jit.xram[0x1f1];
 
 | Saved-input check | Result | CPU / wall | Peak child RSS |
 | --- | --- | --- | --- |
-| Next decimation channel, varied states | 3,328 / 3,328 matched | Included below | Included below |
-| Native partial and mixed full frames | 16 / 16 each matched; mixed replay needed 2,137 DSP steps | 8.458 / 8.504 s | 31,156 KiB |
+| Second-channel DMA stages, varied states | 3,328 / 3,328 matched per stage | Included below | Included below |
+| Native partial and mixed full frames | 16 / 16 each matched; mixed replay needed 1,865 DSP steps | 9.797 / 9.847 s | 31,084 KiB |
 
-These are combined offline test costs, not a native-versus-DSP performance comparison. The full progression and resource measurements are in the [evidence archive](DSP-HLE-Research-Evidence-Archive#offline-gp-replay-campaign-history). The resource figures are from a combined offline test campaign and are not comparable to earlier campaigns. Strict partial replay stops at `0xa12` in 13 frames, `0x4e2` in two, and `0x501` in one.
+These are combined offline test costs, not a native-versus-DSP performance comparison. The full progression and resource measurements are in the [evidence archive](DSP-HLE-Research-Evidence-Archive#offline-gp-replay-campaign-history). The resource figures are from a combined offline test campaign and are not comparable to earlier campaigns. Strict partial replay stops at `0x9f8` in 13 frames, `0x4e2` in two, and `0x501` in one.
 
 A FIFO probe must be side-effect-free and its commit must either write every byte or write none. The offline engine is not connected to the live device; the separate experimental JIT-backed EP route has focused guest-RAM FIFO tests.
 
