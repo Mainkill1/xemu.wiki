@@ -16,7 +16,8 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | Transactional EP FIFO | `ep-native-engine.h`, `ep_native_engine_process_fifo` (**worktree-only**) | Stage engine state and PCM; commit the staged state only after the all-or-nothing FIFO callback succeeds. |
 | DMA side effects | `dsp-replay.c`, `dsp_replay_native_dma_start` (**worktree-only changes**) | Invoke the existing peripheral and re-read state before restoring it, so DMA changes are preserved. |
 | GP frame entry | `gp-frame-entry-project.h`, `gp_frame_entry_project` (**worktree-only**) | Project one guarded start-frame acknowledgement in offline replay. Strict replay next reaches an unhandled PC. |
-| GP frame counter | `gp-frame-entry-project.h`, `gp_frame_counter_project` (**worktree-only**) | Read the existing emulated counter at `0xffffb3` and project the guarded write to X:`0x7f`; strict replay next stops at `0x31`. |
+| GP frame counter | `gp-frame-entry-project.h`, `gp_frame_counter_project` (**worktree-only**) | Read the existing emulated counter at `0xffffb3` and project the guarded write to X:`0x7f`. |
+| GP frame DMA setup | `gp-frame-entry-project.h`, `gp_frame_setup_project` (**worktree-only**) | Project setup from `0x31` to `0x10a`; strict replay reaches native DMA stop/freeze before stopping at unhandled `0x112`. |
 
 Filter admission, from the committed file:
 
@@ -80,6 +81,8 @@ build/test-xbox-mcpx-apu-dsp-replay --fuzz-gp-decimate /path/to/private/decimate
 The captured GP frame-entry comparison matched 16/16 entries against four DSP steps and 16/16 mixed native/stepped full frames. Those full frames still required **30,980 DSP steps** total; the combined test used **0.719 s CPU**, **0.736 s wall** and peak process RSS of **31,056 KiB**. This is not a game or speed comparison.
 
 The later counter projection matched **16/16** full-state cases, including nonzero destinations, and **16/16** mixed full frames with 16 native counter calls. Those frames still required **30,948 DSP steps**; combined test cost was **0.745 s CPU**, **0.768 s wall** and **30,836 KiB** peak process RSS. It is offline-only, with no physical-hardware or speedup proof.
+
+The subsequent DMA setup projection matched **16/16** full-state cases and **16/16** mixed full frames, which still required **30,884 DSP steps**. Strict replay reached native DMA stop/freeze in all 16 and stopped at `0x112` with zero DSP steps. The 48-process combined campaign used **0.940 s CPU**, **1.041 s wall** and **150,584 KiB** maximum child peak RSS reported by the resource API; this is not a performance comparison.
 
 ## Compact resource reference
 
