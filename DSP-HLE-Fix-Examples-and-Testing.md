@@ -82,7 +82,7 @@ The captured GP frame-entry comparison matched 16/16 entries against four DSP st
 
 The later counter projection matched **16/16** full-state cases, including nonzero destinations, and **16/16** mixed full frames with 16 native counter calls. Those frames still required **30,948 DSP steps**; combined test cost was **0.745 s CPU**, **0.768 s wall** and **30,836 KiB** peak process RSS. It is offline-only, with no physical-hardware or speedup proof.
 
-The subsequent DMA setup projection matched **16/16** full-state cases and **16/16** mixed full frames, which still required **30,884 DSP steps**. Strict replay reached native DMA stop/freeze in all 16 and stopped at `0x112` with zero DSP steps. The 48-process combined campaign used **0.940 s CPU**, **1.041 s wall** and **150,584 KiB** maximum child peak RSS reported by the resource API; this is not a performance comparison.
+After a nonzero-accumulator test exposed and fixed A0/A2 clearing, the DMA setup projection matched **16/16** full-state cases with nonzero A0/A2 and **16/16** mixed full frames, which still required **30,884 DSP steps**. Strict replay reached native DMA stop/freeze in all 16 and stopped at `0x112` with zero DSP steps. The rerun's 48-process combined campaign used **0.961 s CPU**, **1.068 s wall** and **150,276 KiB** maximum child peak RSS reported by the resource API; this is not a performance comparison.
 
 ## Compact resource reference
 
