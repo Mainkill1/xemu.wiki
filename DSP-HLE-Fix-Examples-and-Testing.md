@@ -51,6 +51,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP add to mix | `gp-frame-entry-project.h`, `gp_add_to_mix3_project` (**worktree-only**) | Reload three audio buffer pointers and loop state before the tested mix. |
 | GP mix to gain | `gp-frame-entry-project.h`, `gp_mix3_to_gain_project` (**worktree-only**) | Reload buffer/gain and enter the existing native gain. |
 | GP post-mix gain returns | `gp-frame-entry-project.h`, `gp_post_mix_gain_next_project` (**worktree-only**) | Handle tested return sites `0x663` and `0x669` by reloading gain/buffer or continuing directly. |
+| GP post-gain add handoffs | `gp-frame-entry-project.h`, `gp_post_gain_add_project` (**worktree-only**) | Enter add through tested return sites `0x66b` and `0x671`, with pointer reload or direct continuation. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -214,7 +215,9 @@ The add-to-mix handoff matched **3,328/3,328** varied states from 13 saved start
 
 The mix-to-gain handoff matched **3,328/3,328** varied states from 13 saved starts against four stepped DSP instructions. **16/16** JIT-free partial and mixed full frames matched; at that stage strict totals were 13 handoffs and 45 gain calls. Stops were 13× `0x498`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **11,881 DSP steps**. Combined test cost was **1.626 s CPU**, **1.672 s wall** and **31,356 KiB** maximum child peak RSS.
 
-The later post-mix gain returns matched **6,656/6,656** varied states across 13 saved starts and two phases against four and two stepped JIT instructions. **16/16** JIT-free partial and mixed full frames matched; strict totals were 26 return calls and 71 gain blocks. Stops were 13× next `0x498`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **11,785 DSP steps**. Combined test cost was **1.830 s CPU**, **1.866 s wall** and **31,092 KiB** maximum child peak RSS. These costs are not a comparative benchmark; live HLE remains JIT-backed.
+The post-mix gain returns matched **6,656/6,656** varied states across 13 saved starts and two phases against four and two stepped JIT instructions. **16/16** JIT-free partial and mixed full frames matched; strict totals were 26 return calls and 71 gain blocks. At that stage stops were 13× next `0x498`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **11,785 DSP steps**. Combined test cost was **1.830 s CPU**, **1.866 s wall** and **31,092 KiB** maximum child peak RSS.
+
+The later post-gain add handoffs matched **6,656/6,656** varied states across 13 starts and two phases against four and two stepped JIT instructions. **16/16** JIT-free partial and mixed full frames matched; strict totals were 26 handoffs and 130 add blocks. Stops were 13× next `0x4a6`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **11,689 DSP steps**. Combined test cost was **1.906 s CPU**, **1.953 s wall** and **30,836 KiB** maximum child peak RSS. These costs are not a comparative benchmark; live HLE remains JIT-backed.
 
 ## Compact resource reference
 
