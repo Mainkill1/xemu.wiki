@@ -23,6 +23,7 @@
 | Shadow comparison | Compares native results with DSP results while the DSP remains authoritative. | A match covers only the observed inputs and states. |
 | Offline EP mixer | Uncommitted exporter, batch script and standalone native fixture runner test existing captures. | The standalone runner does not load or execute the DSP JIT; this does not make xemu's HLE mode JIT-free. |
 | Offline native EP engine | A reusable engine stages state, preflights the FIFO and commits PCM through an all-or-nothing callback. A standalone synthetic test binary links libc only. | Failed preflight or commit leaves engine state unchanged; the callback must itself be atomic. Live guest RAM/FIFO integration, GP integration and audio parity remain unfinished; xemu still uses JIT. |
+| Experimental JIT-backed native EP path | Commits PCM to QEMU guest RAM using a validated FIFO span plan, including ring/page splits, table-overlap rejection and RAM dirty marking. Monitor and silence behavior are preserved. | This is a separate path from the standalone engine. Full live-path and game-audio behavior remain unvalidated. |
 | Offline GP gain | An uncommitted native 16-sample gain kernel and standalone projection runner test captured states without linking or calling the DSP JIT. | The running xemu HLE engine still uses JIT; this is not complete GP emulation. |
 | Offline GP multiply-accumulate | A standalone native projection replays captured states without the DSP JIT. | Application HLE still uses the JIT and remains incomplete. |
 
@@ -43,6 +44,7 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | Offline full-state EP candidate | **93/96** saved captures matched: 80 from two recognized programs and 13 silent frames from a third, unrecognized program. One other program mismatched cycle count; two captures had unsupported I/O. | The 13 silent frames do not prove audio parity. Candidate mode does not enable new programs for playback. The comparison binary links the JIT provider, but candidate verification does not execute it. No game test or speedup was measured. |
 | Offline chained EP replay | **64/64** and **16/16** sequential frames matched recorded PCM and serialized DSP state; all 80 had nonzero PCM. The chain now uses the reusable native engine. | Predicted state carries between frame starts. Missing, reversed and duplicate frames were rejected. This does not prove full audio parity. |
 | Offline EP FIFO replay | The same **64/64** and **16/16** nonzero frames matched through the staged FIFO callback; altered PCM was rejected. | Uses replay callbacks, not a live guest FIFO. No audio-parity or speedup claim. |
+| QEMU guest-RAM FIFO test | Passed monitor and AC97 paths, split-page output and invalid late-span checks. | Focused QEMU RAM test; not full live-path or game-audio validation. |
 | Offline GP gain captures | **80/80** full CPU and memory-state pairs matched across **16** private files; all 80 inputs and outputs were nonzero, with zero rejections or mismatches. | Both states' full program SHA-256 values were checked. Identity checks do not establish hardware correctness. The private pair format is host-ABI-specific. |
 | Offline GP multiply-accumulate captures | **192/192** full-state pairs matched across **16** private files, all with nonzero input and output. | Program identity was verified. This is an offline JIT-free harness, not proof of game compatibility or speedup. |
 | OpenAL loopback | Cloud and Deck each matched all **192 gain outputs**. | A standalone probe can reproduce this simple gain case. No game or performance benefit is established. |
@@ -67,6 +69,7 @@ These are **different workloads**, not one benchmark. CPU percentages use one CP
 | Offline EP engine chain, median sampled peak RSS | No matched DSP baseline | **30,000 KiB** | Not comparable | Whole linked capture replay process; no DSP JIT executed and no speedup or game memory-saving claim. |
 | Offline EP FIFO chain, CPU | No matched DSP baseline | Native **36.37 µs** per 256-stereo-frame block | Not comparable | Five runs of 100 repeats over 64 saved frames; includes validation, excludes capture loading. |
 | Offline EP FIFO chain, median sampled peak RSS | No matched DSP baseline | **29,984 KiB** | Not comparable | Whole linked replay process; no JIT execution, speedup or game memory-saving claim. |
+| Synthetic guest-RAM FIFO write, CPU | Direct **86.86 ns/write** | Staged **115.39 ns/write** | **+28.52 ns / +32.83% cost** | 12 ABBA/BAAB runs per mode, 200,000 writes/run; 1,024-byte FIFO with page/ring wrap and mock dirty callback. Not a DSP/JIT or overall emulator comparison. |
 | Offline GP gain on Ryzen AI Max+ 395/Linux, CPU | No matched DSP baseline | Native **0.7893 µs** per 16-sample projection | Not comparable | Five runs of 200,000 repeats per pair; fixed input and full state copying included. |
 | Offline GP gain on the same host, median sampled peak RSS | No matched DSP baseline | Native **1,776 KiB** | Not comparable | Standalone runner; no game memory-saving claim. |
 | Offline GP multiply-accumulate on Ryzen AI Max+ 395/Linux, CPU | No matched DSP baseline | Native **0.7797 µs** per 16-sample full-state projection | Not comparable | Five runs of 200,000 repeats per captured state; fixed input. |
@@ -94,7 +97,7 @@ See the [research evidence archive](DSP-HLE-Research-Evidence-Archive) for exact
 
 ## What remains
 
-1. Complete JIT-free GP and EP behavior using the existing captures, including native FIFO commit, GP integration, DMA, interrupts and state; investigate the two unsupported transitions and unknown program identities.
+1. Complete JIT-free GP and EP behavior using the existing captures, including standalone-engine live FIFO integration, GP integration, DMA, interrupts and state; investigate the two unsupported transitions and unknown program identities.
 2. Compare native audio with recorded DSP outputs, including effects and synchronization; retain JIT fallback until behavior is proven.
 3. Develop matched offline CPU and memory comparisons. XISO timing and game performance remain unqualified; no new live-game campaigns are planned.
 4. Validate any OpenAL effect against the corresponding Xbox behavior before considering integration.
