@@ -23,6 +23,7 @@
 | Shadow comparison | Compares native results with DSP results while the DSP remains authoritative. | A match covers only the observed inputs and states. |
 | Offline EP mixer | Uncommitted exporter, batch script and standalone native fixture runner test existing captures. | The standalone runner does not load or execute the DSP JIT; this does not make xemu's HLE mode JIT-free. |
 | Offline GP gain | An uncommitted native 16-sample gain kernel and standalone projection runner test captured states without linking or calling the DSP JIT. | The running xemu HLE engine still uses JIT; this is not complete GP emulation. |
+| Offline GP multiply-accumulate | A standalone native projection replays captured states without the DSP JIT. | Application HLE still uses the JIT and remains incomplete. |
 
 The current work is on the [audio-engine branch](https://github.com/Mainkill1/xemu/tree/feature/audio-hle-engine-control). These features are not a released HLE engine.
 
@@ -39,6 +40,7 @@ The current work is on the [audio-engine branch](https://github.com/Mainkill1/xe
 | GP block Deck game, voice-lock handoff | OpenGL diagnostic completed in **237.20 s**; declared screen checks passed and runner evidence was complete. Last periodic report: **2,910,000 native calls**, **444,421,709 guest cycles**. | Uncommitted and unqualified. Two earlier Vulkan attempts did not reach the scene. |
 | Offline EP mixer captures | **78/80** structurally supported captures matched PCM, mixed words and meters; **64** matching frames had nonzero PCM. **2** transition frames were unsupported. | Each matched case checks 512 PCM samples, 512 mixed words and 4 meters. **14** matching frames have an unrecognized serving identity; matching output alone does not authorize bypass. |
 | Offline GP gain captures | **80/80** full CPU and memory-state pairs matched across **16** private files; all 80 inputs and outputs were nonzero, with zero rejections or mismatches. | Both states' full program SHA-256 values were checked. Identity checks do not establish hardware correctness. The private pair format is host-ABI-specific. |
+| Offline GP multiply-accumulate captures | **192/192** full-state pairs matched across **16** private files, all with nonzero input and output. | Program identity was verified. This is an offline JIT-free harness, not proof of game compatibility or speedup. |
 | OpenAL loopback | Cloud and Deck each matched all **192 gain outputs**. | A standalone probe can reproduce this simple gain case. No game or performance benefit is established. |
 
 ## CPU and memory measurements
@@ -57,8 +59,10 @@ These are **different workloads**, not one benchmark. CPU percentages use one CP
 | Offline EP mixer on the same host, median sampled peak RSS | No matched DSP baseline | Native **1,612 KiB** | Not comparable | Standalone runner only; no game memory-saving claim. |
 | Offline GP gain on Ryzen AI Max+ 395/Linux, CPU | No matched DSP baseline | Native **0.7893 µs** per 16-sample projection | Not comparable | Five runs of 200,000 repeats per pair; fixed input and full state copying included. |
 | Offline GP gain on the same host, median sampled peak RSS | No matched DSP baseline | Native **1,776 KiB** | Not comparable | Standalone runner; no game memory-saving claim. |
+| Offline GP multiply-accumulate on Ryzen AI Max+ 395/Linux, CPU | No matched DSP baseline | Native **0.7797 µs** per 16-sample full-state projection | Not comparable | Five runs of 200,000 repeats per captured state; fixed input. |
+| Offline GP multiply-accumulate on the same host, median sampled peak RSS | No matched DSP baseline | Native **1,804 KiB** | Not comparable | Standalone runner; no game memory-saving claim. |
 
-The EP capture metadata records **8 or 9 DSP slice calls** and **8,589–8,783 guest cycles**. Each recorded GP gain operation represents **53 guest cycles**. Guest cycles are not host CPU time. The standalone EP runner links only libc and does not load or execute the DSP JIT.
+The EP capture metadata records **8 or 9 DSP slice calls** and **8,589–8,783 guest cycles**. Each recorded GP gain operation represents **53 guest cycles**, and each multiply-accumulate operation **64 guest cycles**. Guest cycles are not host CPU time. The standalone EP runner links only libc and does not load or execute the DSP JIT.
 
 ### Offline GP replay
 
