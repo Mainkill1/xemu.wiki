@@ -47,6 +47,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP outer MAC final exit | `gp-frame-entry-project.h`, `gp_mac_outer_final_project` (**worktree-only**) | Finish the guarded nested loops, read XRAM, advance pointer and restore stack and LF/FV flags. |
 | GP three-pointer mix | `gp-frame-entry-project.h`, `gp_mix3_setup_project`, `gp_mix3_loop_project` (**worktree-only**) | Set up three pointers and sum 16 signed input pairs; reject clipping and output/input overlap. |
 | GP mix return handoffs | `gp-frame-entry-project.h`, `gp_mix3_next_project`, `gp_mix3_to_add_project` (**worktree-only**) | Select by return address, reload buffers and enter the existing mixer or add. |
+| GP post-mix add returns | `gp-frame-entry-project.h`, `gp_post_mix_add_next_project` (**worktree-only**) | Recognize three return addresses and reload guarded pointers for the next add. |
 | GP native-state replay | `dsp-replay.c`, `dsp_init_gp_native_state` (**worktree-only**) | Run the candidate partial frame without creating a DSP JIT; compare separately with a JIT-backed reference. |
 
 Filter admission, from the committed file:
@@ -202,7 +203,9 @@ The outer MAC final exit matched **3,328/3,328** varied states from 13 saved sta
 
 The three-pointer mix setup and loop each matched **3,328/3,328** varied states from 13 saved starts against five and 64 stepped DSP instructions. **16/16** native-versus-JIT partial and mixed full frames matched; at that stage strict frames recorded 13 setup and 13 loop calls, then stopped 13× at `0x4ad`, 2× at `0x4e2` and 1× at `0x501`. Mixed frames needed **12,313 DSP steps**. Combined test cost was **2.666 s CPU**, **2.716 s wall** and **30,956 KiB** maximum child peak RSS. A follow-up test-only assertion update and rebuild verified 13 varied mixer tests and strict frames; production code was unchanged.
 
-The later mix-return handoffs each matched **3,328/3,328** varied states from 13 saved starts against four stepped JIT instructions. **16/16** JIT-free partial and mixed full-frame comparisons matched; strict runs recorded 13 of each handoff, 26 native mix blocks and 65 add blocks, then stopped 13× at `0x4a6`, 2× at `0x4e2` and 1× at `0x501`. Mixed frames needed **12,185 DSP steps**. Combined test cost was **2.521 s CPU**, **2.568 s wall** and **31,152 KiB** maximum child peak RSS. These costs are not a comparative benchmark; live HLE remains JIT-backed.
+The mix-return handoffs each matched **3,328/3,328** varied states from 13 saved starts against four stepped JIT instructions. **16/16** JIT-free partial and mixed full-frame comparisons matched; at that stage strict runs recorded 13 of each handoff, 26 native mix blocks and 65 add blocks, then stopped 13× at `0x4a6`, 2× at `0x4e2` and 1× at `0x501`. Mixed frames needed **12,185 DSP steps**. Combined test cost was **2.521 s CPU**, **2.568 s wall** and **31,152 KiB** maximum child peak RSS.
+
+The later post-mix add returns matched **9,984/9,984** varied states across 13 saved starts and three phases against two, four and three stepped JIT instructions, respectively. **16/16** JIT-free partial and mixed full-frame comparisons matched; strict totals were 39 post-mix returns and 104 add blocks. Stops remained 13× next `0x4a6`, 2× `0x4e2`, 1× `0x501`; mixed frames needed **12,041 DSP steps**. Combined test cost was **2.201 s CPU**, **2.241 s wall** and **30,968 KiB** maximum child peak RSS. These costs are not a comparative benchmark; live HLE remains JIT-backed.
 
 ## Compact resource reference
 
