@@ -65,9 +65,10 @@ Latest follow-up results after the GP clipping fixes:
 | EP startup mixer | **4,096 / 4,096** | 0 / 0 | 26.089 s | 26.172 s | 31,412 KiB |
 | GP gain, 16 captured entries | **4,096 / 4,096** | 0 / 0 | 1.187 s | 1.241 s | 29,344 KiB |
 | GP multiply-accumulate, one synthetic entry | **4,096 / 4,096** | 0 / 0 | 0.764 s | 0.767 s | 29,952 KiB |
-| GP decimation, four program counters | **3,072 / 4,096** | 1,024 / 0 | 3.587 s | 3.728 s | 30,528 KiB |
+| GP decimation, updated generator, one synthetic entry | **4,096 / 4,096** | 0 / 0 | 2.497 s | 2.507 s | 30,452 KiB |
+| GP decimation, historical run, four program counters | **3,072 / 4,096** | 1,024 / 0 | 3.587 s | 3.728 s | 30,528 KiB |
 
-The gain and decimation totals sum separate process times and use the maximum sampled process RSS. The older pre-fix campaigns remain below for traceability.
+The updated decimation run covers all **36 gain/phase combinations** at one synthetic entry and executed **855,984 DSP steps**. Its resource figures are combined validation costs, not a speed comparison. The historical four-counter run covered all six phases but coupled each phase to one gain; it did not cover the full cross-product and is superseded for the updated code. Its CPU and wall totals sum separate process times, and RSS is the maximum sampled process peak. The gain totals use the same resource accounting. Older campaigns remain below for traceability.
 
 | Workload | Matched / attempted | Rejected / mismatched | User + system CPU | Wall | Sampled peak RSS |
 | --- | ---: | ---: | ---: | ---: | ---: |
