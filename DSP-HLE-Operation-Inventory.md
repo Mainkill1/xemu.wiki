@@ -4,9 +4,20 @@
 
 Runtime HLE still uses the DSP JIT. Native projections are guarded and some are available only in offline replay. Full DSP bypass, game-audio parity, Dolby decoding and physical Xbox behavior are not proven. Private captures and game program data are not published here.
 
-[How the fixes work and how to test them](DSP-HLE-Fix-Examples-and-Testing) · [Current status and measurements](DSP-HLE-Shadow-Mode-and-OpenAL-Evaluation)
+[Code examples and tests for these fixes](DSP-HLE-Fix-Examples-and-Testing) · [Current status and measurements](DSP-HLE-Shadow-Mode-and-OpenAL-Evaluation)
 
 Source inventory was checked against branch commit [`bb0de1e40c`](https://github.com/Mainkill1/xemu/tree/bb0de1e40c44aedbfccdcb699be48b80247bdfd6) and the then-uncommitted worktree on 2026-11-03. **Worktree-only** means the named new or modified implementation was not present in that form at the public commit. Source links below are pinned to the committed version. The user interface remains experimental.
+
+### Find a code example
+
+| Route | Example |
+| --- | --- |
+| Filter | [Program and PC admission](DSP-HLE-Fix-Examples-and-Testing#filter-admission) |
+| Gain | [24-bit saturation](DSP-HLE-Fix-Examples-and-Testing#gain-saturation) |
+| Multiply-accumulate | [Fixed-point MAC](DSP-HLE-Fix-Examples-and-Testing#multiply-accumulate) |
+| Decimation | [Phase and gain](DSP-HLE-Fix-Examples-and-Testing#decimation) |
+| EP mixer | [Program identity guard](DSP-HLE-Fix-Examples-and-Testing#ep-program-identity) |
+| Frame state and handoffs | [Meter, add and matrix examples](DSP-HLE-Fix-Examples-and-Testing#frame-state-and-handoffs) |
 
 ## GP routes
 
