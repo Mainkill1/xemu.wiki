@@ -22,6 +22,7 @@ These short excerpts are from the local source snapshot on 2026-11-03. DSP PCs i
 | GP DMA completion | `gp-frame-entry-project.h`, `gp_frame_dma_complete_project` (**worktree-only**) | Project guarded end-of-list acknowledgement and return from `0x120` to `0x12c`. |
 | GP frame return | `gp-frame-entry-project.h`, `gp_frame_return_project` (**worktree-only**) | Project the zero X:`4` branch from `0x12c` to `0x33`, or the nonzero branch to `0x66`. |
 | GP filter-entry handoff | `gp-frame-entry-project.h`, `gp_frame_filter_entry_project` (**worktree-only**) | Project `0x33` to `0x185` for odd X:`0x84`; even values are rejected. |
+| GP first-filter bridge | `gp-filter-hle.c`, `gp_filter_hle_start_verified`, `gp_filter_hle_tail_verified` (**worktree-only changes**) | Bridge the first filter's entry and tail to existing native slices in offline strict replay. |
 
 Filter admission, from the committed file:
 
@@ -96,7 +97,9 @@ The earlier zero-path frame-return test matched **16/16** full-state pairs and *
 
 The expanded projection also matched **16,512/16,512** nonzero synthetic states against the stepped DSP: 1,032 inputs for each of 16 saved states, including positive/negative boundaries and deterministic random values. Zero saved paths and mixed full frames still matched **16/16**. The 48-process campaign used **2.951 s CPU**, **3.064 s wall** and **150,248 KiB** maximum child peak RSS. This is not hardware or speedup proof.
 
-The later 33-cycle filter-entry handoff matched **16/16** captured states, **4,096/4,096** synthetic control/address states and **16/16** mixed full frames. Strict replay reaches `0x185` with zero DSP steps but the filter helper rejects this initial state, producing zero native filter calls. Mixed frames still needed **30,484 DSP steps**; the 48-process test used **2.310 s CPU**, **2.410 s wall** and **150,476 KiB** maximum child peak RSS. No hardware or speedup proof.
+The 33-cycle filter-entry handoff matched **16/16** captured states, **4,096/4,096** synthetic control/address states and **16/16** mixed full frames. At that stage strict replay reached `0x185` with zero DSP steps but the filter helper rejected the initial state. Mixed frames still needed **30,484 DSP steps**; the 48-process test used **2.310 s CPU**, **2.410 s wall** and **150,476 KiB** maximum child peak RSS.
+
+The later first-filter bridge matched **16/16** captured states and **2,048/2,048** synthetic audio/history/accumulator cases at each of its start and tail boundaries. All **16/16** mixed full frames matched and still needed **29,524 DSP steps** total. Strict replay completes the 32-sample filter with zero DSP steps, then stops at `0x1c4`. The 64-process test used **3.598 s CPU**, **3.717 s wall** and **150,232 KiB** maximum child peak RSS. The JIT remains the offline state/reference backend; this is not hardware or speedup proof.
 
 ## Compact resource reference
 
