@@ -127,14 +127,27 @@ The issue remains open for public immutable corpus sealing, complete external co
 
 ## Leads from the DSP56300 corpus
 
-A local, unverified third-party EP investigation suggests useful **offline test targets** beyond the current stereo replay coverage:
+The local `dsp56300-corpus.7z` contains an investigation of one EP firmware image and a different xemu branch. Its results are **unverified leads**, not measurements of our current HLE. The archive did not include the firmware or an independently validated audio output.
 
-| Test target | What to compare |
+| Reported result | Possible work |
 | --- | --- |
-| Channel routing and downmix | Isolated front, center, surround and LFE inputs; channel order, output PCM and persistent filter state across blocks. |
-| Encoded output | Six consecutive blocks, FIFO bytes and positions, frame boundaries and padding; check independently with an AC-3 decoder. |
-| Dynamic overlays and DMA | Program replacement, cache invalidation, descriptor ordering, memory writes and reset/interrupt behavior. |
+| Six 256-sample blocks, 222 DMA transfers and separate stereo and encoded-output FIFOs | Reproduce with legal input; compare DMA order, FIFO bytes, cursor movement and output across block boundaries. |
+| Five-channel matrix, mono and stereo downmix modes; six-channel encoder input | Test each channel separately, including LFE, then combinations; compare PCM, channel order and persistent filter state. |
+| Dynamic program overlays and saved filter/encoder state | Test program replacement, cache invalidation, state restoration, reset and interrupts across blocks. |
+| DMA offset `0x401f` described as zero-filled output | Verify against an independent hardware or trusted reference. Our DMA currently rejects the offset; its correct hardware behavior is **not established**. |
+| The report claims EP interrupt gating prevents frame progress | Does not match our shared peripheral read handler; do not treat this branch-specific claim as a confirmed defect. |
 
-The report describes one firmware image and a different xemu branch; its commands, channel assignments and claimed results need reproduction before use as hardware facts. Its tracer uses modified behavior and enlarged cycle budgets, and no independent output validation or CPU/memory comparison accompanies the archive. Its claimed EP interrupt gating does not match this branch's shared peripheral handler. The report's proposed DMA zero-source address is a test hypothesis: the current DMA implementation rejects that address, but the archive alone does not establish hardware semantics. DSP56367 manual excerpts are background, not proof that every peripheral exists in the Xbox MCPX.
+### Reported DSP cycle profile
 
-Do not publish firmware, private game data or the report's disassembly. Obtain a legally available test input and independently validate the oracle before adding those cases. Existing replay matches do not establish Dolby or 5.1 correctness.
+The archive attributes the following **inclusive simulated DSP cycles** to one six-block encoder run. These are useful profiling leads only. Its tracer changes execution behavior and uses an enlarged cycle budget; the report's percentages have an unclear denominator. The figures are not host CPU usage, elapsed time, memory use or proof of HLE speedup.
+
+| Proposed processing path | Reported cycles | Next validation |
+| --- | ---: | --- |
+| Matrix downmix and filters | 529,350 | Compare channel-isolated output and filter state. |
+| Six-channel transform and exponents | 1,402,202 | Compare intermediate values and overlap history. |
+| Masking and bit allocation | 2,208,652 | Verify bit-allocation decisions and output independently. |
+| Quantization and bitstream packing | 519,432 | Compare FIFO bytes and decode the resulting stream. |
+
+The report also claims alternate mono and stereo downmix paths took 12,586 and 15,162 simulated cycles per block respectively. None of these numbers has been reproduced in our test suite. Once a trusted reference is available, run matching offline input through both paths and record output differences, operation counts, host CPU time, wall time and peak memory. Measure startup and persistent-state cases separately.
+
+Do not publish firmware, private game data or the report's disassembly. DSP56367 manual excerpts are background, not proof that every peripheral exists in the Xbox MCPX. Existing replay matches do not establish Dolby or 5.1 correctness.
